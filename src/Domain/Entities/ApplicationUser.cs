@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace com.abcsxl.identity.Domain.Entities;
+namespace abcsxl.identity.Domain.Entities;
 
 /// <summary>
 /// 认证服务用户实体，基于 ASP.NET Core Identity 并归属到唯一租户。

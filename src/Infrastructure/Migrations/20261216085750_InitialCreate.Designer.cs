@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using com.abcsxl.identity.Infrastructure.Persistence;
+using abcsxl.identity.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace com.abcsxl.identity.Infrastructure.Migrations
+namespace abcsxl.identity.Infrastructure.Migrations
 {
     [DbContext(typeof(IdentityDbContext))]
     [Migration("20261216085750_InitialCreate")]
@@ -360,7 +360,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("Tokens", "identity");
                 });
 
-            modelBuilder.Entity("com.abcsxl.identity.Domain.Entities.ApplicationUser", b =>
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -456,7 +456,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("Users", "identity");
                 });
 
-            modelBuilder.Entity("com.abcsxl.identity.Domain.Entities.Tenant", b =>
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -505,7 +505,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -514,7 +514,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -529,7 +529,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -538,7 +538,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)

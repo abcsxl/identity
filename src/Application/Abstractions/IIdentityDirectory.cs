@@ -1,6 +1,6 @@
-using com.abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Domain.Entities;
 
-namespace com.abcsxl.identity.Application.Abstractions;
+namespace abcsxl.identity.Application.Abstractions;
 
 /// <summary>
 /// 认证目录查询服务：为 Web 宿主提供租户、客户端与用户的基础只读查询。

@@ -8,7 +8,16 @@
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" href="/">Open IdentityServer</a>
+        <div class="topbar-left">
+            <a class="brand" href="/">Open IdentityServer</a>
+            @if (User?.Identity?.IsAuthenticated == true)
+            {
+                <nav class="topbar-nav">
+                    <a href="/Admin">概览</a>
+                    <a href="/Admin/Providers">Provider 配置</a>
+                </nav>
+            }
+        </div>
         @if (User?.Identity?.IsAuthenticated == true)
         {
             <form method="post" action="/Account/Logout" class="logout-form">

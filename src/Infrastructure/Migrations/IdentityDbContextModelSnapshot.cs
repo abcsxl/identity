@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using com.abcsxl.identity.Infrastructure.Persistence;
+using abcsxl.identity.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace com.abcsxl.identity.Infrastructure.Migrations
+namespace abcsxl.identity.Infrastructure.Migrations
 {
     [DbContext(typeof(IdentityDbContext))]
     partial class IdentityDbContextModelSnapshot : ModelSnapshot
@@ -357,7 +357,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("Tokens", "identity");
                 });
 
-            modelBuilder.Entity("com.abcsxl.identity.Domain.Entities.ApplicationUser", b =>
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -453,7 +453,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("Users", "identity");
                 });
 
-            modelBuilder.Entity("com.abcsxl.identity.Domain.Entities.Tenant", b =>
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -491,6 +491,55 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("Tenants", "identity");
                 });
 
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantProviderConfig", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ProviderKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("PublicConfigJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("PublicConfigJson");
+
+                    b.Property<string>("ScenarioKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("SecretConfigCiphertext")
+                        .HasColumnType("text")
+                        .HasColumnName("SecretConfigCiphertext");
+
+                    b.Property<int>("SubjectType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ScenarioKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantProviderConfigs_Tenant_Scenario");
+
+                    b.ToTable("TenantProviderConfigs", "identity");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -502,7 +551,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -511,7 +560,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -526,7 +575,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -535,7 +584,7 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("com.abcsxl.identity.Domain.Entities.ApplicationUser", null)
+                    b.HasOne("abcsxl.identity.Domain.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -564,6 +613,15 @@ namespace com.abcsxl.identity.Infrastructure.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantProviderConfig", b =>
+                {
+                    b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<System.Guid>", b =>

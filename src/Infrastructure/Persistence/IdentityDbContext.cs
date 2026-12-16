@@ -1,10 +1,10 @@
-using com.abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 
-namespace com.abcsxl.identity.Infrastructure.Persistence;
+namespace abcsxl.identity.Infrastructure.Persistence;
 
 /// <summary>
 /// 认证服务 EF Core 上下文：Identity 用户/角色、OpenIddict 客户端与令牌、租户表统一落在 PostgreSQL 的 identity schema。
@@ -16,6 +16,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
 
     /// <summary>租户表。</summary>
     public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    /// <summary>租户 Provider 场景配置表。</summary>
+    public DbSet<TenantProviderConfig> TenantProviderConfigs => Set<TenantProviderConfig>();
 
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
@@ -36,6 +39,18 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Realm).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
+        });
+
+        builder.Entity<TenantProviderConfig>(entity =>
+        {
+            entity.ToTable("TenantProviderConfigs");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.ScenarioKey }).IsUnique().HasDatabaseName("IX_TenantProviderConfigs_Tenant_Scenario");
+            entity.Property(x => x.ProviderKey).HasMaxLength(50).IsRequired();
+            entity.Property(x => x.ScenarioKey).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.PublicConfigJson).HasColumnName("PublicConfigJson").IsRequired();
+            entity.Property(x => x.SecretConfigCiphertext).HasColumnName("SecretConfigCiphertext");
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<ApplicationUser>(entity =>

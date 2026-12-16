@@ -1,6 +1,6 @@
-using com.abcsxl.identity.www.Api;
+using abcsxl.identity.www.Api;
 
-namespace com.abcsxl.identity.www.Api;
+namespace abcsxl.identity.www.Api;
 
 /// <summary>
 /// Api 文件夹内所有 Minimal API 端点的统一注册入口。
@@ -15,6 +15,7 @@ public static class ApiEndpointExtensions
         var group = app.MapGroup(string.Empty);
         group.MapOidcEndpoints();
         group.MapAdminApiEndpoints();
+        group.MapAdminProviderEndpoints();
         return app;
     }
 }

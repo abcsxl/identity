@@ -1,14 +1,15 @@
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Application.Provisioning;
-using com.abcsxl.identity.Infrastructure;
-using com.abcsxl.identity.Infrastructure.Persistence;
-using com.abcsxl.identity.www.Api;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Provisioning;
+using abcsxl.identity.Infrastructure;
+using abcsxl.identity.Infrastructure.Persistence;
+using abcsxl.identity.www.Api;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
 

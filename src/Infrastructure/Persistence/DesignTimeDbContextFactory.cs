@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace com.abcsxl.identity.Infrastructure.Persistence;
+namespace abcsxl.identity.Infrastructure.Persistence;
 
 /// <summary>
 /// 设计时 DbContext 工厂：供 dotnet ef 生成 PostgreSQL 迁移使用，连接串优先从环境变量读取。

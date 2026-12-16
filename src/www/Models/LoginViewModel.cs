@@ -1,4 +1,4 @@
-namespace com.abcsxl.identity.www.Models;
+namespace abcsxl.identity.www.Models;
 
 /// <summary>
 /// 登录页视图模型。
@@ -45,5 +45,5 @@ public class AdminIndexViewModel
     public string Realm { get; set; } = string.Empty;
 
     /// <summary>租户列表。</summary>
-    public IReadOnlyList<com.abcsxl.identity.Domain.Entities.Tenant> Tenants { get; set; } = Array.Empty<com.abcsxl.identity.Domain.Entities.Tenant>();
+    public IReadOnlyList<abcsxl.identity.Domain.Entities.Tenant> Tenants { get; set; } = Array.Empty<abcsxl.identity.Domain.Entities.Tenant>();
 }

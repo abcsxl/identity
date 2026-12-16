@@ -1,6 +1,6 @@
-using com.abcsxl.identity.Application.Provisioning;
+using abcsxl.identity.Application.Provisioning;
 
-namespace com.abcsxl.identity.Application.Abstractions;
+namespace abcsxl.identity.Application.Abstractions;
 
 /// <summary>
 /// 引导配置执行服务：按部署方声明的配置幂等创建租户、用户与客户端。

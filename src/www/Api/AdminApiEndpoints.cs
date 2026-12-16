@@ -1,9 +1,9 @@
-using com.abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using static com.abcsxl.identity.www.Api.ApiEndpointExtensions;
+using static abcsxl.identity.www.Api.ApiEndpointExtensions;
 
-namespace com.abcsxl.identity.www.Api;
+namespace abcsxl.identity.www.Api;
 
 /// <summary>
 /// 管理面 JSON API 端点（Minimal API 示例与健康检查）。

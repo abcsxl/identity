@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace com.abcsxl.identity.Infrastructure.Migrations
+namespace abcsxl.identity.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

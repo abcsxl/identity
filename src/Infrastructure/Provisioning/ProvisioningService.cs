@@ -1,7 +1,7 @@
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Application.Provisioning;
-using com.abcsxl.identity.Domain.Entities;
-using com.abcsxl.identity.Infrastructure.Persistence;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Provisioning;
+using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -9,7 +9,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore.Models;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace com.abcsxl.identity.Infrastructure.Provisioning;
+namespace abcsxl.identity.Infrastructure.Provisioning;
 
 /// <summary>
 /// 引导配置执行服务实现：幂等创建租户、用户和 OpenIddict 客户端，不覆盖已有数据。

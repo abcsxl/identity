@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>com.abcsxl.identity.$(MSBuildProjectName)</RootNamespace>
-    <AssemblyName>com.abcsxl.identity.$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>abcsxl.identity.$(MSBuildProjectName)</RootNamespace>
+    <AssemblyName>abcsxl.identity.$(MSBuildProjectName)</AssemblyName>
   </PropertyGroup>
 </Project>

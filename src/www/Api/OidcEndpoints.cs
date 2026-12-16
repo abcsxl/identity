@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -10,7 +10,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace com.abcsxl.identity.www.Api;
+namespace abcsxl.identity.www.Api;
 
 /// <summary>
 /// OIDC/OAuth2 协议端点（Minimal API）：授权、令牌、UserInfo、结束会话。
@@ -107,7 +107,7 @@ public static class OidcEndpoints
             return ForbidServer(Errors.InvalidGrant, "账号不可用。");
 
         var identity = new ClaimsIdentity(
-            authenticationType: "com.abcsxl.identity",
+            authenticationType: "abcsxl.identity",
             nameType: Claims.Name,
             roleType: Claims.Role);
 

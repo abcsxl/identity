@@ -1,10 +1,10 @@
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore.Models;
 
-namespace com.abcsxl.identity.Infrastructure.Persistence;
+namespace abcsxl.identity.Infrastructure.Persistence;
 
 /// <summary>
 /// 基于 IdentityDbContext 的认证目录只读查询实现。

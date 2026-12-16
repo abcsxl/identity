@@ -1,12 +1,12 @@
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Domain.Entities;
-using com.abcsxl.identity.www.Models;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.www.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 
-namespace com.abcsxl.identity.www.Controllers;
+namespace abcsxl.identity.www.Controllers;
 
 /// <summary>
 /// 登录页与本地会话控制器（MVC 带 View）。

@@ -1,7 +1,13 @@
-using com.abcsxl.identity.Application.Abstractions;
-using com.abcsxl.identity.Domain.Entities;
-using com.abcsxl.identity.Infrastructure.Persistence;
-using com.abcsxl.identity.Infrastructure.Provisioning;
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Sms;
+using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Infrastructure.ExternalAuth;
+using abcsxl.identity.Infrastructure.Persistence;
+using abcsxl.identity.Infrastructure.Providers;
+using abcsxl.identity.Infrastructure.Provisioning;
+using abcsxl.identity.Infrastructure.Security;
+using abcsxl.identity.Infrastructure.Sms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -9,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace com.abcsxl.identity.Infrastructure;
+namespace abcsxl.identity.Infrastructure;
 
 /// <summary>
 /// Infrastructure 层服务注册扩展。
@@ -54,7 +60,7 @@ public static class DependencyInjection
         {
             options.LoginPath = "/Account/Login";
             options.AccessDeniedPath = "/Account/Denied";
-            options.Cookie.Name = "com.abcsxl.identity.session";
+            options.Cookie.Name = "abcsxl.identity.session";
             options.SlidingExpiration = true;
         });
 
@@ -116,6 +122,21 @@ public static class DependencyInjection
 
         services.AddScoped<IProvisioningService, ProvisioningService>();
         services.AddScoped<IIdentityDirectory, IdentityDirectory>();
+
+        services.AddSingleton<IProviderScenarioRegistry, BuiltInProviderScenarioCatalog>();
+        services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
+        services.AddScoped<IProviderConfigService, TenantProviderConfigService>();
+        services.AddScoped<IExternalAuthService, ExternalAuthService>();
+        services.AddScoped<IExternalAuthProvider, WeChatMiniProgramProvider>();
+        services.AddScoped<IExternalAuthProvider, DouyinMiniProgramProvider>();
+        services.AddScoped<IExternalAuthProvider, AlipayMiniProgramProvider>();
+        services.AddHttpClient(WeChatMiniProgramProvider.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
+        services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
 
         return services;
     }

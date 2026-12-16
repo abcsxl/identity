@@ -1,4 +1,4 @@
-namespace com.abcsxl.identity.Domain.Entities;
+namespace abcsxl.identity.Domain.Entities;
 
 /// <summary>
 /// 租户（Realm）实体，定义认证服务的隔离边界与登录策略归属。

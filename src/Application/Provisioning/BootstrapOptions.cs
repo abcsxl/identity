@@ -1,4 +1,4 @@
-namespace com.abcsxl.identity.Application.Provisioning;
+namespace abcsxl.identity.Application.Provisioning;
 
 /// <summary>
 /// 启动引导配置：仅在配置中声明、由部署方提供的租户/客户端/用户初始化数据，不包含任何内置租户。
