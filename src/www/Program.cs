@@ -1,0 +1,49 @@
+using com.abcsxl.identity.Application.Abstractions;
+using com.abcsxl.identity.Application.Provisioning;
+using com.abcsxl.identity.Infrastructure;
+using com.abcsxl.identity.Infrastructure.Persistence;
+using com.abcsxl.identity.www.Api;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+    // 当前只实现 PostgreSQL：先在共享 db_identity 库中创建独立 schema，再执行迁移，避免与旧服务表冲突。
+    await dbContext.Database.ExecuteSqlRawAsync("CREATE SCHEMA IF NOT EXISTS \"identity\";");
+    await dbContext.Database.MigrateAsync();
+
+    var bootstrap = scope.ServiceProvider.GetRequiredService<IOptions<BootstrapOptions>>().Value;
+    await scope.ServiceProvider.GetRequiredService<IProvisioningService>().ProvisionAsync(bootstrap);
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Admin}/{action=Index}/{id?}");
+app.MapApiEndpoints();
+
+app.Run();
+
+/// <summary>供集成测试 WebApplicationFactory 引用的程序入口标记。</summary>
+public partial class Program
+{
+}

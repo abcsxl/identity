@@ -1,0 +1,32 @@
+@model AdminIndexViewModel
+@{
+    ViewData["Title"] = "管理首页";
+}
+
+<section class="panel">
+    <h1>认证服务管理</h1>
+    <p class="muted">当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Realm</p>
+
+    <h2>租户列表</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Realm</th>
+                <th>展示名称</th>
+                <th>状态</th>
+                <th>创建时间（UTC）</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var tenant in Model.Tenants)
+        {
+            <tr>
+                <td>@tenant.Realm</td>
+                <td>@tenant.DisplayName</td>
+                <td>@(tenant.IsEnabled ? "启用" : "停用")</td>
+                <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

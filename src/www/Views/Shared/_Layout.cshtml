@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Open IdentityServer</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/">Open IdentityServer</a>
+        @if (User?.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" action="/Account/Logout" class="logout-form">
+                @Html.AntiForgeryToken()
+                <span class="user-name">@User.Identity.Name</span>
+                <button type="submit" class="btn btn-link">退出登录</button>
+            </form>
+        }
+    </header>
+    <main class="container">
+        @RenderBody()
+    </main>
+</body>
+</html>
