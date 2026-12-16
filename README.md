@@ -6,8 +6,8 @@ Open IdentityServer — 通用多租户 OpenID Connect / OAuth 2.0 与国内多�
 - 代码根命名空间：`abcsxl.identity`
 - 解决方案：`identity.slnx`
 - 当前状态：B0-B6 核心已实现（本机联调通过；自动化测试与真实第三方平台凭据联调待补）
-- 设计文档：[doc/通用认证服务设计-v1.1.2.md](doc/通用认证服务设计-v1.1.2.md)
-- 部署与接入指南：[doc/部署与接入指南-v1.0.2.md](doc/部署与接入指南-v1.0.2.md)
+- 设计文档：[doc/通用认证服务设计-v1.1.3.md](doc/通用认证服务设计-v1.1.3.md)
+- 部署与接入指南：[doc/部署与接入指南-v1.0.3.md](doc/部署与接入指南-v1.0.3.md)
 
 ## 核心能力
 
@@ -15,7 +15,7 @@ Open IdentityServer — 通用多租户 OpenID Connect / OAuth 2.0 与国内多�
 - 多端登录：手机号 + 短信验证码、手机号 + 密码、微信/抖音/支付宝小程序登录（Provider → Scenario 配置与个人/企业主体能力矩阵）
 - 统一账号：手机号（E.164）与第三方身份绑定/解绑、绑定/换绑手机号双验证码、撞号 `PHONE_OCCUPIED_CAN_MERGE` 引导、空号吸收合并
 - 安全：短信验证码 HMAC 摘要存储与频控、密码失败锁定、Secret 与租户私钥 AES-256-GCM 信封加密、安全戳刷新令牌失效
-- 多租户：租户 / 客户端 / 用户模型，租户管理员与平台管理员角色，租户设置与运营商默认回退，审计日志
+- 多租户：租户 / 客户端 / Scope / 用户模型，创建租户同步创建初始管理员，租户管理员与平台管理员角色，租户设置与平台默认回退，审计日志
 - 租户级 issuer 与密钥：`/tenants/{tenantCode}` 独立 issuer / JWKS，每租户 RSA 签名与加密密钥，Active/Passive/Disabled 轮换
 - 管理与扩展：Razor/MVC 管理控制台（租户/设置/Provider/密钥/审计）、Minimal API、启动 Bootstrap 配置、扩展点（Provider/Config/AccountEvent/Claim/SmsSender）
 - 部署：单 ASP.NET Core 宿主（`www`）单 Docker 镜像，首版 PostgreSQL（沿用 `db_identity`，独立 `identity` schema），预留多数据库兼容

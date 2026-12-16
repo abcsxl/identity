@@ -21,6 +21,7 @@ public class ProvisioningService : IProvisioningService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly IOpenIddictApplicationManager _applicationManager;
+    private readonly IOpenIddictScopeManager _scopeManager;
     private readonly ILogger<ProvisioningService> _logger;
 
     /// <summary>构造函数。</summary>
@@ -29,12 +30,14 @@ public class ProvisioningService : IProvisioningService
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         IOpenIddictApplicationManager applicationManager,
+        IOpenIddictScopeManager scopeManager,
         ILogger<ProvisioningService> logger)
     {
         _dbContext = dbContext;
         _userManager = userManager;
         _roleManager = roleManager;
         _applicationManager = applicationManager;
+        _scopeManager = scopeManager;
         _logger = logger;
     }
 
@@ -64,12 +67,45 @@ public class ProvisioningService : IProvisioningService
                 await EnsureUserAsync(tenant, userOption.UserName, userOption.Password, userOption.DisplayName, userOption.Email, userOption.PhoneNumber, userOption.Role, userOption.IsBackendAccount, userOption.MustChangePassword, cancellationToken);
             }
 
+            foreach (var scopeOption in tenantOption.Scopes ?? new List<BootstrapScopeOptions>())
+            {
+                if (string.IsNullOrWhiteSpace(scopeOption.Name))
+                    continue;
+                await EnsureScopeAsync(tenant, scopeOption, cancellationToken);
+            }
+
             foreach (var clientOption in tenantOption.Clients ?? new List<BootstrapClientOptions>())
             {
                 if (string.IsNullOrWhiteSpace(clientOption.ClientId))
                     continue;
                 await EnsureClientAsync(tenant, clientOption, cancellationToken);
             }
+        }
+    }
+
+    /// <summary>确保租户 Scope 存在并同步受众与启用状态。</summary>
+    private async Task EnsureScopeAsync(Tenant tenant, BootstrapScopeOptions option, CancellationToken cancellationToken)
+    {
+        var name = option.Name.Trim().ToLowerInvariant();
+        var existing = await _dbContext.TenantScopes.FirstOrDefaultAsync(x => x.TenantId == tenant.Id && x.Name == name, cancellationToken);
+        if (existing is null)
+        {
+            var created = TenantScope.Create(tenant.Id, name, option.DisplayName ?? name, option.Description, option.Audiences);
+            created.Update(option.DisplayName ?? name, option.Description, option.Audiences, option.IsEnabled);
+            _dbContext.TenantScopes.Add(created);
+        }
+        else
+        {
+            existing.Update(option.DisplayName ?? existing.DisplayName, option.Description, option.Audiences, option.IsEnabled);
+        }
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        if (await _scopeManager.FindByNameAsync(name, cancellationToken) is null)
+        {
+            await _scopeManager.CreateAsync(new OpenIddictScopeDescriptor
+            {
+                Name = name,
+                DisplayName = option.DisplayName ?? name
+            }, cancellationToken);
         }
     }
 

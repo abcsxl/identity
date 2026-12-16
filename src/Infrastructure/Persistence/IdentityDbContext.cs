@@ -35,6 +35,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>租户客户端策略表。</summary>
     public DbSet<TenantClientPolicy> TenantClientPolicies => Set<TenantClientPolicy>();
 
+    /// <summary>租户 Scope 表。</summary>
+    public DbSet<TenantScope> TenantScopes => Set<TenantScope>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -86,6 +89,18 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Namespace).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Value).HasMaxLength(1000).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TenantScope>(entity =>
+        {
+            entity.ToTable("TenantScopes");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasDatabaseName("IX_TenantScopes_Tenant_Name");
+            entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(500);
+            entity.Property(x => x.Audiences).HasMaxLength(1000).IsRequired();
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 

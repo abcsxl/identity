@@ -6,6 +6,7 @@ using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
@@ -118,7 +119,8 @@ public static class OidcEndpoints
         IAuditLogService auditLogService,
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
-        IClientPolicyService clientPolicyService)
+        IClientPolicyService clientPolicyService,
+        IScopeManagementService scopeManagementService)
     {
         var request = httpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("无法读取 OpenID Connect 令牌请求。");
@@ -126,16 +128,16 @@ public static class OidcEndpoints
         var deviceId = GetRequestDeviceId(httpContext, request);
 
         if (request.IsClientCredentialsGrantType())
-            return await HandleClientCredentialsGrantAsync(request, directory, settingsService, clientPolicyService, httpContext.RequestAborted);
+            return await HandleClientCredentialsGrantAsync(request, directory, settingsService, clientPolicyService, scopeManagementService, httpContext.RequestAborted);
 
         if (request.IsPasswordGrantType())
-            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "sms")
-            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "social")
-            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, settingsService, auditLogService, eventPublisher, claimExtensions, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
             return Results.Json(new { error = "UNSUPPORTED_GRANT_TYPE", error_description = "不支持的授权类型。" }, statusCode: StatusCodes.Status400BadRequest);
@@ -183,7 +185,7 @@ public static class OidcEndpoints
         if (scopes.Count == 0)
             scopes = result.Principal.GetScopes().ToList();
 
-        var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, user.TenantId, effectiveDeviceId);
+        var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, user.TenantId, effectiveDeviceId);
         return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
@@ -193,6 +195,7 @@ public static class OidcEndpoints
         IIdentityDirectory directory,
         ITenantSettingsService settingsService,
         IClientPolicyService clientPolicyService,
+        IScopeManagementService scopeManagementService,
         CancellationToken cancellationToken)
     {
         try
@@ -215,6 +218,9 @@ public static class OidcEndpoints
             var scopes = request.GetScopes().ToList();
             if (scopes.Count == 0)
                 scopes.AddRange(new[] { Scopes.OpenId, Scopes.Profile });
+            var audiences = await scopeManagementService.GetAudiencesForScopesAsync(tenantId, scopes, cancellationToken);
+            foreach (var audience in audiences)
+                identity.AddClaim(new Claim(Claims.Audience, audience));
             identity.SetScopes(scopes);
             identity.SetDestinations(GetDestinations);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
@@ -235,6 +241,7 @@ public static class OidcEndpoints
         IAuditLogService auditLogService,
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
+        IScopeManagementService scopeManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -282,7 +289,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.password.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, "password", cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (AuthOperationException ex)
@@ -302,6 +309,7 @@ public static class OidcEndpoints
         IAuditLogService auditLogService,
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
+        IScopeManagementService scopeManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -343,7 +351,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.sms.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, "sms", cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -367,6 +375,7 @@ public static class OidcEndpoints
         IAuditLogService auditLogService,
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
+        IScopeManagementService scopeManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -440,7 +449,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.social.success", "user", user.Id.ToString(), metadata.ScenarioKey, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, metadata.ScenarioKey, cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -500,6 +509,7 @@ public static class OidcEndpoints
         IEnumerable<string> scopes,
         ITenantSettingsService settingsService,
         IEnumerable<IClaimExtension> claimExtensions,
+        IScopeManagementService scopeManagementService,
         Guid tenantId,
         string? deviceId)
     {
@@ -533,13 +543,18 @@ public static class OidcEndpoints
                 identity.AddClaim(claim);
         }
 
+        var scopeList = scopes.ToList();
+        var audiences = await scopeManagementService.GetAudiencesForScopesAsync(tenantId, scopeList);
+        foreach (var audience in audiences)
+            identity.AddClaim(new Claim(Claims.Audience, audience));
+
         var tokenSettings = await settingsService.GetNamespaceAsync(tenantId, "token");
         var accessMinutes = GetIntSetting(tokenSettings, "accessTokenLifetimeMinutes", 60);
         var refreshDays = GetIntSetting(tokenSettings, "refreshTokenLifetimeDays", 30);
         identity.SetAccessTokenLifetime(TimeSpan.FromMinutes(accessMinutes));
         identity.SetRefreshTokenLifetime(TimeSpan.FromDays(refreshDays));
 
-        identity.SetScopes(scopes.ToList());
+        identity.SetScopes(scopeList);
         identity.SetDestinations(GetDestinations);
         return identity;
     }
@@ -696,6 +711,7 @@ public static class OidcEndpoints
     {
         return claim.Type switch
         {
+            Claims.Audience => new[] { Destinations.AccessToken },
             Claims.Subject or Claims.Name or Claims.PreferredUsername or Claims.Email or Claims.Role or "tenant_id" or "phone_number" or "email_verified" or "sec_stamp" or "device_id" or "client_id"
                 => new[] { Destinations.AccessToken, Destinations.IdentityToken },
             _ => Array.Empty<string>()

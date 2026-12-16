@@ -749,6 +749,52 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.ToTable("TenantProviderConfigs", "identity");
                 });
 
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantScope", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Audiences")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantScopes_Tenant_Name");
+
+                    b.ToTable("TenantScopes", "identity");
+                });
+
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantSetting", b =>
                 {
                     b.Property<Guid>("Id")
@@ -891,6 +937,15 @@ namespace abcsxl.identity.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantProviderConfig", b =>
+                {
+                    b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantScope", b =>
                 {
                     b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
                         .WithMany()

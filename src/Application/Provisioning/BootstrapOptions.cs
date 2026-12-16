@@ -51,6 +51,28 @@ public class BootstrapTenantOptions
 
     /// <summary>引导创建的 OIDC 客户端。</summary>
     public List<BootstrapClientOptions> Clients { get; set; } = new();
+
+    /// <summary>引导创建的租户 Scope（名称 -> 受众列表）。</summary>
+    public List<BootstrapScopeOptions> Scopes { get; set; } = new();
+}
+
+/// <summary>引导租户 Scope 配置。</summary>
+public class BootstrapScopeOptions
+{
+    /// <summary>Scope 名称。</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>展示名称。</summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>描述。</summary>
+    public string? Description { get; set; }
+
+    /// <summary>受众（Audience）列表。</summary>
+    public List<string> Audiences { get; set; } = new();
+
+    /// <summary>是否启用。</summary>
+    public bool IsEnabled { get; set; } = true;
 }
 
 /// <summary>引导用户配置。</summary>

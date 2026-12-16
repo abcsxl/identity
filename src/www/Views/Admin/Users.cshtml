@@ -1,0 +1,129 @@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "用户管理";
+}
+
+<section class="panel">
+    <div class="page-title-row">
+        <div>
+            <h1>用户管理</h1>
+            <p class="muted">租户内用户创建、重置密码、启停与解锁；账号被禁用时同时刷新安全戳，旧刷新令牌失效。</p>
+        </div>
+        <div class="tenant-selector">
+            @if (Model.IsPlatformAdmin)
+            {
+                <form method="get" action="/Admin/Users">
+                    <label class="muted" for="tenantId">目标租户</label>
+                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
+                        @foreach (var tenant in Model.Tenants)
+                        {
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
+                        }
+                    </select>
+                </form>
+            }
+            else
+            {
+                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert-info">@Model.Message</div>
+    }
+
+    <h2>新建用户</h2>
+    <form method="post" action="/Admin/Users/Create" class="provider-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="tenantId" value="@Model.TenantId" />
+        <div class="form-row">
+            <label for="userName">用户名*</label>
+            <input id="userName" name="userName" />
+        </div>
+        <div class="form-row">
+            <label for="password">初始密码*</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" />
+        </div>
+        <div class="form-row">
+            <label for="displayName">展示名称</label>
+            <input id="displayName" name="displayName" />
+        </div>
+        <div class="form-row">
+            <label for="email">邮箱</label>
+            <input id="email" name="email" type="email" />
+        </div>
+        <div class="form-row">
+            <label for="phoneNumber">手机号</label>
+            <input id="phoneNumber" name="phoneNumber" />
+        </div>
+        <div class="form-row">
+            <label for="role">角色（可选，如 tenant_admin）</label>
+            <input id="role" name="role" />
+        </div>
+        <div class="form-row">
+            <label class="inline-check"><input type="checkbox" name="isBackendAccount" value="true" /> 后台账号</label>
+            <label class="inline-check"><input type="checkbox" name="mustChangePassword" value="true" checked /> 首次登录强制修改密码</label>
+        </div>
+        <button type="submit" class="btn btn-primary">创建用户</button>
+    </form>
+
+    <h2>用户列表</h2>
+    <form method="get" action="/Admin/Users" class="filter-row">
+        <input type="hidden" name="tenantId" value="@Model.TenantId" />
+        <input type="text" name="keyword" value="@Model.Keyword" placeholder="用户名 / 手机号 / 邮箱 / 展示名" />
+        <button type="submit" class="btn">搜索</button>
+    </form>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>用户名 / 展示名</th>
+                <th>手机号</th>
+                <th>角色 / 标记</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <td>@user.UserName<br /><span class="muted">@user.DisplayName</span></td>
+                <td>@user.PhoneNumber</td>
+                <td>@string.Join(", ", user.Roles) @(user.IsBackendAccount ? " / 后台账号" : "") @(user.MustChangePassword ? " / 需改密" : "")</td>
+                <td>@(user.IsEnabled ? "启用" : "禁用") @(user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow ? " / 锁定中" : "")</td>
+                <td>
+                    <div class="inline-forms">
+                        <form method="post" action="/Admin/Users/ResetPassword" class="tenant-update-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="userId" value="@user.Id" />
+                            <input type="password" name="newPassword" placeholder="新密码" autocomplete="new-password" />
+                            <label class="inline-check"><input type="checkbox" name="mustChangePassword" value="true" checked /> 需改密</label>
+                            <button type="submit" class="btn btn-small">重置密码</button>
+                        </form>
+                        <form method="post" action="/Admin/Users/SetEnabled">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="userId" value="@user.Id" />
+                            <input type="hidden" name="enabled" value="@(user.IsEnabled ? "false" : "true")" />
+                            <button type="submit" class="btn btn-small">@(user.IsEnabled ? "禁用" : "启用")</button>
+                        </form>
+                        <form method="post" action="/Admin/Users/Unlock">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="userId" value="@user.Id" />
+                            <button type="submit" class="btn btn-small">解锁</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (Model.Users.Count == 0)
+        {
+            <tr><td colspan="5" class="muted">暂无用户</td></tr>
+        }
+        </tbody>
+    </table>
+</section>
