@@ -17,8 +17,8 @@ internal static class TenantOpenIddictContext
     /// <summary>Items 中保存租户主键的键名。</summary>
     public const string TenantIdItemKey = "IdentityTenantId";
 
-    /// <summary>Items 中保存租户 Realm 的键名。</summary>
-    public const string TenantRealmItemKey = "IdentityTenantRealm";
+    /// <summary>Items 中保存租户 Code 的键名。</summary>
+    public const string TenantCodeItemKey = "IdentityTenantCode";
 
     /// <summary>读取当前请求租户主键。</summary>
     public static Guid? GetTenantId(IHttpContextAccessor accessor)
@@ -28,19 +28,19 @@ internal static class TenantOpenIddictContext
             : null;
     }
 
-    /// <summary>读取当前请求租户 Realm。</summary>
-    public static string? GetTenantRealm(IHttpContextAccessor accessor)
+    /// <summary>读取当前请求租户 Code。</summary>
+    public static string? GetTenantCode(IHttpContextAccessor accessor)
     {
-        return accessor.HttpContext?.Items.TryGetValue(TenantRealmItemKey, out var value) == true
+        return accessor.HttpContext?.Items.TryGetValue(TenantCodeItemKey, out var value) == true
             ? value as string
             : null;
     }
 
-    /// <summary>拼出租户级 issuer：基础 issuer + /realms/{realm}。</summary>
-    public static string BuildTenantIssuer(IConfiguration configuration, string realm)
+    /// <summary>拼出租户级 issuer：基础 issuer + /tenants/{code}。</summary>
+    public static string BuildTenantIssuer(IConfiguration configuration, string code)
     {
         var baseIssuer = (configuration["OpenIddict:Issuer"] ?? "http://localhost:7201").TrimEnd('/');
-        return $"{baseIssuer}/realms/{realm}";
+        return $"{baseIssuer}/tenants/{code}";
     }
 }
 
@@ -68,12 +68,12 @@ public sealed class TenantOpenIddictServerOptionsPostConfigure : IPostConfigureO
     public void PostConfigure(string? name, OpenIddictServerOptions options)
     {
         var tenantId = TenantOpenIddictContext.GetTenantId(_httpContextAccessor);
-        var realm = TenantOpenIddictContext.GetTenantRealm(_httpContextAccessor);
-        if (!tenantId.HasValue || string.IsNullOrWhiteSpace(realm))
+        var code = TenantOpenIddictContext.GetTenantCode(_httpContextAccessor);
+        if (!tenantId.HasValue || string.IsNullOrWhiteSpace(code))
             return;
 
         var material = _materialCache.GetOrLoad(tenantId.Value);
-        options.Issuer = new Uri(TenantOpenIddictContext.BuildTenantIssuer(_configuration, realm));
+        options.Issuer = new Uri(TenantOpenIddictContext.BuildTenantIssuer(_configuration, code));
         options.SigningCredentials.Clear();
         foreach (var certificate in material.SigningCertificates)
         {
@@ -114,12 +114,12 @@ public sealed class TenantOpenIddictValidationOptionsPostConfigure : IPostConfig
     public void PostConfigure(string? name, OpenIddictValidationOptions options)
     {
         var tenantId = TenantOpenIddictContext.GetTenantId(_httpContextAccessor);
-        var realm = TenantOpenIddictContext.GetTenantRealm(_httpContextAccessor);
-        if (!tenantId.HasValue || string.IsNullOrWhiteSpace(realm))
+        var code = TenantOpenIddictContext.GetTenantCode(_httpContextAccessor);
+        if (!tenantId.HasValue || string.IsNullOrWhiteSpace(code))
             return;
 
         var material = _materialCache.GetOrLoad(tenantId.Value);
-        var issuer = new Uri(TenantOpenIddictContext.BuildTenantIssuer(_configuration, realm));
+        var issuer = new Uri(TenantOpenIddictContext.BuildTenantIssuer(_configuration, code));
         options.Issuer = issuer;
         options.Configuration = new OpenIddictConfiguration { Issuer = issuer };
         foreach (var certificate in material.SigningCertificates)

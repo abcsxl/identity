@@ -87,7 +87,7 @@ public static class DependencyInjection
             })
             .AddServer(options =>
             {
-                // 端点使用相对 URI（无前导 /），才能与租户 PathBase=/realms/{realm} 组合成租户级端点地址。
+                // 端点使用相对 URI（无前导 /），才能与租户 PathBase=/tenants/{code} 组合成租户级端点地址。
                 options.SetTokenEndpointUris("connect/token")
                     .SetAuthorizationEndpointUris("connect/authorize")
                     .SetUserInfoEndpointUris("connect/userinfo")

@@ -27,14 +27,14 @@
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
                         {
-                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Realm（@tenant.DisplayName）</option>
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
                         }
                     </select>
                 </form>
             }
             else
             {
-                <span class="muted">当前租户：@Model.TenantRealm（@Model.TenantDisplayName）</span>
+                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
             }
         </div>
     </div>

@@ -41,8 +41,8 @@ public class ProvisioningService : IProvisioningService
     public async Task ProvisionAsync(BootstrapOptions options, CancellationToken cancellationToken = default)
     {
         var systemAdmin = options.SystemAdmin ?? new BootstrapSystemAdminOptions();
-        var systemRealm = string.IsNullOrWhiteSpace(systemAdmin.Realm) ? "system" : systemAdmin.Realm.Trim();
-        var systemTenant = await EnsureTenantAsync(systemRealm, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, cancellationToken);
+        var systemCode = string.IsNullOrWhiteSpace(systemAdmin.Code) ? "system" : systemAdmin.Code.Trim();
+        var systemTenant = await EnsureTenantAsync(systemCode, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(systemAdmin.UserName) && !string.IsNullOrWhiteSpace(systemAdmin.Password))
         {
@@ -51,10 +51,10 @@ public class ProvisioningService : IProvisioningService
 
         foreach (var tenantOption in options.Tenants ?? new List<BootstrapTenantOptions>())
         {
-            if (string.IsNullOrWhiteSpace(tenantOption.Realm))
+            if (string.IsNullOrWhiteSpace(tenantOption.Code))
                 continue;
 
-            var tenant = await EnsureTenantAsync(tenantOption.Realm, tenantOption.DisplayName, tenantOption.Description, cancellationToken);
+            var tenant = await EnsureTenantAsync(tenantOption.Code, tenantOption.DisplayName, tenantOption.Description, cancellationToken);
 
             foreach (var userOption in tenantOption.Users ?? new List<BootstrapUserOptions>())
             {
@@ -73,17 +73,17 @@ public class ProvisioningService : IProvisioningService
     }
 
     /// <summary>确保租户存在，不存在则创建。</summary>
-    private async Task<Tenant> EnsureTenantAsync(string realm, string displayName, string? description, CancellationToken cancellationToken)
+    private async Task<Tenant> EnsureTenantAsync(string code, string displayName, string? description, CancellationToken cancellationToken)
     {
-        var normalizedRealm = realm.Trim();
-        var existing = await _dbContext.Tenants.FirstOrDefaultAsync(x => x.Realm == normalizedRealm, cancellationToken);
+        var normalizedCode = code.Trim();
+        var existing = await _dbContext.Tenants.FirstOrDefaultAsync(x => x.Code == normalizedCode, cancellationToken);
         if (existing is not null)
             return existing;
 
-        var tenant = Tenant.Create(normalizedRealm, string.IsNullOrWhiteSpace(displayName) ? normalizedRealm : displayName, description);
+        var tenant = Tenant.Create(normalizedCode, string.IsNullOrWhiteSpace(displayName) ? normalizedCode : displayName, description);
         _dbContext.Tenants.Add(tenant);
         await _dbContext.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("引导创建租户: Realm={Realm}", tenant.Realm);
+        _logger.LogInformation("引导创建租户: Code={Code}", tenant.Code);
         return tenant;
     }
 
@@ -110,7 +110,7 @@ public class ProvisioningService : IProvisioningService
         }
         if (!string.IsNullOrWhiteSpace(role))
             await EnsureUserRoleAsync(user, role, cancellationToken);
-        _logger.LogInformation("引导创建用户: Realm={Realm}, UserName={UserName}", tenant.Realm, userName);
+        _logger.LogInformation("引导创建用户: Code={Code}, UserName={UserName}", tenant.Code, userName);
     }
 
     /// <summary>确保角色存在并将用户加入该角色（幂等）。</summary>
@@ -219,6 +219,6 @@ public class ProvisioningService : IProvisioningService
             _dbContext.Entry(application).Property("TenantId").CurrentValue = tenant.Id;
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        _logger.LogInformation("引导创建客户端: Realm={Realm}, ClientId={ClientId}", tenant.Realm, descriptor.ClientId);
+        _logger.LogInformation("引导创建客户端: Code={Code}, ClientId={ClientId}", tenant.Code, descriptor.ClientId);
     }
 }

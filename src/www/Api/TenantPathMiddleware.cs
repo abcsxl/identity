@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 namespace abcsxl.identity.www.Api;
 
 /// <summary>
-/// 租户路径解析中间件：将 /realms/{realm}/... 请求转换为 PathBase=/realms/{realm} 与相对 Path，
+/// 租户路径解析中间件：将 /tenants/{code}/... 请求转换为 PathBase=/tenants/{code} 与相对 Path，
 /// 使 OpenIddict 端点、统一认证 API 都能在租户级路径下复用同一套相对路由。
 /// </summary>
 public sealed class TenantPathMiddleware
@@ -21,16 +21,16 @@ public sealed class TenantPathMiddleware
     public async Task InvokeAsync(HttpContext context)
     {
         var path = context.Request.Path.Value ?? string.Empty;
-        const string prefix = "/realms/";
+        const string prefix = "/tenants/";
         if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
             var rest = path[prefix.Length..];
             var slashIndex = rest.IndexOf('/');
-            var realm = slashIndex >= 0 ? rest[..slashIndex] : rest;
-            if (!string.IsNullOrWhiteSpace(realm))
+            var code = slashIndex >= 0 ? rest[..slashIndex] : rest;
+            if (!string.IsNullOrWhiteSpace(code))
             {
                 var directory = context.RequestServices.GetRequiredService<IIdentityDirectory>();
-                var tenant = await directory.FindTenantByRealmAsync(realm, context.RequestAborted);
+                var tenant = await directory.FindTenantByCodeAsync(code, context.RequestAborted);
                 if (tenant is null)
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -40,8 +40,8 @@ public sealed class TenantPathMiddleware
                 }
 
                 context.Items["IdentityTenantId"] = tenant.Id;
-                context.Items["IdentityTenantRealm"] = tenant.Realm;
-                context.Request.PathBase = context.Request.PathBase.Add("/realms/" + tenant.Realm);
+                context.Items["IdentityTenantCode"] = tenant.Code;
+                context.Request.PathBase = context.Request.PathBase.Add("/tenants/" + tenant.Code);
                 context.Request.Path = slashIndex >= 0 ? rest[slashIndex..] : "/";
             }
         }

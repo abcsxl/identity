@@ -5,7 +5,7 @@
 
 <section class="login-card">
     <h1>登录 @Model.DisplayName</h1>
-    <p class="muted">租户：@Model.Realm</p>
+    <p class="muted">租户：@Model.Code</p>
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
         <div class="alert-error">@Model.ErrorMessage</div>
@@ -13,7 +13,7 @@
     <form method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="TenantId" />
-        <input type="hidden" asp-for="Realm" />
+        <input type="hidden" asp-for="Code" />
         <input type="hidden" asp-for="DisplayName" />
         <input type="hidden" asp-for="ReturnUrl" />
         <div class="form-row">

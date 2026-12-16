@@ -5,7 +5,7 @@
 
 <section class="panel">
     <h1>租户管理</h1>
-    <p class="muted">平台管理员可创建、启停租户。租户标识（Realm）创建后不可修改。</p>
+    <p class="muted">平台管理员可创建、启停租户。租户标识（Code）创建后不可修改。</p>
     @if (!string.IsNullOrWhiteSpace(Model.Message))
     {
         <div class="alert-info">@Model.Message</div>
@@ -15,8 +15,8 @@
     <form method="post" action="/Admin/Tenants/Create" class="provider-form">
         @Html.AntiForgeryToken()
         <div class="form-row">
-            <label for="realm">租户标识（Realm）*</label>
-            <input id="realm" name="realm" placeholder="例如 demo" />
+            <label for="code">租户标识（Code）*</label>
+            <input id="code" name="code" placeholder="例如 demo" />
             <div class="field-hint">小写字母、数字与中划线，长度 2-63</div>
         </div>
         <div class="form-row">
@@ -34,7 +34,7 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Realm</th>
+                <th>Code</th>
                 <th>展示名称 / 描述 / 启停</th>
                 <th>创建时间（UTC）</th>
             </tr>
@@ -43,7 +43,7 @@
         @foreach (var tenant in Model.Tenants)
         {
             <tr>
-                <td>@tenant.Realm</td>
+                <td>@tenant.Code</td>
                 <td>
                     <form method="post" action="/Admin/Tenants/Update" class="tenant-update-form">
                         @Html.AntiForgeryToken()

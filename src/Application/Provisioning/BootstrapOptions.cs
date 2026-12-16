@@ -18,8 +18,8 @@ public class BootstrapOptions
 /// <summary>系统租户与平台管理员引导配置。</summary>
 public class BootstrapSystemAdminOptions
 {
-    /// <summary>系统租户标识（Realm）。</summary>
-    public string Realm { get; set; } = "system";
+    /// <summary>系统租户标识（Code）。</summary>
+    public string Code { get; set; } = "system";
 
     /// <summary>系统租户展示名称。</summary>
     public string DisplayName { get; set; } = "Identity";
@@ -37,8 +37,8 @@ public class BootstrapSystemAdminOptions
 /// <summary>单个租户的引导配置。</summary>
 public class BootstrapTenantOptions
 {
-    /// <summary>租户标识（Realm）。</summary>
-    public string Realm { get; set; } = string.Empty;
+    /// <summary>租户标识（Code）。</summary>
+    public string Code { get; set; } = string.Empty;
 
     /// <summary>租户展示名称。</summary>
     public string DisplayName { get; set; } = string.Empty;

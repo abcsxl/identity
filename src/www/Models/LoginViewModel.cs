@@ -8,8 +8,8 @@ public class LoginViewModel
     /// <summary>租户主键。</summary>
     public Guid TenantId { get; set; }
 
-    /// <summary>租户 Realm。</summary>
-    public string Realm { get; set; } = string.Empty;
+    /// <summary>租户 Code。</summary>
+    public string Code { get; set; } = string.Empty;
 
     /// <summary>租户展示名称。</summary>
     public string DisplayName { get; set; } = string.Empty;
@@ -41,8 +41,8 @@ public class AdminIndexViewModel
     /// <summary>当前登录用户展示名。</summary>
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>当前所属租户 Realm。</summary>
-    public string Realm { get; set; } = string.Empty;
+    /// <summary>当前所属租户 Code。</summary>
+    public string Code { get; set; } = string.Empty;
 
     /// <summary>租户列表。</summary>
     public IReadOnlyList<abcsxl.identity.Domain.Entities.Tenant> Tenants { get; set; } = Array.Empty<abcsxl.identity.Domain.Entities.Tenant>();

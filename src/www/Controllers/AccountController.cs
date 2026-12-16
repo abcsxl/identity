@@ -62,7 +62,7 @@ public class AccountController : Controller
         var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
-            _logger.LogWarning("登录失败: Realm={Realm}, UserName={UserName}", model.Realm, model.UserName);
+            _logger.LogWarning("登录失败: Code={Code}, UserName={UserName}", model.Code, model.UserName);
             model.ErrorMessage = result.IsLockedOut ? "账号已锁定，请稍后重试。" : "用户名或密码错误。";
             await FillTenantInfoAsync(model);
             return View(model);
@@ -105,7 +105,7 @@ public class AccountController : Controller
         }
 
         model.TenantId = tenant.Id;
-        model.Realm = tenant.Realm;
+        model.Code = tenant.Code;
         model.DisplayName = tenant.DisplayName;
         return model;
     }
@@ -117,7 +117,7 @@ public class AccountController : Controller
         if (tenant is not null)
         {
             model.TenantId = tenant.Id;
-            model.Realm = tenant.Realm;
+            model.Code = tenant.Code;
             model.DisplayName = tenant.DisplayName;
         }
     }
@@ -148,6 +148,6 @@ public class AccountController : Controller
             return null;
         }
 
-        return await _directory.FindTenantByRealmAsync("system");
+        return await _directory.FindTenantByCodeAsync("system");
     }
 }

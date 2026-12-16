@@ -29,7 +29,7 @@ public sealed class TenantSettingsService : ITenantSettingsService
         var result = definitions.ToDictionary(x => x.Key, x => x.DefaultValue, StringComparer.OrdinalIgnoreCase);
 
         var systemTenantId = await _dbContext.Tenants
-            .Where(x => x.Realm == "system")
+            .Where(x => x.Code == "system")
             .Select(x => (Guid?)x.Id)
             .FirstOrDefaultAsync(cancellationToken);
         if (systemTenantId.HasValue && systemTenantId.Value != tenantId)

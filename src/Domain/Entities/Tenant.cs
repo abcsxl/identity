@@ -1,15 +1,15 @@
 namespace abcsxl.identity.Domain.Entities;
 
 /// <summary>
-/// 租户（Realm）实体，定义认证服务的隔离边界与登录策略归属。
+/// 租户（Tenant）实体，定义认证服务的隔离边界与登录策略归属。
 /// </summary>
 public class Tenant
 {
     /// <summary>租户主键。</summary>
     public Guid Id { get; private set; } = Guid.NewGuid();
 
-    /// <summary>租户标识（Realm 名称），全局唯一。</summary>
-    public string Realm { get; private set; } = string.Empty;
+    /// <summary>租户唯一标识（Code），全局唯一。</summary>
+    public string Code { get; private set; } = string.Empty;
 
     /// <summary>租户展示名称。</summary>
     public string DisplayName { get; private set; } = string.Empty;
@@ -30,16 +30,16 @@ public class Tenant
     private Tenant() { }
 
     /// <summary>创建一个新的启用的租户。</summary>
-    public static Tenant Create(string realm, string displayName, string? description = null)
+    public static Tenant Create(string code, string displayName, string? description = null)
     {
-        if (string.IsNullOrWhiteSpace(realm))
-            throw new ArgumentException("租户标识不能为空。", nameof(realm));
+        if (string.IsNullOrWhiteSpace(code))
+            throw new ArgumentException("租户标识不能为空。", nameof(code));
         if (string.IsNullOrWhiteSpace(displayName))
             throw new ArgumentException("租户名称不能为空。", nameof(displayName));
 
         return new Tenant
         {
-            Realm = realm.Trim(),
+            Code = code.Trim(),
             DisplayName = displayName.Trim(),
             Description = description,
             IsEnabled = true,

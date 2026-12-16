@@ -47,8 +47,8 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
         {
             entity.ToTable("Tenants");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.Realm).IsUnique().HasDatabaseName("IX_Tenants_Realm");
-            entity.Property(x => x.Realm).HasMaxLength(100).IsRequired();
+            entity.HasIndex(x => x.Code).IsUnique().HasDatabaseName("IX_Tenants_Code");
+            entity.Property(x => x.Code).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
         });

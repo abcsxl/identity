@@ -23,8 +23,8 @@ public class AdminSettingsViewModel
 {
     /// <summary>目标租户主键。</summary>
     public Guid TenantId { get; set; }
-    /// <summary>目标租户 Realm。</summary>
-    public string TenantRealm { get; set; } = string.Empty;
+    /// <summary>目标租户 Code。</summary>
+    public string TenantCode { get; set; } = string.Empty;
     /// <summary>目标租户展示名。</summary>
     public string TenantDisplayName { get; set; } = string.Empty;
     /// <summary>是否平台管理员。</summary>
@@ -64,8 +64,8 @@ public class AdminKeysViewModel
 {
     /// <summary>目标租户主键。</summary>
     public Guid TenantId { get; set; }
-    /// <summary>目标租户 Realm。</summary>
-    public string TenantRealm { get; set; } = string.Empty;
+    /// <summary>目标租户 Code。</summary>
+    public string TenantCode { get; set; } = string.Empty;
     /// <summary>目标租户展示名。</summary>
     public string TenantDisplayName { get; set; } = string.Empty;
     /// <summary>是否平台管理员。</summary>

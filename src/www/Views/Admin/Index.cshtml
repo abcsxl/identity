@@ -5,7 +5,7 @@
 
 <section class="panel">
     <h1>认证服务管理</h1>
-    <p class="muted">当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Realm</p>
+    <p class="muted">当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Code</p>
     <p class="admin-links">
         @if (User.IsInRole("platform_admin"))
         {
@@ -21,7 +21,7 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Realm</th>
+                <th>Code</th>
                 <th>展示名称</th>
                 <th>状态</th>
                 <th>创建时间（UTC）</th>
@@ -31,7 +31,7 @@
         @foreach (var tenant in Model.Tenants)
         {
             <tr>
-                <td>@tenant.Realm</td>
+                <td>@tenant.Code</td>
                 <td>@tenant.DisplayName</td>
                 <td>@(tenant.IsEnabled ? "启用" : "停用")</td>
                 <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>

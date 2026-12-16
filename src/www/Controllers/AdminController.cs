@@ -60,18 +60,18 @@ public class AdminController : Controller
     {
         var user = await _userManager.GetUserAsync(User);
         var tenants = await _directory.GetTenantsAsync();
-        var realm = string.Empty;
+        var code = string.Empty;
         if (user is not null)
         {
             var tenant = tenants.FirstOrDefault(x => x.Id == user.TenantId);
-            realm = tenant?.Realm ?? string.Empty;
+            code = tenant?.Code ?? string.Empty;
         }
 
         var model = new AdminIndexViewModel
         {
             UserName = user?.UserName ?? string.Empty,
             DisplayName = user?.DisplayName ?? user?.UserName ?? string.Empty,
-            Realm = realm,
+            Code = code,
             Tenants = tenants
         };
         return View(model);
@@ -95,7 +95,7 @@ public class AdminController : Controller
         var model = new AdminProvidersViewModel
         {
             TenantId = targetTenant!.Id,
-            TenantRealm = targetTenant.Realm,
+            TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,
@@ -176,7 +176,7 @@ public class AdminController : Controller
     /// <summary>平台管理员创建租户表单。</summary>
     [HttpPost("Admin/Tenants/Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateTenant(string realm, string displayName, string? description)
+    public async Task<IActionResult> CreateTenant(string code, string displayName, string? description)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
@@ -185,10 +185,10 @@ public class AdminController : Controller
             return Forbid();
         try
         {
-            var tenant = await _tenantManagementService.CreateAsync(realm ?? string.Empty, displayName ?? string.Empty, description);
+            var tenant = await _tenantManagementService.CreateAsync(code ?? string.Empty, displayName ?? string.Empty, description);
             await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.create", "tenant", tenant.Id.ToString(),
-                $"创建租户 {tenant.Realm}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["TenantMessage"] = $"租户 {tenant.Realm} 已创建。";
+                $"创建租户 {tenant.Code}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["TenantMessage"] = $"租户 {tenant.Code} 已创建。";
         }
         catch (AuthOperationException ex)
         {
@@ -211,8 +211,8 @@ public class AdminController : Controller
         {
             var tenant = await _tenantManagementService.UpdateAsync(tenantId, displayName ?? string.Empty, description, isEnabled);
             await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.update", "tenant", tenant.Id.ToString(),
-                $"更新租户 {tenant.Realm}，启用={tenant.IsEnabled}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["TenantMessage"] = $"租户 {tenant.Realm} 已更新。";
+                $"更新租户 {tenant.Code}，启用={tenant.IsEnabled}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["TenantMessage"] = $"租户 {tenant.Code} 已更新。";
         }
         catch (AuthOperationException ex)
         {
@@ -245,7 +245,7 @@ public class AdminController : Controller
         var model = new AdminSettingsViewModel
         {
             TenantId = targetTenant!.Id,
-            TenantRealm = targetTenant.Realm,
+            TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,
@@ -332,7 +332,7 @@ public class AdminController : Controller
         var model = new AdminKeysViewModel
         {
             TenantId = targetTenant!.Id,
-            TenantRealm = targetTenant.Realm,
+            TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,

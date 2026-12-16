@@ -568,6 +568,11 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -583,19 +588,14 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("Realm")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Realm")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("IX_Tenants_Realm");
+                        .HasDatabaseName("IX_Tenants_Code");
 
                     b.ToTable("Tenants", "identity");
                 });
