@@ -111,16 +111,40 @@ public class ProvisioningService : IProvisioningService
             return;
 
         var isPublic = string.IsNullOrWhiteSpace(option.ClientSecret);
+        var grantTypes = option.AllowedGrantTypes is { Count: > 0 }
+            ? option.AllowedGrantTypes
+            : new List<string> { "authorization_code", "refresh_token" };
         var permissions = new HashSet<string>
         {
-            Permissions.Endpoints.Authorization,
             Permissions.Endpoints.Token,
-            Permissions.Endpoints.EndSession,
-            Permissions.Endpoints.Revocation,
-            Permissions.GrantTypes.AuthorizationCode,
-            Permissions.GrantTypes.RefreshToken,
-            Permissions.ResponseTypes.Code
+            Permissions.Endpoints.Revocation
         };
+
+        foreach (var grantType in grantTypes)
+        {
+            var normalizedGrant = grantType.Trim().ToLowerInvariant();
+            switch (normalizedGrant)
+            {
+                case "authorization_code":
+                    permissions.Add(Permissions.Endpoints.Authorization);
+                    permissions.Add(Permissions.Endpoints.EndSession);
+                    permissions.Add(Permissions.GrantTypes.AuthorizationCode);
+                    permissions.Add(Permissions.ResponseTypes.Code);
+                    break;
+                case "refresh_token":
+                    permissions.Add(Permissions.GrantTypes.RefreshToken);
+                    break;
+                case "password":
+                    permissions.Add(Permissions.GrantTypes.Password);
+                    break;
+                case "client_credentials":
+                    permissions.Add(Permissions.GrantTypes.ClientCredentials);
+                    break;
+                default:
+                    permissions.Add(Permissions.Prefixes.GrantType + normalizedGrant);
+                    break;
+            }
+        }
 
         foreach (var scope in option.Scopes ?? new List<string>())
         {

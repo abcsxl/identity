@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Phone;
+using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Domain.Enums;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -13,7 +17,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace abcsxl.identity.www.Api;
 
 /// <summary>
-/// OIDC/OAuth2 协议端点（Minimal API）：授权、令牌、UserInfo、结束会话。
+/// OIDC/OAuth2 协议端点（Minimal API）：授权、令牌（含 password/sms/social 自定义 grant）、UserInfo、结束会话。
 /// </summary>
 public static class OidcEndpoints
 {
@@ -58,7 +62,7 @@ public static class OidcEndpoints
             return ForbidAccessDenied("当前会话无效。");
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsEnabled || user.TenantId != tenantId.Value)
+        if (user is null || !user.IsEnabled || user.IsMerged || user.TenantId != tenantId.Value)
             return ForbidAccessDenied("账号不可用或租户不匹配。");
 
         var principal = await signInManager.CreateUserPrincipalAsync(user);
@@ -75,6 +79,8 @@ public static class OidcEndpoints
             identity.SetClaim(Claims.Email, user.Email);
         if (!string.IsNullOrWhiteSpace(user.PhoneNumber))
             identity.SetClaim("phone_number", user.PhoneNumber);
+        if (!string.IsNullOrWhiteSpace(user.SecurityStamp))
+            identity.SetClaim("sec_stamp", user.SecurityStamp);
 
         var scopes = request.GetScopes().ToList();
         identity.SetScopes(scopes);
@@ -83,29 +89,267 @@ public static class OidcEndpoints
         return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
-    /// <summary>令牌端点：处理授权码兑换与刷新令牌。</summary>
+    /// <summary>令牌端点：处理授权码兑换、刷新令牌与 unified auth 适配后的自定义 grant。</summary>
     private static async Task<IResult> ExchangeTokenAsync(
         HttpContext httpContext,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory,
+        ISmsCodeService smsCodeService,
+        IPhoneNumberNormalizer phoneNormalizer,
+        IExternalAuthService externalAuthService,
+        IProviderScenarioRegistry providerRegistry)
     {
         var request = httpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("无法读取 OpenID Connect 令牌请求。");
 
+        if (request.IsPasswordGrantType())
+            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, httpContext.RequestAborted);
+
+        if (request.GrantType == "sms")
+            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, httpContext.RequestAborted);
+
+        if (request.GrantType == "social")
+            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, httpContext.RequestAborted);
+
+        if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
+            return Results.Json(new { error = "UNSUPPORTED_GRANT_TYPE", error_description = "不支持的授权类型。" }, statusCode: StatusCodes.Status400BadRequest);
+
         var result = await httpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         if (result.Principal is null)
             return ForbidServer(Errors.InvalidGrant, "授权码或刷新令牌无效。");
-
-        if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
-            return ForbidServer(Errors.UnsupportedGrantType, "当前仅支持 authorization_code 与 refresh_token。");
 
         var subject = result.Principal.FindFirstValue(Claims.Subject);
         if (!Guid.TryParse(subject, out var userId))
             return ForbidServer(Errors.InvalidGrant, "令牌主体无效。");
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsEnabled)
+        if (user is null || !user.IsEnabled || user.IsMerged)
             return ForbidServer(Errors.InvalidGrant, "账号不可用。");
 
+        if (request.IsRefreshTokenGrantType())
+        {
+            var originalStamp = result.Principal.FindFirstValue("sec_stamp");
+            if (!string.IsNullOrEmpty(originalStamp) && !string.Equals(originalStamp, user.SecurityStamp, StringComparison.Ordinal))
+                return ForbidServer(Errors.InvalidGrant, "登录状态已失效，请重新登录。");
+        }
+
+        var scopes = request.GetScopes().ToList();
+        if (scopes.Count == 0)
+            scopes = result.Principal.GetScopes().ToList();
+
+        var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+        return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>处理手机号 + 密码登录授权。</summary>
+    private static async Task<IResult> HandlePasswordGrantAsync(
+        OpenIddictRequest request,
+        UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory,
+        IPhoneNumberNormalizer phoneNormalizer,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            var phone = phoneNormalizer.Normalize(request.Username ?? string.Empty);
+            var password = request.Password ?? string.Empty;
+            var user = await directory.FindUserByPhoneAsync(tenantId, phone, cancellationToken);
+            if (user is null)
+                throw new AuthOperationException("INVALID_CREDENTIALS", "手机号或密码错误。", 401);
+            EnsureLoginEligible(user);
+            if (await userManager.IsLockedOutAsync(user))
+                throw new AuthOperationException("ACCOUNT_LOCKED", "账号已锁定，请稍后重试。", 423);
+
+            var passwordValid = await userManager.CheckPasswordAsync(user, password);
+            if (!passwordValid)
+            {
+                await userManager.AccessFailedAsync(user);
+                throw new AuthOperationException("INVALID_CREDENTIALS", "手机号或密码错误。", 401);
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+            await TouchLastLoginAsync(userManager, user);
+            var scopes = GetRequestedScopes(request);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+        catch (AuthOperationException ex)
+        {
+            return Results.Json(new { error = ex.Code, error_description = ex.Message }, statusCode: ex.StatusCode);
+        }
+    }
+
+    /// <summary>处理手机号 + 短信验证码登录授权。</summary>
+    private static async Task<IResult> HandleSmsGrantAsync(
+        OpenIddictRequest request,
+        UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory,
+        ISmsCodeService smsCodeService,
+        IPhoneNumberNormalizer phoneNormalizer,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            var phone = phoneNormalizer.Normalize(request.GetParameter("phone")?.ToString() ?? string.Empty);
+            var code = request.GetParameter("code")?.ToString() ?? string.Empty;
+            await smsCodeService.ValidateAndConsumeAsync(tenantId, phone, SmsPurpose.Login, code, cancellationToken);
+
+            var user = await directory.FindUserByPhoneAsync(tenantId, phone, cancellationToken);
+            if (user is null)
+            {
+                user = ApplicationUser.Create(tenantId, phone, displayName: null, email: null, phoneNumber: phone);
+                user.PhoneNumberConfirmed = true;
+                var createResult = await userManager.CreateAsync(user);
+                EnsureIdentitySuccess(createResult, "创建手机号账号失败。");
+            }
+            else
+            {
+                EnsureLoginEligible(user);
+                if (!user.PhoneNumberConfirmed)
+                {
+                    user.PhoneNumberConfirmed = true;
+                    await userManager.UpdateAsync(user);
+                }
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+            await TouchLastLoginAsync(userManager, user);
+            var scopes = GetRequestedScopes(request);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+        catch (ExternalAuthException ex)
+        {
+            return MapExternalAuthFailure(ex);
+        }
+        catch (AuthOperationException ex)
+        {
+            return Results.Json(new { error = ex.Code, error_description = ex.Message }, statusCode: ex.StatusCode);
+        }
+    }
+
+    /// <summary>处理微信/抖音/支付宝等第三方登录授权。</summary>
+    private static async Task<IResult> HandleSocialGrantAsync(
+        OpenIddictRequest request,
+        UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory,
+        IExternalAuthService externalAuthService,
+        IProviderScenarioRegistry providerRegistry,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            var scenarioKey = request.GetParameter("scenario")?.ToString() ?? string.Empty;
+            var code = request.GetParameter("code")?.ToString() ?? string.Empty;
+            var metadata = providerRegistry.Find(scenarioKey);
+            if (metadata is null || metadata.ProviderKey == "phone")
+                throw new AuthOperationException("PROVIDER_NOT_FOUND", "未知的第三方登录场景。", 404);
+            if (!metadata.IsAvailable)
+                throw new AuthOperationException("PROVIDER_CAPABILITY_UNSUPPORTED", "该登录场景当前版本尚未支持。");
+
+            var externalIdentity = await externalAuthService.ExchangeCodeAsync(tenantId, metadata.ScenarioKey, code, cancellationToken);
+            var user = await directory.FindUserByLoginAsync(tenantId, metadata.ScenarioKey, externalIdentity.ProviderKey, cancellationToken);
+            var unionProvider = metadata.ScenarioKey + "-union";
+            if (user is null && !string.IsNullOrWhiteSpace(externalIdentity.UnionId))
+                user = await directory.FindUserByLoginAsync(tenantId, unionProvider, externalIdentity.UnionId, cancellationToken);
+
+            if (user is null)
+            {
+                var prefix = metadata.ProviderKey switch
+                {
+                    "wechat" => "wx_",
+                    "douyin" => "dy_",
+                    "alipay" => "al_",
+                    _ => "soc_"
+                };
+                var userName = prefix + Guid.NewGuid().ToString("N")[..12];
+                user = ApplicationUser.Create(tenantId, userName, externalIdentity.DisplayName, null, null);
+                var createResult = await userManager.CreateAsync(user);
+                EnsureIdentitySuccess(createResult, "创建第三方账号失败。");
+
+                var addLoginResult = await userManager.AddLoginAsync(user, new UserLoginInfo(
+                    metadata.ScenarioKey,
+                    externalIdentity.ProviderKey,
+                    externalIdentity.DisplayName ?? metadata.ScenarioDisplayName));
+                EnsureIdentitySuccess(addLoginResult, "绑定第三方登录失败。");
+
+                if (!string.IsNullOrWhiteSpace(externalIdentity.UnionId))
+                {
+                    var unionOwner = await directory.FindUserByLoginAsync(tenantId, unionProvider, externalIdentity.UnionId, cancellationToken);
+                    if (unionOwner is null)
+                    {
+                        var unionResult = await userManager.AddLoginAsync(user, new UserLoginInfo(
+                            unionProvider,
+                            externalIdentity.UnionId,
+                            metadata.ScenarioDisplayName + " UnionId"));
+                        if (!unionResult.Succeeded)
+                            EnsureIdentitySuccess(unionResult, "绑定第三方 UnionId 失败。");
+                    }
+                }
+            }
+            else
+            {
+                EnsureLoginEligible(user);
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+            await TouchLastLoginAsync(userManager, user);
+            var scopes = GetRequestedScopes(request);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        }
+        catch (ExternalAuthException ex)
+        {
+            return MapExternalAuthFailure(ex);
+        }
+        catch (AuthOperationException ex)
+        {
+            return Results.Json(new { error = ex.Code, error_description = ex.Message }, statusCode: ex.StatusCode);
+        }
+    }
+
+    /// <summary>按客户端归属解析租户主键。</summary>
+    private static async Task<Guid> ResolveTenantIdAsync(OpenIddictRequest request, IIdentityDirectory directory, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.ClientId))
+            throw new AuthOperationException("INVALID_CLIENT", "缺少 client_id。", 400);
+        var tenantId = await directory.FindTenantIdByClientIdAsync(request.ClientId, cancellationToken);
+        if (!tenantId.HasValue)
+            throw new AuthOperationException("INVALID_CLIENT", "客户端未绑定租户。", 400);
+        return tenantId.Value;
+    }
+
+    /// <summary>获取请求的 scope，未指定时使用默认登录 scope。</summary>
+    private static List<string> GetRequestedScopes(OpenIddictRequest request)
+    {
+        var scopes = request.GetScopes().ToList();
+        if (scopes.Count == 0)
+            scopes.AddRange(new[] { Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess });
+        return scopes;
+    }
+
+    /// <summary>校验账号可用于登录。</summary>
+    private static void EnsureLoginEligible(ApplicationUser user)
+    {
+        if (user.IsMerged)
+            throw new AuthOperationException("ACCOUNT_MERGED", "账号已合并，无法继续使用。", 401);
+        if (!user.IsEnabled)
+            throw new AuthOperationException("ACCOUNT_DISABLED", "账号已被禁用。", 403);
+    }
+
+    /// <summary>更新最后登录时间。</summary>
+    private static async Task TouchLastLoginAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
+    {
+        user.LastLoginAt = DateTime.UtcNow;
+        await userManager.UpdateAsync(user);
+    }
+
+    /// <summary>构建统一令牌 ClaimsIdentity。</summary>
+    private static async Task<ClaimsIdentity> BuildTokenIdentityAsync(UserManager<ApplicationUser> userManager, ApplicationUser user, IEnumerable<string> scopes)
+    {
         var identity = new ClaimsIdentity(
             authenticationType: "abcsxl.identity",
             nameType: Claims.Name,
@@ -119,18 +363,39 @@ public static class OidcEndpoints
             identity.SetClaim(Claims.Email, user.Email);
         if (!string.IsNullOrWhiteSpace(user.PhoneNumber))
             identity.SetClaim("phone_number", user.PhoneNumber);
+        if (!string.IsNullOrWhiteSpace(user.SecurityStamp))
+            identity.SetClaim("sec_stamp", user.SecurityStamp);
 
         var roles = await userManager.GetRolesAsync(user);
         foreach (var role in roles)
             identity.AddClaim(new Claim(Claims.Role, role));
 
-        var scopes = request.GetScopes().ToList();
-        if (scopes.Count == 0)
-            scopes = result.Principal.GetScopes().ToList();
-        identity.SetScopes(scopes);
+        identity.SetScopes(scopes.ToList());
         identity.SetDestinations(GetDestinations);
+        return identity;
+    }
 
-        return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    /// <summary>映射外部平台错误为统一错误码响应。</summary>
+    private static IResult MapExternalAuthFailure(ExternalAuthException ex)
+    {
+        return ex.Error switch
+        {
+            ExternalAuthError.NotConfigured => Results.Json(new { error = "PROVIDER_NOT_CONFIGURED", error_description = ex.Message }, statusCode: StatusCodes.Status400BadRequest),
+            ExternalAuthError.InvalidConfiguration => Results.Json(new { error = "PROVIDER_INVALID_CONFIG", error_description = ex.Message }, statusCode: StatusCodes.Status400BadRequest),
+            ExternalAuthError.CapabilityUnsupported => Results.Json(new { error = "PROVIDER_CAPABILITY_UNSUPPORTED", error_description = ex.Message }, statusCode: StatusCodes.Status400BadRequest),
+            ExternalAuthError.ScenarioUnsupported => Results.Json(new { error = "PROVIDER_NOT_SUPPORTED", error_description = ex.Message }, statusCode: StatusCodes.Status400BadRequest),
+            ExternalAuthError.InvalidCode => Results.Json(new { error = "SOCIAL_INVALID_CODE", error_description = ex.Message }, statusCode: StatusCodes.Status400BadRequest),
+            _ => Results.Json(new { error = "PROVIDER_UPSTREAM_ERROR", error_description = ex.Message }, statusCode: StatusCodes.Status502BadGateway)
+        };
+    }
+
+    /// <summary>检查 IdentityResult，失败时抛出认证业务异常。</summary>
+    private static void EnsureIdentitySuccess(IdentityResult result, string message)
+    {
+        if (result.Succeeded)
+            return;
+        var detail = string.Join("；", result.Errors.Select(x => x.Description));
+        throw new AuthOperationException("IDENTITY_ERROR", $"{message} {detail}", 400);
     }
 
     /// <summary>UserInfo 端点：返回已授权 scope 对应用户信息。</summary>
@@ -147,7 +412,7 @@ public static class OidcEndpoints
             return Results.Unauthorized();
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsEnabled)
+        if (user is null || !user.IsEnabled || user.IsMerged)
             return Results.Unauthorized();
 
         var claims = new Dictionary<string, object?>
@@ -224,7 +489,7 @@ public static class OidcEndpoints
     {
         return claim.Type switch
         {
-            Claims.Subject or Claims.Name or Claims.PreferredUsername or Claims.Email or Claims.Role or "tenant_id" or "phone_number" or "email_verified"
+            Claims.Subject or Claims.Name or Claims.PreferredUsername or Claims.Email or Claims.Role or "tenant_id" or "phone_number" or "email_verified" or "sec_stamp"
                 => new[] { Destinations.AccessToken, Destinations.IdentityToken },
             _ => Array.Empty<string>()
         };

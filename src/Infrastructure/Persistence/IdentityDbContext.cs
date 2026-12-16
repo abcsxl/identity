@@ -20,6 +20,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>租户 Provider 场景配置表。</summary>
     public DbSet<TenantProviderConfig> TenantProviderConfigs => Set<TenantProviderConfig>();
 
+    /// <summary>短信验证码记录表。</summary>
+    public DbSet<SmsCode> SmsCodes => Set<SmsCode>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -53,12 +56,22 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<SmsCode>(entity =>
+        {
+            entity.ToTable("SmsCodes");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.PhoneNumber, x.Purpose, x.CreatedAt }).HasDatabaseName("IX_SmsCodes_Tenant_Phone_Purpose_Created");
+            entity.Property(x => x.PhoneNumber).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.CodeHash).HasMaxLength(200).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<ApplicationUser>(entity =>
         {
             entity.ToTable("Users");
             entity.HasIndex(x => new { x.NormalizedUserName, x.TenantId }).IsUnique().HasDatabaseName("IX_Users_UserName_TenantId");
             entity.HasIndex(x => x.TenantId);
-            entity.HasIndex(x => x.PhoneNumber).HasFilter("\"PhoneNumber\" IS NOT NULL");
+            entity.HasIndex(x => new { x.TenantId, x.PhoneNumber }).IsUnique().HasFilter("\"PhoneNumber\" IS NOT NULL").HasDatabaseName("IX_Users_TenantId_PhoneNumber");
             entity.Property(x => x.DisplayName).HasMaxLength(200);
         });
 

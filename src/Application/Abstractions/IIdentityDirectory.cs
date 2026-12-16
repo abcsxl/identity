@@ -21,4 +21,10 @@ public interface IIdentityDirectory
 
     /// <summary>按主键查询用户。</summary>
     Task<ApplicationUser?> FindUserByIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>在指定租户内按手机号（E.164）查询用户。</summary>
+    Task<ApplicationUser?> FindUserByPhoneAsync(Guid tenantId, string phoneNumber, CancellationToken cancellationToken = default);
+
+    /// <summary>在指定租户内按外部登录提供者与外部标识查询用户。</summary>
+    Task<ApplicationUser?> FindUserByLoginAsync(Guid tenantId, string loginProvider, string providerKey, CancellationToken cancellationToken = default);
 }

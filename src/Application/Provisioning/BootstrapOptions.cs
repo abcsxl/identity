@@ -92,4 +92,7 @@ public class BootstrapClientOptions
 
     /// <summary>允许请求的 scope 列表。</summary>
     public List<string> Scopes { get; set; } = new();
+
+    /// <summary>允许的授权类型；留空默认为 authorization_code + refresh_token。</summary>
+    public List<string>? AllowedGrantTypes { get; set; }
 }

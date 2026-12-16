@@ -32,6 +32,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+// 统一认证 JSON 登录接口在路由前改写为 OpenIddict 令牌端点自定义 grant 表单请求。
+app.UseMiddleware<AuthApiAdapterMiddleware>();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

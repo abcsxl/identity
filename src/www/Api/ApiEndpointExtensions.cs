@@ -16,6 +16,7 @@ public static class ApiEndpointExtensions
         group.MapOidcEndpoints();
         group.MapAdminApiEndpoints();
         group.MapAdminProviderEndpoints();
+        group.MapAuthEndpoints();
         return app;
     }
 }

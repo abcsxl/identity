@@ -1,7 +1,10 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Accounts;
+using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Infrastructure.Accounts;
 using abcsxl.identity.Infrastructure.ExternalAuth;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.Infrastructure.Providers;
@@ -55,6 +58,7 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<IdentityDbContext>()
             .AddDefaultTokenProviders();
+        services.AddScoped<IUserValidator<ApplicationUser>, TenantAwareUserValidator>();
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -80,7 +84,10 @@ public static class DependencyInjection
                     .SetRevocationEndpointUris("/connect/revocation");
 
                 options.AllowAuthorizationCodeFlow()
-                    .AllowRefreshTokenFlow();
+                    .AllowRefreshTokenFlow()
+                    .AllowPasswordFlow()
+                    .AllowCustomFlow("sms")
+                    .AllowCustomFlow("social");
 
                 options.RegisterScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.Phone, Scopes.Roles, Scopes.OfflineAccess);
 
@@ -137,6 +144,9 @@ public static class DependencyInjection
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
         services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
+        services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
+        services.AddScoped<ISmsCodeService, SmsCodeService>();
+        services.AddScoped<IAccountService, AccountService>();
 
         return services;
     }

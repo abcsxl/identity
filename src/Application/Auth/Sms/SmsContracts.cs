@@ -1,22 +1,6 @@
+using abcsxl.identity.Domain.Enums;
+
 namespace abcsxl.identity.Application.Auth.Sms;
-
-/// <summary>
-/// 短信发送场景类型。
-/// </summary>
-public enum SmsPurpose
-{
-    /// <summary>登录验证码。</summary>
-    Login = 1,
-
-    /// <summary>绑定手机号验证码。</summary>
-    Bind = 2,
-
-    /// <summary>换绑旧号验证码。</summary>
-    ChangeOld = 3,
-
-    /// <summary>换绑新号验证码。</summary>
-    ChangeNew = 4
-}
 
 /// <summary>
 /// 短信发送抽象：生产通道与开发固定码实现均实现此接口。
@@ -40,4 +24,16 @@ public sealed class SmsOptions
 
     /// <summary>开发模式固定验证码。</summary>
     public string DevFixedCode { get; set; } = "123456";
+
+    /// <summary>同号同用途发送间隔秒数（默认 60 秒）。</summary>
+    public int SendIntervalSeconds { get; set; } = 60;
+
+    /// <summary>同一手机号每日发送上限（UTC 日界，默认 5 次）。</summary>
+    public int DailyLimit { get; set; } = 5;
+
+    /// <summary>验证码有效期秒数（默认 300 秒）。</summary>
+    public int CodeExpirySeconds { get; set; } = 300;
+
+    /// <summary>单条验证码最大尝试次数（默认 5 次）。</summary>
+    public int MaxAttempts { get; set; } = 5;
 }

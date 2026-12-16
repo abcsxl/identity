@@ -28,6 +28,15 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>最后登录时间（UTC）。</summary>
     public DateTime? LastLoginAt { get; set; }
 
+    /// <summary>是否已被合并（被吸收账号软删除标记）。</summary>
+    public bool IsMerged { get; private set; }
+
+    /// <summary>被合并到的目标账号主键。</summary>
+    public Guid? MergedToUserId { get; private set; }
+
+    /// <summary>被合并时间（UTC）。</summary>
+    public DateTime? MergedAt { get; private set; }
+
     /// <summary>EF Core 所需的私有构造函数。</summary>
     private ApplicationUser() { }
 
@@ -50,5 +59,17 @@ public class ApplicationUser : IdentityUser<Guid>
             IsEnabled = true,
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    /// <summary>标记账号已被目标账号吸收合并，并禁用原账号。</summary>
+    public void MarkAsMerged(Guid targetUserId)
+    {
+        if (targetUserId == Guid.Empty || targetUserId == Id)
+            throw new ArgumentException("合并目标账号无效。", nameof(targetUserId));
+        IsMerged = true;
+        MergedToUserId = targetUserId;
+        MergedAt = DateTime.UtcNow;
+        IsEnabled = false;
+        UpdatedAt = DateTime.UtcNow;
     }
 }

@@ -57,4 +57,21 @@ public class IdentityDirectory : IIdentityDirectory
     {
         return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<ApplicationUser?> FindUserByPhoneAsync(Guid tenantId, string phoneNumber, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Users.FirstOrDefaultAsync(
+            x => x.TenantId == tenantId && x.PhoneNumber == phoneNumber,
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<ApplicationUser?> FindUserByLoginAsync(Guid tenantId, string loginProvider, string providerKey, CancellationToken cancellationToken = default)
+    {
+        return await (from login in _dbContext.UserLogins
+                      join user in _dbContext.Users on login.UserId equals user.Id
+                      where user.TenantId == tenantId && login.LoginProvider == loginProvider && login.ProviderKey == providerKey
+                      select user).FirstOrDefaultAsync(cancellationToken);
+    }
 }
