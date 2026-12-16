@@ -1,10 +1,12 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.www.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -25,6 +27,7 @@ public class AdminController : Controller
     private readonly ITenantSettingsService _settingsService;
     private readonly ITenantManagementService _tenantManagementService;
     private readonly IAuditLogService _auditLogService;
+    private readonly ITenantKeyService _tenantKeyService;
 
     /// <summary>构造函数。</summary>
     public AdminController(
@@ -34,7 +37,8 @@ public class AdminController : Controller
         IProviderConfigService providerConfigService,
         ITenantSettingsService settingsService,
         ITenantManagementService tenantManagementService,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        ITenantKeyService tenantKeyService)
     {
         _directory = directory;
         _userManager = userManager;
@@ -43,6 +47,7 @@ public class AdminController : Controller
         _settingsService = settingsService;
         _tenantManagementService = tenantManagementService;
         _auditLogService = auditLogService;
+        _tenantKeyService = tenantKeyService;
     }
 
     /// <summary>管理后台首页。</summary>
@@ -301,6 +306,123 @@ public class AdminController : Controller
             TempData["SettingsMessage"] = ex.Message;
         }
         return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
+    }
+
+    /// <summary>租户密钥管理页。</summary>
+    [HttpGet]
+    public async Task<IActionResult> Keys(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        IReadOnlyList<TenantKeyInfo> keys;
+        try
+        {
+            keys = await _tenantKeyService.ListAsync(targetTenant!.Id);
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["KeyMessage"] = ex.Message;
+            keys = Array.Empty<TenantKeyInfo>();
+        }
+        var model = new AdminKeysViewModel
+        {
+            TenantId = targetTenant!.Id,
+            TenantRealm = targetTenant.Realm,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Keys = keys,
+            Message = TempData["KeyMessage"] as string
+        };
+        return View(model);
+    }
+
+    /// <summary>生成新密钥并轮换为 Active。</summary>
+    [HttpPost("Admin/Keys/Generate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GenerateKey(Guid tenantId, string purpose)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        if (!Enum.TryParse<TenantKeyPurpose>(purpose, true, out var parsedPurpose))
+        {
+            TempData["KeyMessage"] = "无效的密钥用途。";
+            return RedirectToAction(nameof(Keys), new { tenantId = targetTenant!.Id });
+        }
+        try
+        {
+            var key = await _tenantKeyService.GenerateAsync(targetTenant!.Id, parsedPurpose, user?.Id, user?.UserName, HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["KeyMessage"] = $"已生成并启用新密钥：{key.Kid}（{key.Purpose}）。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["KeyMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Keys), new { tenantId = targetTenant!.Id });
+    }
+
+    /// <summary>启用指定密钥。</summary>
+    [HttpPost("Admin/Keys/Activate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ActivateKey(Guid tenantId, string kid)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        await ExecuteKeyActionAsync(tenantId, async () =>
+        {
+            await _tenantKeyService.ActivateAsync(tenantId, kid, user?.Id, user?.UserName, HttpContext.Connection.RemoteIpAddress?.ToString());
+            return true;
+        }, "密钥已设为 Active。");
+        return RedirectToAction(nameof(Keys), new { tenantId });
+    }
+
+    /// <summary>禁用指定密钥。</summary>
+    [HttpPost("Admin/Keys/Disable")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DisableKey(Guid tenantId, string kid)
+    {
+        var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        await ExecuteKeyActionAsync(tenantId, async () =>
+        {
+            await _tenantKeyService.DisableAsync(tenantId, kid, user?.Id, user?.UserName, HttpContext.Connection.RemoteIpAddress?.ToString());
+            return true;
+        }, "密钥已禁用。");
+        return RedirectToAction(nameof(Keys), new { tenantId });
+    }
+
+    /// <summary>删除指定密钥。</summary>
+    [HttpPost("Admin/Keys/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteKey(Guid tenantId, string kid)
+    {
+        var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        await ExecuteKeyActionAsync(tenantId, async () =>
+        {
+            await _tenantKeyService.DeleteAsync(tenantId, kid, user?.Id, user?.UserName, HttpContext.Connection.RemoteIpAddress?.ToString());
+            return true;
+        }, "密钥已删除。");
+        return RedirectToAction(nameof(Keys), new { tenantId });
+    }
+
+    /// <summary>执行密钥变更操作并记录页面提示。</summary>
+    private async Task ExecuteKeyActionAsync(Guid tenantId, Func<Task<bool>> action, string successMessage)
+    {
+        try
+        {
+            await action();
+            TempData["KeyMessage"] = successMessage;
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["KeyMessage"] = ex.Message;
+        }
     }
 
     /// <summary>审计日志页。</summary>

@@ -31,6 +31,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// 租户路径解析必须先于路由与所有 API 适配，保证 /realms/{realm}/... 正确映射到相对路径。
+app.UseMiddleware<TenantPathMiddleware>();
 app.UseStaticFiles();
 // 统一认证 JSON 登录接口在路由前改写为 OpenIddict 令牌端点自定义 grant 表单请求。
 app.UseMiddleware<AuthApiAdapterMiddleware>();

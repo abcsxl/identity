@@ -1,0 +1,113 @@
+@model AdminKeysViewModel
+@{
+    ViewData["Title"] = "密钥管理";
+}
+
+<section class="panel">
+    <div class="page-title-row">
+        <div>
+            <h1>租户密钥管理</h1>
+            <p class="muted">每租户独立 issuer（/realms/{realm}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</p>
+        </div>
+        <div class="tenant-selector">
+            @if (Model.IsPlatformAdmin)
+            {
+                <form method="get" action="/Admin/Keys">
+                    <label class="muted" for="tenantId">目标租户</label>
+                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
+                        @foreach (var tenant in Model.Tenants)
+                        {
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Realm（@tenant.DisplayName）</option>
+                        }
+                    </select>
+                </form>
+            }
+            else
+            {
+                <span class="muted">当前租户：@Model.TenantRealm（@Model.TenantDisplayName）</span>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert-info">@Model.Message</div>
+    }
+
+    <div class="key-actions">
+        <form method="post" action="/Admin/Keys/Generate">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <input type="hidden" name="purpose" value="Signing" />
+            <button type="submit" class="btn btn-primary">生成并轮换签名密钥</button>
+        </form>
+        <form method="post" action="/Admin/Keys/Generate">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <input type="hidden" name="purpose" value="Encryption" />
+            <button type="submit" class="btn">生成并轮换加密密钥</button>
+        </form>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Kid</th>
+                <th>用途</th>
+                <th>算法</th>
+                <th>状态</th>
+                <th>有效期（UTC）</th>
+                <th>指纹</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var key in Model.Keys)
+        {
+            <tr>
+                <td><code>@key.Kid</code></td>
+                <td>@(key.Purpose == TenantKeyPurpose.Signing ? "签名" : "加密")</td>
+                <td>@key.Algorithm</td>
+                <td>
+                    <span class="badge @(key.Status == TenantKeyStatus.Active ? "badge-ok" : key.Status == TenantKeyStatus.Disabled ? "badge-warn" : "")">
+                        @key.Status
+                    </span>
+                </td>
+                <td>@key.NotBefore.ToString("yyyy-MM-dd") ~ @key.ExpiresAt.ToString("yyyy-MM-dd")</td>
+                <td><code>@key.Thumbprint</code></td>
+                <td>
+                    <div class="inline-forms">
+                        @if (key.Status != TenantKeyStatus.Active)
+                        {
+                            <form method="post" action="/Admin/Keys/Activate">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                                <input type="hidden" name="kid" value="@key.Kid" />
+                                <button type="submit" class="btn btn-small">设为 Active</button>
+                            </form>
+                        }
+                        @if (key.Status != TenantKeyStatus.Disabled)
+                        {
+                            <form method="post" action="/Admin/Keys/Disable">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                                <input type="hidden" name="kid" value="@key.Kid" />
+                                <button type="submit" class="btn btn-small">禁用</button>
+                            </form>
+                        }
+                        @if (key.Status != TenantKeyStatus.Active)
+                        {
+                            <form method="post" action="/Admin/Keys/Delete" onsubmit="return confirm('确认删除该密钥？');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                                <input type="hidden" name="kid" value="@key.Kid" />
+                                <button type="submit" class="btn btn-small">删除</button>
+                            </form>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

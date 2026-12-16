@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 
@@ -56,6 +57,25 @@ public class SettingsFormModel
     public Guid TenantId { get; set; }
     /// <summary>表单值，键为 namespace.key。</summary>
     public Dictionary<string, string?> Values { get; set; } = new();
+}
+
+/// <summary>租户密钥管理页视图模型。</summary>
+public class AdminKeysViewModel
+{
+    /// <summary>目标租户主键。</summary>
+    public Guid TenantId { get; set; }
+    /// <summary>目标租户 Realm。</summary>
+    public string TenantRealm { get; set; } = string.Empty;
+    /// <summary>目标租户展示名。</summary>
+    public string TenantDisplayName { get; set; } = string.Empty;
+    /// <summary>是否平台管理员。</summary>
+    public bool IsPlatformAdmin { get; set; }
+    /// <summary>可选租户列表。</summary>
+    public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
+    /// <summary>密钥列表（公开信息）。</summary>
+    public IReadOnlyList<TenantKeyInfo> Keys { get; set; } = Array.Empty<TenantKeyInfo>();
+    /// <summary>提示消息。</summary>
+    public string? Message { get; set; }
 }
 
 /// <summary>审计日志页视图模型。</summary>

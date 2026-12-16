@@ -29,6 +29,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>审计日志表。</summary>
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    /// <summary>租户密钥表。</summary>
+    public DbSet<TenantKey> TenantKeys => Set<TenantKey>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -80,6 +83,19 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Namespace).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Value).HasMaxLength(1000).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TenantKey>(entity =>
+        {
+            entity.ToTable("TenantKeys");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.Kid }).IsUnique().HasDatabaseName("IX_TenantKeys_Tenant_Kid");
+            entity.HasIndex(x => new { x.TenantId, x.Purpose, x.Status }).HasDatabaseName("IX_TenantKeys_Tenant_Purpose_Status");
+            entity.Property(x => x.Kid).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Algorithm).HasMaxLength(50).IsRequired();
+            entity.Property(x => x.PublicCertificatePem).IsRequired();
+            entity.Property(x => x.PrivateKeyEncrypted).IsRequired();
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sms;
@@ -9,16 +10,21 @@ using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
 using abcsxl.identity.Infrastructure.ExternalAuth;
+using abcsxl.identity.Infrastructure.Keys;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.Infrastructure.Providers;
 using abcsxl.identity.Infrastructure.Provisioning;
 using abcsxl.identity.Infrastructure.Security;
 using abcsxl.identity.Infrastructure.Sms;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
+using OpenIddict.Validation;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace abcsxl.identity.Infrastructure;
@@ -80,11 +86,12 @@ public static class DependencyInjection
             })
             .AddServer(options =>
             {
-                options.SetTokenEndpointUris("/connect/token")
-                    .SetAuthorizationEndpointUris("/connect/authorize")
-                    .SetUserInfoEndpointUris("/connect/userinfo")
-                    .SetEndSessionEndpointUris("/connect/logout")
-                    .SetRevocationEndpointUris("/connect/revocation");
+                // 端点使用相对 URI（无前导 /），才能与租户 PathBase=/realms/{realm} 组合成租户级端点地址。
+                options.SetTokenEndpointUris("connect/token")
+                    .SetAuthorizationEndpointUris("connect/authorize")
+                    .SetUserInfoEndpointUris("connect/userinfo")
+                    .SetEndSessionEndpointUris("connect/logout")
+                    .SetRevocationEndpointUris("connect/revocation");
 
                 options.AllowAuthorizationCodeFlow()
                     .AllowRefreshTokenFlow()
@@ -153,6 +160,14 @@ public static class DependencyInjection
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();
+
+        services.AddHttpContextAccessor();
+        services.AddSingleton<TenantKeyMaterialCache>();
+        services.AddScoped<ITenantKeyService, TenantKeyService>();
+        services.AddSingleton<IPostConfigureOptions<OpenIddictServerOptions>, TenantOpenIddictServerOptionsPostConfigure>();
+        services.AddSingleton<IOptionsMonitor<OpenIddictServerOptions>, TenantOpenIddictServerOptionsMonitor>();
+        services.AddSingleton<IPostConfigureOptions<OpenIddictValidationOptions>, TenantOpenIddictValidationOptionsPostConfigure>();
+        services.AddSingleton<IOptionsMonitor<OpenIddictValidationOptions>, TenantOpenIddictValidationOptionsMonitor>();
 
         return services;
     }

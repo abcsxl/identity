@@ -274,6 +274,24 @@ body {
     gap: 10px;
 }
 
+.key-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.inline-forms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.btn-small {
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
 .container {
     max-width: 960px;
     padding: 24px;
