@@ -83,6 +83,9 @@ public class AccountController : Controller
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
 
+        // 租户级入口登录后保持在 /tenants/{code}/Admin 下，避免跳回根路径丢失租户上下文。
+        if (!string.IsNullOrEmpty(Request.PathBase.Value))
+            return LocalRedirect(Request.PathBase.Value + "/Admin");
         return RedirectToAction("Index", "Admin");
     }
 
@@ -139,6 +142,8 @@ public class AccountController : Controller
 
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
+        if (!string.IsNullOrEmpty(Request.PathBase.Value))
+            return LocalRedirect(Request.PathBase.Value + "/Admin");
         return RedirectToAction("Index", "Admin");
     }
 
@@ -199,6 +204,14 @@ public class AccountController : Controller
     /// <summary>解析登录请求归属租户：有 client_id 时按客户端所属租户，否则回退系统租户。</summary>
     private async Task<Tenant?> ResolveTenantAsync(string? returnUrl)
     {
+        // 租户级管理入口（/tenants/{code}/...）优先按路径上下文解析租户，供租户管理员登录本租户管理台。
+        if (HttpContext.Items.TryGetValue("IdentityTenantCode", out var pathTenantCode) && pathTenantCode is string code && !string.IsNullOrWhiteSpace(code))
+        {
+            var pathTenant = await _directory.FindTenantByCodeAsync(code);
+            if (pathTenant is not null)
+                return pathTenant;
+        }
+
         string? clientId = null;
         if (!string.IsNullOrWhiteSpace(returnUrl))
         {

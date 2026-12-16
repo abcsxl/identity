@@ -797,14 +797,19 @@ public class AdminController : Controller
         if (!isPlatformAdmin && !isTenantAdmin)
             return (user, tenants, false, null, Forbid());
 
+        // 租户级管理入口路径上下文：/tenants/{code}/Admin/... 固定目标租户；租户管理员只能操作路径租户。
+        Guid? pathTenantId = HttpContext.Items.TryGetValue("IdentityTenantId", out var pathTenantRaw) && pathTenantRaw is Guid pid ? pid : null;
+
         if (!isPlatformAdmin)
         {
+            if (pathTenantId.HasValue && pathTenantId.Value != user.TenantId)
+                return (user, tenants, false, null, Forbid());
             if (requestedTenantId.HasValue && requestedTenantId.Value != user.TenantId)
                 return (user, tenants, false, null, Forbid());
-            return (user, tenants, false, ownTenant, null);
+            return (user, new[] { ownTenant }, false, ownTenant, null);
         }
 
-        var targetId = requestedTenantId ?? user.TenantId;
+        var targetId = requestedTenantId ?? pathTenantId ?? user.TenantId;
         var target = tenants.FirstOrDefault(x => x.Id == targetId);
         return target is null
             ? (user, tenants, true, null, NotFound())

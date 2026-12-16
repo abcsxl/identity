@@ -12,7 +12,7 @@
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
             {
-                <form method="get" action="/Admin/Keys">
+                <form method="get" action="@Url.Content("~/Admin/Keys")">
                     <label class="muted" for="tenantId">目标租户</label>
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
@@ -35,13 +35,13 @@
     }
 
     <div class="key-actions">
-        <form method="post" action="/Admin/Keys/Generate">
+        <form method="post" action="@Url.Content("~/Admin/Keys/Generate")">
             @Html.AntiForgeryToken()
             <input type="hidden" name="tenantId" value="@Model.TenantId" />
             <input type="hidden" name="purpose" value="Signing" />
             <button type="submit" class="btn btn-primary">生成并轮换签名密钥</button>
         </form>
-        <form method="post" action="/Admin/Keys/Generate">
+        <form method="post" action="@Url.Content("~/Admin/Keys/Generate")">
             @Html.AntiForgeryToken()
             <input type="hidden" name="tenantId" value="@Model.TenantId" />
             <input type="hidden" name="purpose" value="Encryption" />
@@ -79,7 +79,7 @@
                     <div class="inline-forms">
                         @if (key.Status != TenantKeyStatus.Active)
                         {
-                            <form method="post" action="/Admin/Keys/Activate">
+                            <form method="post" action="@Url.Content("~/Admin/Keys/Activate")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="kid" value="@key.Kid" />
@@ -88,7 +88,7 @@
                         }
                         @if (key.Status != TenantKeyStatus.Disabled)
                         {
-                            <form method="post" action="/Admin/Keys/Disable">
+                            <form method="post" action="@Url.Content("~/Admin/Keys/Disable")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="kid" value="@key.Kid" />
@@ -97,7 +97,7 @@
                         }
                         @if (key.Status != TenantKeyStatus.Active)
                         {
-                            <form method="post" action="/Admin/Keys/Delete" onsubmit="return confirm('确认删除该密钥？');">
+                            <form method="post" action="@Url.Content("~/Admin/Keys/Delete")" onsubmit="return confirm('确认删除该密钥？');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="kid" value="@key.Kid" />

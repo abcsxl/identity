@@ -21,7 +21,7 @@
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
             {
-                <form method="get" action="/Admin/Providers">
+                <form method="get" action="@Url.Content("~/Admin/Providers")">
                     <input type="hidden" name="scenarioKey" value="@Model.SelectedScenario?.ScenarioKey" />
                     <label class="muted" for="tenantId">目标租户</label>
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
@@ -54,7 +54,7 @@
                     {
                         var active = Model.SelectedScenario is not null && Model.SelectedScenario.ScenarioKey == scenario.ScenarioKey;
                         <a class="scenario-tab @(active ? "active" : "") @(scenario.IsAvailable ? "" : "disabled-tab")"
-                           href="/Admin/Providers?tenantId=@Model.TenantId&scenarioKey=@scenario.ScenarioKey">
+                           href="@Url.Content("~/Admin/Providers")?tenantId=@Model.TenantId&scenarioKey=@scenario.ScenarioKey">
                             @scenario.ScenarioDisplayName
                             @if (!scenario.IsAvailable)
                             {
@@ -118,7 +118,7 @@
 
             @if (scenario.IsAvailable)
             {
-                <form method="post" action="/Admin/Providers/Save" class="provider-form">
+                <form method="post" action="@Url.Content("~/Admin/Providers/Save")" class="provider-form">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="TenantId" value="@Model.TenantId" />
                     <input type="hidden" name="ScenarioKey" value="@scenario.ScenarioKey" />
@@ -171,7 +171,7 @@
                         <button type="submit" class="btn btn-primary">保存配置</button>
                         @if (config?.IsConfigured == true)
                         {
-                            <button type="submit" class="btn" formaction="/Admin/Providers/Test" formmethod="post">测试配置</button>
+                            <button type="submit" class="btn" formaction="@Url.Content("~/Admin/Providers/Test")" formmethod="post">测试配置</button>
                         }
                     </div>
                 </form>

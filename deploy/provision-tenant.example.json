@@ -1,0 +1,59 @@
+{
+  "tenant": {
+    "code": "tenant-a",
+    "displayName": "Tenant A",
+    "description": "Example tenant",
+    "adminUserName": "tenant-admin",
+    "adminPassword": "ChangeMe@123456",
+    "adminDisplayName": "Tenant Admin",
+    "adminEmail": "admin@tenant-a.example",
+    "adminPhoneNumber": "",
+    "mustChangePassword": true
+  },
+  "scopes": [
+    {
+      "name": "api:demo",
+      "displayName": "Demo API",
+      "description": "Demo resource scope",
+      "audiences": [ "demo-api" ],
+      "isEnabled": true
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "demo-admin",
+      "displayName": "Demo Admin",
+      "clientType": "confidential",
+      "channel": "admin",
+      "allowBackendAccounts": true,
+      "clientSecret": "",
+      "allowedGrantTypes": [ "authorization_code", "refresh_token" ],
+      "scopes": [ "openid", "profile", "email", "roles", "api:demo", "offline_access" ],
+      "redirectUris": [ "http://localhost:5000/callback" ],
+      "postLogoutRedirectUris": [ "http://localhost:5000/signout-callback-oidc" ]
+    },
+    {
+      "clientId": "demo-mobile",
+      "displayName": "Demo Mobile",
+      "clientType": "public",
+      "channel": "public",
+      "allowBackendAccounts": false,
+      "allowedGrantTypes": [ "password", "sms", "social", "refresh_token" ],
+      "scopes": [ "openid", "profile", "email", "phone", "api:demo", "offline_access" ],
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    },
+    {
+      "clientId": "demo-service",
+      "displayName": "Demo Service",
+      "clientType": "confidential",
+      "channel": "service",
+      "allowBackendAccounts": false,
+      "clientSecret": "",
+      "allowedGrantTypes": [ "client_credentials" ],
+      "scopes": [ "api:demo" ],
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    }
+  ]
+}
