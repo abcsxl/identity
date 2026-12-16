@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.TenantManagement;
@@ -28,6 +29,7 @@ public class AdminController : Controller
     private readonly ITenantManagementService _tenantManagementService;
     private readonly IAuditLogService _auditLogService;
     private readonly ITenantKeyService _tenantKeyService;
+    private readonly ITenantSettingSchemaRegistry _schemaRegistry;
 
     /// <summary>构造函数。</summary>
     public AdminController(
@@ -38,7 +40,8 @@ public class AdminController : Controller
         ITenantSettingsService settingsService,
         ITenantManagementService tenantManagementService,
         IAuditLogService auditLogService,
-        ITenantKeyService tenantKeyService)
+        ITenantKeyService tenantKeyService,
+        ITenantSettingSchemaRegistry schemaRegistry)
     {
         _directory = directory;
         _userManager = userManager;
@@ -48,6 +51,7 @@ public class AdminController : Controller
         _tenantManagementService = tenantManagementService;
         _auditLogService = auditLogService;
         _tenantKeyService = tenantKeyService;
+        _schemaRegistry = schemaRegistry;
     }
 
     /// <summary>管理后台首页。</summary>
@@ -225,14 +229,14 @@ public class AdminController : Controller
         if (error is not null)
             return error;
 
-        var namespaces = TenantSettingCatalog.Definitions.Select(x => x.Namespace).Distinct().ToList();
+        var namespaces = _schemaRegistry.GetAll().Select(x => x.Namespace).Distinct().ToList();
         var groups = new List<TenantSettingGroupViewModel>();
         foreach (var ns in namespaces)
         {
             groups.Add(new TenantSettingGroupViewModel
             {
                 Namespace = ns,
-                Definitions = TenantSettingCatalog.GetNamespace(ns),
+                Definitions = _schemaRegistry.GetNamespace(ns),
                 Values = await _settingsService.GetNamespaceAsync(targetTenant!.Id, ns),
                 Overrides = await _settingsService.GetTenantOverridesAsync(targetTenant.Id, ns)
             });
@@ -259,7 +263,7 @@ public class AdminController : Controller
         var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(form.TenantId);
         if (error is not null)
             return error;
-        var namespaces = TenantSettingCatalog.Definitions.Select(x => x.Namespace).Distinct().ToList();
+        var namespaces = _schemaRegistry.GetAll().Select(x => x.Namespace).Distinct().ToList();
         try
         {
             foreach (var ns in namespaces)

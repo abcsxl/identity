@@ -2,6 +2,7 @@ using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sms;
@@ -24,6 +25,7 @@ public sealed class AccountService : IAccountService
     private readonly IExternalAuthService _externalAuthService;
     private readonly IProviderScenarioRegistry _providerRegistry;
     private readonly IAuditLogService _auditLogService;
+    private readonly IAccountEventPublisher _eventPublisher;
     private readonly ILogger<AccountService> _logger;
 
     /// <summary>构造函数。</summary>
@@ -35,6 +37,7 @@ public sealed class AccountService : IAccountService
         IExternalAuthService externalAuthService,
         IProviderScenarioRegistry providerRegistry,
         IAuditLogService auditLogService,
+        IAccountEventPublisher eventPublisher,
         ILogger<AccountService> logger)
     {
         _userManager = userManager;
@@ -44,6 +47,7 @@ public sealed class AccountService : IAccountService
         _externalAuthService = externalAuthService;
         _providerRegistry = providerRegistry;
         _auditLogService = auditLogService;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -71,6 +75,7 @@ public sealed class AccountService : IAccountService
         user.UpdatedAt = DateTime.UtcNow;
         await SaveUserOrThrowAsync(user);
         await _auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "account.phone.bind", "user", user.Id.ToString(), $"绑定手机号 {MaskPhone(normalizedPhone)}");
+        await _eventPublisher.PublishAsync(AccountEventType.PhoneBound, tenantId, user.Id, null, null, cancellationToken);
         _logger.LogInformation("绑定手机号成功: TenantId={TenantId}, UserId={UserId}", tenantId, userId);
         return new PhoneOperationResult { Success = true, ResultType = "bound", PhoneNumber = normalizedPhone, SessionsRevoked = false };
     }
@@ -102,6 +107,7 @@ public sealed class AccountService : IAccountService
         await SaveUserOrThrowAsync(user);
         await _userManager.UpdateSecurityStampAsync(user);
         await _auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "account.phone.change", "user", user.Id.ToString(), $"换绑手机号 {MaskPhone(user.PhoneNumber)}");
+        await _eventPublisher.PublishAsync(AccountEventType.PhoneChanged, tenantId, user.Id, null, null, cancellationToken);
         _logger.LogInformation("换绑手机号成功: TenantId={TenantId}, UserId={UserId}", tenantId, userId);
         return new PhoneOperationResult { Success = true, ResultType = "changed", PhoneNumber = normalizedNew, SessionsRevoked = true };
     }
@@ -146,6 +152,7 @@ public sealed class AccountService : IAccountService
             await SaveUserOrThrowAsync(login);
             await _userManager.UpdateSecurityStampAsync(login);
             await _auditLogService.WriteAsync(tenantId, currentUser.Id, currentUser.UserName, "account.social.merge", "user", login.Id.ToString(), $"吸收空号合并，场景 {metadata.ScenarioKey}");
+            await _eventPublisher.PublishAsync(AccountEventType.SocialMerged, tenantId, currentUser.Id, login.Id, metadata.ScenarioKey, cancellationToken);
             _logger.LogInformation("吸收空号成功: TenantId={TenantId}, Source={Source}, Target={Target}, Scenario={Scenario}",
                 tenantId, login.Id, currentUser.Id, metadata.ScenarioKey);
             return new SocialBindResult
@@ -164,6 +171,7 @@ public sealed class AccountService : IAccountService
             externalIdentity.DisplayName ?? metadata.ScenarioDisplayName));
         EnsureIdentitySuccess(addNewResult, "绑定第三方登录失败。");
         await _auditLogService.WriteAsync(tenantId, currentUser.Id, currentUser.UserName, "account.social.bind", "user", currentUser.Id.ToString(), $"绑定第三方身份 {metadata.ScenarioKey}");
+        await _eventPublisher.PublishAsync(AccountEventType.SocialBound, tenantId, currentUser.Id, null, metadata.ScenarioKey, cancellationToken);
         _logger.LogInformation("绑定第三方身份成功: TenantId={TenantId}, UserId={UserId}, Scenario={Scenario}",
             tenantId, currentUser.Id, metadata.ScenarioKey);
         return new SocialBindResult
@@ -205,6 +213,7 @@ public sealed class AccountService : IAccountService
 
         await _userManager.UpdateSecurityStampAsync(user);
         await _auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "account.social.unbind", "user", user.Id.ToString(), $"解绑第三方身份 {metadata.ScenarioKey}");
+        await _eventPublisher.PublishAsync(AccountEventType.SocialUnbound, tenantId, user.Id, null, metadata.ScenarioKey, cancellationToken);
         _logger.LogInformation("解绑第三方身份成功: TenantId={TenantId}, UserId={UserId}, Scenario={Scenario}",
             tenantId, user.Id, metadata.ScenarioKey);
     }

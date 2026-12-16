@@ -91,7 +91,7 @@ public static class AdminKeyEndpoints
         CancellationToken cancellationToken)
     {
         return await MutateAsync(httpContext, tenantId, kid, userManager, directory, keyService, antiforgery,
-            (user, targetTenantId, ip) => keyService.ActivateAsync(targetTenantId, kid, user.Id, user.UserName, ip, cancellationToken), cancellationToken);
+            async (user, targetTenantId, ip) => (TenantKeyInfo?)(await keyService.ActivateAsync(targetTenantId, kid, user.Id, user.UserName, ip, cancellationToken)), cancellationToken);
     }
 
     /// <summary>禁用指定密钥。</summary>

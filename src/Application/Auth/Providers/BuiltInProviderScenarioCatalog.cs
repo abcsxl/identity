@@ -1,12 +1,31 @@
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Domain.Enums;
 
 namespace abcsxl.identity.Application.Auth.Providers;
 
 /// <summary>
-/// 内置 Provider 场景目录：集中声明各平台/场景元数据、配置字段与能力矩阵。
+/// Provider 场景目录：集中声明内置平台/场景元数据，并合并部署方通过扩展点注册的额外场景。
 /// </summary>
 public sealed class BuiltInProviderScenarioCatalog : IProviderScenarioRegistry
 {
+    private readonly IReadOnlyList<ProviderScenarioMetadata> _scenarios;
+
+    /// <summary>构造函数，合并内置场景与扩展场景元数据提供者。</summary>
+    public BuiltInProviderScenarioCatalog(IEnumerable<IProviderScenarioMetadataProvider>? providers = null)
+    {
+        var merged = new List<ProviderScenarioMetadata>(Scenarios);
+        var keys = merged.Select(x => x.ScenarioKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var provider in providers ?? Enumerable.Empty<IProviderScenarioMetadataProvider>())
+        {
+            foreach (var scenario in provider.GetScenarios())
+            {
+                if (keys.Add(scenario.ScenarioKey))
+                    merged.Add(scenario);
+            }
+        }
+        _scenarios = merged;
+    }
+
     private static readonly IReadOnlyList<SubjectType> AllSubjects =
     [
         SubjectType.Personal,
@@ -23,14 +42,14 @@ public sealed class BuiltInProviderScenarioCatalog : IProviderScenarioRegistry
     private static readonly IReadOnlyList<ProviderScenarioMetadata> Scenarios = BuildScenarios();
 
     /// <inheritdoc />
-    public IReadOnlyList<ProviderScenarioMetadata> GetAll() => Scenarios;
+    public IReadOnlyList<ProviderScenarioMetadata> GetAll() => _scenarios;
 
     /// <inheritdoc />
     public ProviderScenarioMetadata? Find(string scenarioKey)
     {
         if (string.IsNullOrWhiteSpace(scenarioKey))
             return null;
-        return Scenarios.FirstOrDefault(x => string.Equals(x.ScenarioKey, scenarioKey.Trim(), StringComparison.OrdinalIgnoreCase));
+        return _scenarios.FirstOrDefault(x => string.Equals(x.ScenarioKey, scenarioKey.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>构建内置场景元数据清单。</summary>

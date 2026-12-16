@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -12,11 +13,13 @@ namespace abcsxl.identity.Infrastructure.Accounts;
 public sealed class TenantSettingsService : ITenantSettingsService
 {
     private readonly IdentityDbContext _dbContext;
+    private readonly ITenantSettingSchemaRegistry _schemaRegistry;
 
     /// <summary>构造函数。</summary>
-    public TenantSettingsService(IdentityDbContext dbContext)
+    public TenantSettingsService(IdentityDbContext dbContext, ITenantSettingSchemaRegistry schemaRegistry)
     {
         _dbContext = dbContext;
+        _schemaRegistry = schemaRegistry;
     }
 
     /// <inheritdoc />
@@ -178,9 +181,9 @@ public sealed class TenantSettingsService : ITenantSettingsService
     }
 
     /// <summary>校验命名空间存在并返回定义列表。</summary>
-    private static IReadOnlyList<TenantSettingDefinition> EnsureNamespace(string @namespace)
+    private IReadOnlyList<TenantSettingDefinition> EnsureNamespace(string @namespace)
     {
-        var definitions = TenantSettingCatalog.GetNamespace(@namespace);
+        var definitions = _schemaRegistry.GetNamespace(@namespace);
         if (definitions.Count == 0)
             throw new AuthOperationException("SETTING_NAMESPACE_NOT_FOUND", $"未知配置命名空间: {@namespace}", 404);
         return definitions;

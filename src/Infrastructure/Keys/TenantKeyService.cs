@@ -148,7 +148,6 @@ public sealed class TenantKeyService : ITenantKeyService
             var pfxBase64 = _secretProtector.Unprotect(key.PrivateKeyEncrypted);
             var pfxBytes = Convert.FromBase64String(pfxBase64);
             var certificate = X509CertificateLoader.LoadPkcs12(pfxBytes, null, X509KeyStorageFlags.EphemeralKeySet);
-            certificate.FriendlyName = key.Kid;
             certificates.Add(certificate);
             byKid[key.Kid] = certificate;
         }

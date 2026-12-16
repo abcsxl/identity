@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
@@ -104,6 +105,7 @@ public static class AdminTenantEndpoints
         UserManager<ApplicationUser> userManager,
         IIdentityDirectory directory,
         ITenantSettingsService settingsService,
+        ITenantSettingSchemaRegistry schemaRegistry,
         CancellationToken cancellationToken)
     {
         var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
@@ -119,7 +121,7 @@ public static class AdminTenantEndpoints
                 @namespace,
                 values,
                 overrides,
-                definitions = TenantSettingCatalog.GetNamespace(@namespace)
+                definitions = schemaRegistry.GetNamespace(@namespace)
             });
         }
         catch (AuthOperationException ex)

@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
@@ -160,6 +161,8 @@ public static class DependencyInjection
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();
+        services.AddSingleton<ITenantSettingSchemaRegistry, TenantSettingSchemaRegistry>();
+        services.AddScoped<IAccountEventPublisher, AccountEventPublisher>();
 
         services.AddHttpContextAccessor();
         services.AddSingleton<TenantKeyMaterialCache>();
