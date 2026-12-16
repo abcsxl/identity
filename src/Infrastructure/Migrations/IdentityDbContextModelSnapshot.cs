@@ -384,6 +384,9 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsBackendAccount")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
@@ -598,6 +601,43 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .HasDatabaseName("IX_Tenants_Code");
 
                     b.ToTable("Tenants", "identity");
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantClientPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowBackendAccounts")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantClientPolicies_ClientId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("TenantClientPolicies", "identity");
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantKey", b =>
@@ -824,6 +864,15 @@ namespace abcsxl.identity.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.SmsCode", b =>
+                {
+                    b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantClientPolicy", b =>
                 {
                     b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
                         .WithMany()

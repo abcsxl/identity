@@ -1,7 +1,9 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.www.Models;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -16,6 +18,7 @@ public class AccountController : Controller
     private readonly IIdentityDirectory _directory;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ITenantSettingsService _settingsService;
     private readonly ILogger<AccountController> _logger;
 
     /// <summary>构造函数。</summary>
@@ -23,11 +26,13 @@ public class AccountController : Controller
         IIdentityDirectory directory,
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
+        ITenantSettingsService settingsService,
         ILogger<AccountController> logger)
     {
         _directory = directory;
         _signInManager = signInManager;
         _userManager = userManager;
+        _settingsService = settingsService;
         _logger = logger;
     }
 
@@ -71,10 +76,79 @@ public class AccountController : Controller
         user.LastLoginAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
 
+        // 首次登录强制改密：管理员创建/重置密码的账号需先完成改密再进入后台。
+        if (await IsPasswordChangeRequiredAsync(user))
+            return RedirectToAction(nameof(ChangePassword), new { returnUrl = model.ReturnUrl });
+
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
 
         return RedirectToAction("Index", "Admin");
+    }
+
+    /// <summary>展示修改密码页（登录后访问）。</summary>
+    [HttpGet]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    public async Task<IActionResult> ChangePassword(string? returnUrl = null)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var model = new ChangePasswordViewModel
+        {
+            ReturnUrl = returnUrl,
+            IsRequired = await IsPasswordChangeRequiredAsync(user)
+        };
+        return View(model);
+    }
+
+    /// <summary>处理修改密码表单，成功后清除 MustChangePassword 并刷新登录 Cookie。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var isRequired = await IsPasswordChangeRequiredAsync(user);
+        model.IsRequired = isRequired;
+
+        if (string.IsNullOrWhiteSpace(model.CurrentPassword) || string.IsNullOrWhiteSpace(model.NewPassword))
+        {
+            model.ErrorMessage = "当前密码与新密码不能为空。";
+            return View(model);
+        }
+        if (!string.Equals(model.NewPassword, model.ConfirmPassword, StringComparison.Ordinal))
+        {
+            model.ErrorMessage = "两次输入的新密码不一致。";
+            return View(model);
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            model.ErrorMessage = "修改密码失败：" + string.Join("；", result.Errors.Select(x => x.Description));
+            return View(model);
+        }
+
+        user.MustChangePassword = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+        await _signInManager.RefreshSignInAsync(user);
+
+        if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            return LocalRedirect(model.ReturnUrl);
+        return RedirectToAction("Index", "Admin");
+    }
+
+    /// <summary>判断当前账号是否仍受首次登录强制改密约束。</summary>
+    private async Task<bool> IsPasswordChangeRequiredAsync(ApplicationUser user)
+    {
+        if (!user.MustChangePassword)
+            return false;
+        var settings = await _settingsService.GetNamespaceAsync(user.TenantId, "password");
+        return !settings.TryGetValue("forceChangeOnFirstLogin", out var raw) || !bool.TryParse(raw, out var value) || value;
     }
 
     /// <summary>访问拒绝页。</summary>

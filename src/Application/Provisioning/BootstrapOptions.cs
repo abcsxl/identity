@@ -73,6 +73,12 @@ public class BootstrapUserOptions
 
     /// <summary>可选角色名（platform_admin / tenant_admin）。</summary>
     public string? Role { get; set; }
+
+    /// <summary>是否标记为后台账号。</summary>
+    public bool IsBackendAccount { get; set; }
+
+    /// <summary>是否强制首次登录修改密码。</summary>
+    public bool MustChangePassword { get; set; }
 }
 
 /// <summary>引导 OIDC 客户端配置。</summary>
@@ -98,4 +104,10 @@ public class BootstrapClientOptions
 
     /// <summary>允许的授权类型；留空默认为 authorization_code + refresh_token。</summary>
     public List<string>? AllowedGrantTypes { get; set; }
+
+    /// <summary>客户端渠道：public/admin/service，默认 public。</summary>
+    public string Channel { get; set; } = "public";
+
+    /// <summary>是否允许后台账号登录；留空按渠道默认（Public=false、Admin=true、Service=false）。</summary>
+    public bool? AllowBackendAccounts { get; set; }
 }

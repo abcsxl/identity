@@ -32,6 +32,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>租户密钥表。</summary>
     public DbSet<TenantKey> TenantKeys => Set<TenantKey>();
 
+    /// <summary>租户客户端策略表。</summary>
+    public DbSet<TenantClientPolicy> TenantClientPolicies => Set<TenantClientPolicy>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -83,6 +86,16 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Namespace).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
             entity.Property(x => x.Value).HasMaxLength(1000).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TenantClientPolicy>(entity =>
+        {
+            entity.ToTable("TenantClientPolicies");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.ClientId).IsUnique().HasDatabaseName("IX_TenantClientPolicies_ClientId");
+            entity.HasIndex(x => x.TenantId);
+            entity.Property(x => x.ClientId).HasMaxLength(200).IsRequired();
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 

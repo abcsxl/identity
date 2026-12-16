@@ -38,6 +38,7 @@ app.UseStaticFiles();
 app.UseMiddleware<AuthApiAdapterMiddleware>();
 app.UseRouting();
 app.UseAuthentication();
+app.UseMiddleware<PasswordChangeGuardMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

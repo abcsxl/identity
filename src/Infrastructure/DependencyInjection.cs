@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Phone;
@@ -97,6 +98,7 @@ public static class DependencyInjection
                 options.AllowAuthorizationCodeFlow()
                     .AllowRefreshTokenFlow()
                     .AllowPasswordFlow()
+                    .AllowClientCredentialsFlow()
                     .AllowCustomFlow("sms")
                     .AllowCustomFlow("social");
 
@@ -158,6 +160,7 @@ public static class DependencyInjection
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IClientPolicyService, ClientPolicyService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();

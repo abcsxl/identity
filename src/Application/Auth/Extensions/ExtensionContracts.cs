@@ -45,7 +45,9 @@ public enum AccountEventType
     /// <summary>账号被禁用。</summary>
     UserDisabled = 8,
     /// <summary>令牌/会话被吊销。</summary>
-    TokenRevoked = 9
+    TokenRevoked = 9,
+    /// <summary>密码修改。</summary>
+    PasswordChanged = 10
 }
 
 /// <summary>

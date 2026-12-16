@@ -1,6 +1,7 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Provisioning;
 using abcsxl.identity.Domain.Entities;
+using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -46,7 +47,7 @@ public class ProvisioningService : IProvisioningService
 
         if (!string.IsNullOrWhiteSpace(systemAdmin.UserName) && !string.IsNullOrWhiteSpace(systemAdmin.Password))
         {
-            await EnsureUserAsync(systemTenant, systemAdmin.UserName, systemAdmin.Password, "平台管理员", systemAdmin.Email, null, "platform_admin", cancellationToken);
+            await EnsureUserAsync(systemTenant, systemAdmin.UserName, systemAdmin.Password, "平台管理员", systemAdmin.Email, null, "platform_admin", true, false, cancellationToken);
         }
 
         foreach (var tenantOption in options.Tenants ?? new List<BootstrapTenantOptions>())
@@ -60,7 +61,7 @@ public class ProvisioningService : IProvisioningService
             {
                 if (string.IsNullOrWhiteSpace(userOption.UserName) || string.IsNullOrWhiteSpace(userOption.Password))
                     continue;
-                await EnsureUserAsync(tenant, userOption.UserName, userOption.Password, userOption.DisplayName, userOption.Email, userOption.PhoneNumber, userOption.Role, cancellationToken);
+                await EnsureUserAsync(tenant, userOption.UserName, userOption.Password, userOption.DisplayName, userOption.Email, userOption.PhoneNumber, userOption.Role, userOption.IsBackendAccount, userOption.MustChangePassword, cancellationToken);
             }
 
             foreach (var clientOption in tenantOption.Clients ?? new List<BootstrapClientOptions>())
@@ -88,7 +89,7 @@ public class ProvisioningService : IProvisioningService
     }
 
     /// <summary>确保租户内用户存在，不存在则创建并设置密码。</summary>
-    private async Task EnsureUserAsync(Tenant tenant, string userName, string password, string? displayName, string? email, string? phoneNumber, string? role, CancellationToken cancellationToken)
+    private async Task EnsureUserAsync(Tenant tenant, string userName, string password, string? displayName, string? email, string? phoneNumber, string? role, bool isBackendAccount, bool mustChangePassword, CancellationToken cancellationToken)
     {
         var normalizedName = _userManager.NormalizeName(userName);
         var existing = await _dbContext.Users.FirstOrDefaultAsync(
@@ -98,10 +99,20 @@ public class ProvisioningService : IProvisioningService
         {
             if (!string.IsNullOrWhiteSpace(role))
                 await EnsureUserRoleAsync(existing, role, cancellationToken);
+            // 已存在用户同步后台账号标记，保证历史管理员账号也受渠道隔离规则约束。
+            var shouldBeBackend = isBackendAccount || IsBackendRole(role);
+            if (shouldBeBackend && !existing.IsBackendAccount)
+            {
+                existing.IsBackendAccount = true;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await _userManager.UpdateAsync(existing);
+            }
             return;
         }
 
         var user = ApplicationUser.Create(tenant.Id, userName, displayName, email, phoneNumber);
+        user.IsBackendAccount = isBackendAccount || IsBackendRole(role);
+        user.MustChangePassword = mustChangePassword;
         var result = await _userManager.CreateAsync(user, password);
         if (!result.Succeeded)
         {
@@ -111,6 +122,13 @@ public class ProvisioningService : IProvisioningService
         if (!string.IsNullOrWhiteSpace(role))
             await EnsureUserRoleAsync(user, role, cancellationToken);
         _logger.LogInformation("引导创建用户: Code={Code}, UserName={UserName}", tenant.Code, userName);
+    }
+
+    /// <summary>判断角色是否为后台管理角色。</summary>
+    private static bool IsBackendRole(string? role)
+    {
+        return string.Equals(role?.Trim(), "platform_admin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role?.Trim(), "tenant_admin", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>确保角色存在并将用户加入该角色（幂等）。</summary>
@@ -141,7 +159,11 @@ public class ProvisioningService : IProvisioningService
     private async Task EnsureClientAsync(Tenant tenant, BootstrapClientOptions option, CancellationToken cancellationToken)
     {
         if (await _applicationManager.FindByClientIdAsync(option.ClientId, cancellationToken) is not null)
+        {
+            // 已存在客户端也确保策略同步，历史客户端补充渠道配置后重启即可生效。
+            await EnsureClientPolicyAsync(tenant, option, cancellationToken);
             return;
+        }
 
         var isPublic = string.IsNullOrWhiteSpace(option.ClientSecret);
         var grantTypes = option.AllowedGrantTypes is { Count: > 0 }
@@ -219,6 +241,27 @@ public class ProvisioningService : IProvisioningService
             _dbContext.Entry(application).Property("TenantId").CurrentValue = tenant.Id;
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
+        await EnsureClientPolicyAsync(tenant, option, cancellationToken);
         _logger.LogInformation("引导创建客户端: Code={Code}, ClientId={ClientId}", tenant.Code, descriptor.ClientId);
+    }
+
+    /// <summary>确保客户端渠道策略存在并更新为配置值（Public/Admin/Service）。</summary>
+    private async Task EnsureClientPolicyAsync(Tenant tenant, BootstrapClientOptions option, CancellationToken cancellationToken)
+    {
+        var channel = Enum.TryParse<ClientChannel>(option.Channel?.Trim(), true, out var parsedChannel)
+            ? parsedChannel
+            : ClientChannel.Public;
+        var allowBackendAccounts = option.AllowBackendAccounts ?? (channel == ClientChannel.Admin);
+        var policy = await _dbContext.TenantClientPolicies
+            .FirstOrDefaultAsync(x => x.ClientId == option.ClientId, cancellationToken);
+        if (policy is null)
+        {
+            _dbContext.TenantClientPolicies.Add(TenantClientPolicy.Create(tenant.Id, option.ClientId, channel, allowBackendAccounts));
+        }
+        else
+        {
+            policy.Update(channel, allowBackendAccounts);
+        }
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }
