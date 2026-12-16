@@ -13,6 +13,9 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>展示名称。</summary>
     public string? DisplayName { get; set; }
 
+    /// <summary>头像地址（可选）。</summary>
+    public string? AvatarUrl { get; set; }
+
     /// <summary>账户是否启用（管理员禁用开关）。</summary>
     public bool IsEnabled { get; set; } = true;
 

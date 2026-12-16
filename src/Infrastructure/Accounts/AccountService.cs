@@ -81,7 +81,7 @@ public sealed class AccountService : IAccountService
     }
 
     /// <inheritdoc />
-    public async Task<PhoneOperationResult> ChangePhoneAsync(Guid tenantId, Guid userId, string newPhoneNumber, string oldCode, string newCode, CancellationToken cancellationToken = default)
+    public async Task<PhoneOperationResult> ChangePhoneAsync(Guid tenantId, Guid userId, string newPhoneNumber, string oldCode, string newCode, string? verifyScenarioKey = null, string? verifyCode = null, CancellationToken cancellationToken = default)
     {
         var user = await GetActiveUserAsync(tenantId, userId, cancellationToken);
         if (string.IsNullOrWhiteSpace(user.PhoneNumber))
@@ -95,11 +95,30 @@ public sealed class AccountService : IAccountService
         if (owner is not null && owner.Id != user.Id)
             throw new AuthOperationException("PHONE_OCCUPIED", "该手机号已被其他账号使用。", 409);
 
-        // 双验证码先只校验不消费，两个都通过后再统一消费，避免旧号验证码被单独消耗。
-        await _smsCodeService.PeekValidateAsync(tenantId, user.PhoneNumber!, SmsPurpose.ChangeOld, oldCode, cancellationToken);
-        await _smsCodeService.PeekValidateAsync(tenantId, normalizedNew, SmsPurpose.ChangeNew, newCode, cancellationToken);
-        await _smsCodeService.ValidateAndConsumeAsync(tenantId, user.PhoneNumber!, SmsPurpose.ChangeOld, oldCode, cancellationToken);
-        await _smsCodeService.ValidateAndConsumeAsync(tenantId, normalizedNew, SmsPurpose.ChangeNew, newCode, cancellationToken);
+        var ownerVerifiedBySocial = false;
+        if (!string.IsNullOrWhiteSpace(verifyScenarioKey) && !string.IsNullOrWhiteSpace(verifyCode))
+        {
+            var metadata = _providerRegistry.Find(verifyScenarioKey)
+                ?? throw new AuthOperationException("PROVIDER_NOT_FOUND", "不支持的验证方式。", 400);
+            if (metadata.ProviderKey == "phone")
+                throw new AuthOperationException("PROVIDER_NOT_FOUND", "不支持的验证方式。", 400);
+            var externalIdentity = await _externalAuthService.ExchangeCodeAsync(tenantId, metadata.ScenarioKey, verifyCode, cancellationToken);
+            var userLogins = await _userManager.GetLoginsAsync(user);
+            ownerVerifiedBySocial = userLogins.Any(x =>
+                string.Equals(x.LoginProvider, metadata.ScenarioKey, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(x.ProviderKey, externalIdentity.ProviderKey, StringComparison.Ordinal));
+            if (!ownerVerifiedBySocial)
+                throw new AuthOperationException("SOCIAL_VERIFY_FAILED", "第三方验证失败，请重新授权。", 400);
+        }
+
+        // 双验证码先只校验不消费，两个都通过后再统一消费，避免旧号验证码被单独消耗；
+        // 旧号验证兼容 Bind/ChangeOld 两种用途，新号验证兼容 Bind/ChangeNew 两种用途。
+        if (!ownerVerifiedBySocial)
+            await PeekValidateWithFallbackAsync(tenantId, user.PhoneNumber!, oldCode, SmsPurpose.ChangeOld, SmsPurpose.Bind, cancellationToken);
+        await PeekValidateWithFallbackAsync(tenantId, normalizedNew, newCode, SmsPurpose.ChangeNew, SmsPurpose.Bind, cancellationToken);
+        if (!ownerVerifiedBySocial)
+            await ConsumeWithFallbackAsync(tenantId, user.PhoneNumber!, oldCode, SmsPurpose.ChangeOld, SmsPurpose.Bind, cancellationToken);
+        await ConsumeWithFallbackAsync(tenantId, normalizedNew, newCode, SmsPurpose.ChangeNew, SmsPurpose.Bind, cancellationToken);
 
         user.PhoneNumber = normalizedNew;
         user.PhoneNumberConfirmed = true;
@@ -275,6 +294,32 @@ public sealed class AccountService : IAccountService
     {
         var result = await _userManager.UpdateAsync(user);
         EnsureIdentitySuccess(result, "保存账号信息失败。");
+    }
+
+    /// <summary>按主用途校验验证码，失败时再尝试兼容用途（仅 peek 不消费）。</summary>
+    private async Task PeekValidateWithFallbackAsync(Guid tenantId, string phoneNumber, string code, SmsPurpose primaryPurpose, SmsPurpose fallbackPurpose, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _smsCodeService.PeekValidateAsync(tenantId, phoneNumber, primaryPurpose, code, cancellationToken);
+        }
+        catch (AuthOperationException)
+        {
+            await _smsCodeService.PeekValidateAsync(tenantId, phoneNumber, fallbackPurpose, code, cancellationToken);
+        }
+    }
+
+    /// <summary>按主用途消费验证码，失败时再尝试兼容用途。</summary>
+    private async Task ConsumeWithFallbackAsync(Guid tenantId, string phoneNumber, string code, SmsPurpose primaryPurpose, SmsPurpose fallbackPurpose, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _smsCodeService.ValidateAndConsumeAsync(tenantId, phoneNumber, primaryPurpose, code, cancellationToken);
+        }
+        catch (AuthOperationException)
+        {
+            await _smsCodeService.ValidateAndConsumeAsync(tenantId, phoneNumber, fallbackPurpose, code, cancellationToken);
+        }
     }
 
     /// <summary>手机号脱敏，避免审计日志记录完整手机号。</summary>

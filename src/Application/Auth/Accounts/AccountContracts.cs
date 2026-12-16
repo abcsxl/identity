@@ -71,8 +71,8 @@ public interface IAccountService
     /// <summary>为当前账号绑定手机号。</summary>
     Task<PhoneOperationResult> BindPhoneAsync(Guid tenantId, Guid userId, string phoneNumber, string code, CancellationToken cancellationToken = default);
 
-    /// <summary>换绑当前账号手机号（旧号与新号双验证码）。</summary>
-    Task<PhoneOperationResult> ChangePhoneAsync(Guid tenantId, Guid userId, string newPhoneNumber, string oldCode, string newCode, CancellationToken cancellationToken = default);
+    /// <summary>换绑当前账号手机号（旧号与新号双验证码；可选第三方身份替代旧号验证）。</summary>
+    Task<PhoneOperationResult> ChangePhoneAsync(Guid tenantId, Guid userId, string newPhoneNumber, string oldCode, string newCode, string? verifyScenarioKey = null, string? verifyCode = null, CancellationToken cancellationToken = default);
 
     /// <summary>为当前登录账号绑定第三方身份；若外部身份属于可吸收空号则吸收合并。</summary>
     Task<SocialBindResult> BindSocialAsync(Guid tenantId, Guid userId, string scenarioKey, string code, CancellationToken cancellationToken = default);

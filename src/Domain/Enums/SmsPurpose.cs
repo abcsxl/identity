@@ -15,5 +15,8 @@ public enum SmsPurpose
     ChangeOld = 3,
 
     /// <summary>换绑新号验证码。</summary>
-    ChangeNew = 4
+    ChangeNew = 4,
+
+    /// <summary>重置/修改密码验证码。</summary>
+    ResetPassword = 5
 }

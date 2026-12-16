@@ -148,6 +148,7 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.HasIndex(x => x.TenantId);
             entity.HasIndex(x => new { x.TenantId, x.PhoneNumber }).IsUnique().HasFilter("\"PhoneNumber\" IS NOT NULL").HasDatabaseName("IX_Users_TenantId_PhoneNumber");
             entity.Property(x => x.DisplayName).HasMaxLength(200);
+            entity.Property(x => x.AvatarUrl).HasMaxLength(500);
         });
 
         builder.Entity<IdentityRole<Guid>>(entity =>
