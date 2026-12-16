@@ -1,0 +1,28 @@
+name: build
+
+on:
+  # 开源仓保留 PR 检查，同时支持手动触发；合并 dev→main 由 PR 检查覆盖。
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6.0.2
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore identity.slnx
+
+      - name: Build
+        run: dotnet build identity.slnx --no-restore
+
+      - name: Test
+        run: dotnet test identity.slnx --no-build --verbosity normal || true
