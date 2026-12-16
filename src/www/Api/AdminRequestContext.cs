@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
+using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
 
 namespace abcsxl.identity.www.Api;
 
@@ -26,22 +28,33 @@ internal static class AdminRequestContext
     {
         var authResult = await httpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
         if (!authResult.Succeeded || authResult.Principal is null)
+            authResult = await httpContext.AuthenticateAsync(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+        if (!authResult.Succeeded || authResult.Principal is null)
             return (null, Guid.Empty, Results.Unauthorized());
 
-        var userIdText = authResult.Principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userIdText = authResult.Principal.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? authResult.Principal.FindFirstValue(OpenIddictConstants.Claims.Subject);
         if (!Guid.TryParse(userIdText, out var userId))
             return (null, Guid.Empty, Results.Unauthorized());
 
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsEnabled)
+        if (user is null || !user.IsEnabled || user.IsMerged)
             return (null, Guid.Empty, Results.Unauthorized());
+
+        var isPlatformAdmin = await userManager.IsInRoleAsync(user, "platform_admin");
+        var isTenantAdmin = await userManager.IsInRoleAsync(user, "tenant_admin");
+        if (!isPlatformAdmin && !isTenantAdmin)
+            return (user, Guid.Empty, Results.Problem("当前账号没有管理权限。", statusCode: StatusCodes.Status403Forbidden));
 
         var tenants = await directory.GetTenantsAsync(cancellationToken);
         var ownTenant = tenants.FirstOrDefault(x => x.Id == user.TenantId);
         if (ownTenant is null)
             return (user, Guid.Empty, Results.Problem("当前用户所属租户不存在。", statusCode: StatusCodes.Status403Forbidden));
 
-        var isPlatformAdmin = string.Equals(ownTenant.Realm, "system", StringComparison.OrdinalIgnoreCase);
+        if (authResult.Principal.FindFirstValue("tenant_id") is { Length: > 0 } tokenTenantText &&
+            Guid.TryParse(tokenTenantText, out var tokenTenantId) && tokenTenantId != user.TenantId)
+            return (user, Guid.Empty, Results.Problem("令牌租户与用户租户不一致。", statusCode: StatusCodes.Status403Forbidden));
+
         if (!isPlatformAdmin)
         {
             if (requestedTenantId.HasValue && requestedTenantId.Value != user.TenantId)
@@ -69,4 +82,16 @@ internal static class AdminRequestContext
             return Results.Problem("Antiforgery token 无效。", statusCode: StatusCodes.Status400BadRequest);
         }
     }
+
+    /// <summary>Cookie 管理会话写请求校验 Antiforgery；Bearer 访问令牌请求免校验。</summary>
+    public static async Task<IResult?> ValidateAntiforgeryForRequestAsync(HttpContext httpContext, IAntiforgery antiforgery)
+    {
+        var authorization = httpContext.Request.Headers.Authorization.ToString();
+        if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return null;
+        return await ValidateAntiforgeryAsync(httpContext, antiforgery);
+    }
+
+    /// <summary>读取请求来源 IP。</summary>
+    public static string? GetIpAddress(HttpContext httpContext) => httpContext.Connection.RemoteIpAddress?.ToString();
 }

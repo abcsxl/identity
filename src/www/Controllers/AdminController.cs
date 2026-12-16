@@ -1,7 +1,10 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.TenantManagement;
+using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
-using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.www.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace abcsxl.identity.www.Controllers;
 
 /// <summary>
-/// 管理后台页面控制器（MVC 带 View）：首页、租户列表与 Provider 配置页。
+/// 管理后台页面控制器（MVC 带 View）：首页、租户管理、Provider 配置、租户设置与审计日志。
 /// </summary>
 [Authorize(AuthenticationSchemes = "Identity.Application")]
 public class AdminController : Controller
@@ -19,18 +22,27 @@ public class AdminController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IProviderScenarioRegistry _providerRegistry;
     private readonly IProviderConfigService _providerConfigService;
+    private readonly ITenantSettingsService _settingsService;
+    private readonly ITenantManagementService _tenantManagementService;
+    private readonly IAuditLogService _auditLogService;
 
     /// <summary>构造函数。</summary>
     public AdminController(
         IIdentityDirectory directory,
         UserManager<ApplicationUser> userManager,
         IProviderScenarioRegistry providerRegistry,
-        IProviderConfigService providerConfigService)
+        IProviderConfigService providerConfigService,
+        ITenantSettingsService settingsService,
+        ITenantManagementService tenantManagementService,
+        IAuditLogService auditLogService)
     {
         _directory = directory;
         _userManager = userManager;
         _providerRegistry = providerRegistry;
         _providerConfigService = providerConfigService;
+        _settingsService = settingsService;
+        _tenantManagementService = tenantManagementService;
+        _auditLogService = auditLogService;
     }
 
     /// <summary>管理后台首页。</summary>
@@ -60,7 +72,7 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> Providers(Guid? tenantId, string? scenarioKey)
     {
-        var (user, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
 
@@ -91,7 +103,7 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveProvider(ProviderConfigFormModel form)
     {
-        var (_, _, _, targetTenant, error) = await ResolveTargetTenantAsync(form.TenantId);
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(form.TenantId);
         if (error is not null)
             return error;
 
@@ -104,6 +116,11 @@ public class AdminController : Controller
             ClearSecretFields = form.ClearSecretFields ?? new List<string>()
         };
         var result = await _providerConfigService.SaveAsync(targetTenant!.Id, form.ScenarioKey, request);
+        if (result.Success)
+        {
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "provider.config.save", "provider_config", form.ScenarioKey,
+                $"保存场景配置，启用={result.Config?.IsEnabled}", HttpContext.Connection.RemoteIpAddress?.ToString());
+        }
         TempData["ProviderMessage"] = result.Success
             ? result.Message
             : result.Message + " " + string.Join("；", result.Errors);
@@ -115,18 +132,203 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TestProvider(Guid tenantId, string scenarioKey)
     {
-        var (_, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
 
         var result = await _providerConfigService.TestAsync(targetTenant!.Id, scenarioKey);
+        await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "provider.config.test", "provider_config", scenarioKey,
+            $"测试配置，成功={result.Success}", HttpContext.Connection.RemoteIpAddress?.ToString());
         TempData["ProviderMessage"] = result.Success
             ? result.Message
             : result.Message + " " + string.Join("；", result.Errors);
         return RedirectToAction(nameof(Providers), new { tenantId = targetTenant.Id, scenarioKey });
     }
 
-    /// <summary>解析当前用户可操作的目标租户并校验租户隔离。</summary>
+    /// <summary>平台管理员租户管理页。</summary>
+    [HttpGet]
+    public async Task<IActionResult> Tenants()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+            return Forbid();
+
+        var model = new AdminTenantsViewModel
+        {
+            Tenants = await _directory.GetTenantsAsync(),
+            Message = TempData["TenantMessage"] as string,
+            UserName = user.UserName ?? string.Empty
+        };
+        return View(model);
+    }
+
+    /// <summary>平台管理员创建租户表单。</summary>
+    [HttpPost("Admin/Tenants/Create")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateTenant(string realm, string displayName, string? description)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+            return Forbid();
+        try
+        {
+            var tenant = await _tenantManagementService.CreateAsync(realm ?? string.Empty, displayName ?? string.Empty, description);
+            await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.create", "tenant", tenant.Id.ToString(),
+                $"创建租户 {tenant.Realm}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["TenantMessage"] = $"租户 {tenant.Realm} 已创建。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["TenantMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Tenants));
+    }
+
+    /// <summary>平台管理员更新租户表单。</summary>
+    [HttpPost("Admin/Tenants/Update")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateTenant(Guid tenantId, string displayName, string? description, bool isEnabled)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+            return Forbid();
+        try
+        {
+            var tenant = await _tenantManagementService.UpdateAsync(tenantId, displayName ?? string.Empty, description, isEnabled);
+            await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.update", "tenant", tenant.Id.ToString(),
+                $"更新租户 {tenant.Realm}，启用={tenant.IsEnabled}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["TenantMessage"] = $"租户 {tenant.Realm} 已更新。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["TenantMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Tenants));
+    }
+
+    /// <summary>租户设置页。</summary>
+    [HttpGet]
+    public async Task<IActionResult> Settings(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+
+        var namespaces = TenantSettingCatalog.Definitions.Select(x => x.Namespace).Distinct().ToList();
+        var groups = new List<TenantSettingGroupViewModel>();
+        foreach (var ns in namespaces)
+        {
+            groups.Add(new TenantSettingGroupViewModel
+            {
+                Namespace = ns,
+                Definitions = TenantSettingCatalog.GetNamespace(ns),
+                Values = await _settingsService.GetNamespaceAsync(targetTenant!.Id, ns),
+                Overrides = await _settingsService.GetTenantOverridesAsync(targetTenant.Id, ns)
+            });
+        }
+
+        var model = new AdminSettingsViewModel
+        {
+            TenantId = targetTenant!.Id,
+            TenantRealm = targetTenant.Realm,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Groups = groups,
+            Message = TempData["SettingsMessage"] as string
+        };
+        return View(model);
+    }
+
+    /// <summary>保存租户设置表单（按命名空间分组批量保存）。</summary>
+    [HttpPost("Admin/Settings/Save")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSettings(SettingsFormModel form)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(form.TenantId);
+        if (error is not null)
+            return error;
+        var namespaces = TenantSettingCatalog.Definitions.Select(x => x.Namespace).Distinct().ToList();
+        try
+        {
+            foreach (var ns in namespaces)
+            {
+                var prefix = ns + ".";
+                var values = new Dictionary<string, string?>();
+                foreach (var pair in form.Values ?? new Dictionary<string, string?>())
+                {
+                    if (pair.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        values[pair.Key[prefix.Length..]] = pair.Value;
+                }
+                if (values.Count == 0)
+                    continue;
+                await _settingsService.SaveNamespaceAsync(targetTenant!.Id, ns, values);
+                await _auditLogService.WriteAsync(targetTenant!.Id, user?.Id, user?.UserName, "tenant.setting.update", "tenant_setting", ns,
+                    $"更新配置命名空间 {ns}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            }
+            TempData["SettingsMessage"] = "设置已保存。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["SettingsMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
+    }
+
+    /// <summary>重置指定命名空间的租户覆盖值。</summary>
+    [HttpPost("Admin/Settings/Reset")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetSettings(Guid tenantId, string @namespace)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        try
+        {
+            await _settingsService.DeleteNamespaceAsync(targetTenant!.Id, @namespace);
+            await _auditLogService.WriteAsync(targetTenant!.Id, user?.Id, user?.UserName, "tenant.setting.reset", "tenant_setting", @namespace,
+                $"重置配置命名空间 {@namespace}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["SettingsMessage"] = $"{@namespace} 已恢复默认。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["SettingsMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
+    }
+
+    /// <summary>审计日志页。</summary>
+    [HttpGet]
+    public async Task<IActionResult> Audit(Guid? tenantId, string? action)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var tenants = await _directory.GetTenantsAsync();
+        var isPlatformAdmin = await _userManager.IsInRoleAsync(user, "platform_admin");
+        var isTenantAdmin = await _userManager.IsInRoleAsync(user, "tenant_admin");
+        if (!isPlatformAdmin && !isTenantAdmin)
+            return Forbid();
+        Guid? queryTenantId = isPlatformAdmin ? tenantId : user.TenantId;
+        var logs = await _auditLogService.QueryAsync(queryTenantId, action, 100);
+        var model = new AdminAuditViewModel
+        {
+            TenantId = queryTenantId,
+            Action = action,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Logs = logs
+        };
+        return View(model);
+    }
+
+    /// <summary>解析当前用户可操作的目标租户并校验角色与租户隔离。</summary>
     private async Task<(ApplicationUser? User, IReadOnlyList<Tenant> Tenants, bool IsPlatformAdmin, Tenant? TargetTenant, IActionResult? Error)> ResolveTargetTenantAsync(Guid? requestedTenantId)
     {
         var user = await _userManager.GetUserAsync(User);
@@ -138,7 +340,11 @@ public class AdminController : Controller
         if (ownTenant is null)
             return (user, tenants, false, null, Forbid());
 
-        var isPlatformAdmin = string.Equals(ownTenant.Realm, "system", StringComparison.OrdinalIgnoreCase);
+        var isPlatformAdmin = await _userManager.IsInRoleAsync(user, "platform_admin");
+        var isTenantAdmin = await _userManager.IsInRoleAsync(user, "tenant_admin");
+        if (!isPlatformAdmin && !isTenantAdmin)
+            return (user, tenants, false, null, Forbid());
+
         if (!isPlatformAdmin)
         {
             if (requestedTenantId.HasValue && requestedTenantId.Value != user.TenantId)

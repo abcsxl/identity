@@ -1,8 +1,11 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Accounts;
+using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sms;
+using abcsxl.identity.Application.Auth.TenantManagement;
+using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
 using abcsxl.identity.Infrastructure.ExternalAuth;
@@ -147,6 +150,9 @@ public static class DependencyInjection
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<ITenantSettingsService, TenantSettingsService>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<ITenantManagementService, TenantManagementService>();
 
         return services;
     }

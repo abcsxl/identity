@@ -3,6 +3,7 @@ using System.Text;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Sms;
+using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -21,6 +22,7 @@ public sealed class SmsCodeService : ISmsCodeService
     private readonly IdentityDbContext _dbContext;
     private readonly ISmsSender _smsSender;
     private readonly IPhoneNumberNormalizer _phoneNormalizer;
+    private readonly ITenantSettingsService _settingsService;
     private readonly SmsOptions _options;
     private readonly byte[] _hashKey;
     private readonly ILogger<SmsCodeService> _logger;
@@ -30,6 +32,7 @@ public sealed class SmsCodeService : ISmsCodeService
         IdentityDbContext dbContext,
         ISmsSender smsSender,
         IPhoneNumberNormalizer phoneNormalizer,
+        ITenantSettingsService settingsService,
         IOptions<SmsOptions> options,
         IConfiguration configuration,
         ILogger<SmsCodeService> logger)
@@ -37,6 +40,7 @@ public sealed class SmsCodeService : ISmsCodeService
         _dbContext = dbContext;
         _smsSender = smsSender;
         _phoneNormalizer = phoneNormalizer;
+        _settingsService = settingsService;
         _options = options.Value;
         _logger = logger;
 
@@ -55,20 +59,23 @@ public sealed class SmsCodeService : ISmsCodeService
 
         var normalizedPhone = _phoneNormalizer.Normalize(phoneNumber);
         var now = DateTime.UtcNow;
+        var smsSettings = await _settingsService.GetNamespaceAsync(tenantId, "sms", cancellationToken);
+        var sendIntervalSeconds = GetIntSetting(smsSettings, "sendIntervalSeconds", _options.SendIntervalSeconds);
+        var dailyLimit = GetIntSetting(smsSettings, "dailyLimit", _options.DailyLimit);
 
         var lastSentAt = await _dbContext.SmsCodes
             .Where(x => x.TenantId == tenantId && x.PhoneNumber == normalizedPhone && x.Purpose == purpose)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => x.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
-        if (lastSentAt != default && (now - lastSentAt).TotalSeconds < _options.SendIntervalSeconds)
+        if (lastSentAt != default && (now - lastSentAt).TotalSeconds < sendIntervalSeconds)
             throw new AuthOperationException("SMS_RATE_LIMITED", "发送过于频繁，请稍后再试。", 429);
 
         var dayStart = now.Date;
         var dailyCount = await _dbContext.SmsCodes.CountAsync(
             x => x.TenantId == tenantId && x.PhoneNumber == normalizedPhone && x.CreatedAt >= dayStart,
             cancellationToken);
-        if (dailyCount >= _options.DailyLimit)
+        if (dailyCount >= dailyLimit)
             throw new AuthOperationException("SMS_RATE_LIMITED", "发送过于频繁或今日次数已达上限，请稍后再试。", 429);
 
         var code = _options.DevMode
@@ -131,6 +138,12 @@ public sealed class SmsCodeService : ISmsCodeService
         if (entity is null || !entity.IsValid(now))
             throw new AuthOperationException("SMS_INVALID", "验证码无效或已过期。");
         return entity;
+    }
+
+    /// <summary>从租户配置字典读取整数值，失败回退默认值。</summary>
+    private static int GetIntSetting(IReadOnlyDictionary<string, string> settings, string key, int fallback)
+    {
+        return settings.TryGetValue(key, out var raw) && int.TryParse(raw, out var value) ? value : fallback;
     }
 
     /// <summary>计算验证码 HMAC 摘要。</summary>

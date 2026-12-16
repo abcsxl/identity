@@ -6,7 +6,15 @@
 <section class="panel">
     <h1>认证服务管理</h1>
     <p class="muted">当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Realm</p>
-    <p><a class="btn" href="/Admin/Providers">Provider 配置</a></p>
+    <p class="admin-links">
+        @if (User.IsInRole("platform_admin"))
+        {
+            <a class="btn" href="/Admin/Tenants">租户管理</a>
+        }
+        <a class="btn" href="/Admin/Settings">租户设置</a>
+        <a class="btn" href="/Admin/Providers">Provider 配置</a>
+        <a class="btn" href="/Admin/Audit">审计日志</a>
+    </p>
 
     <h2>租户列表</h2>
     <table class="table">

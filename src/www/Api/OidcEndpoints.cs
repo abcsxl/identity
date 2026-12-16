@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sms;
+using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using Microsoft.AspNetCore;
@@ -97,19 +99,22 @@ public static class OidcEndpoints
         ISmsCodeService smsCodeService,
         IPhoneNumberNormalizer phoneNormalizer,
         IExternalAuthService externalAuthService,
-        IProviderScenarioRegistry providerRegistry)
+        IProviderScenarioRegistry providerRegistry,
+        ITenantSettingsService settingsService,
+        IAuditLogService auditLogService)
     {
         var request = httpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("无法读取 OpenID Connect 令牌请求。");
+        var ipAddress = httpContext.Connection.RemoteIpAddress?.ToString();
 
         if (request.IsPasswordGrantType())
-            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, httpContext.RequestAborted);
+            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, settingsService, auditLogService, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "sms")
-            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, httpContext.RequestAborted);
+            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, settingsService, auditLogService, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "social")
-            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, httpContext.RequestAborted);
+            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, settingsService, auditLogService, ipAddress, httpContext.RequestAborted);
 
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
             return Results.Json(new { error = "UNSUPPORTED_GRANT_TYPE", error_description = "不支持的授权类型。" }, statusCode: StatusCodes.Status400BadRequest);
@@ -137,7 +142,7 @@ public static class OidcEndpoints
         if (scopes.Count == 0)
             scopes = result.Principal.GetScopes().ToList();
 
-        var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+        var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, user.TenantId);
         return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
@@ -147,31 +152,50 @@ public static class OidcEndpoints
         UserManager<ApplicationUser> userManager,
         IIdentityDirectory directory,
         IPhoneNumberNormalizer phoneNormalizer,
+        ITenantSettingsService settingsService,
+        IAuditLogService auditLogService,
+        string? ipAddress,
         CancellationToken cancellationToken)
     {
         try
         {
             var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            await EnsureLoginMethodAllowedAsync(settingsService, tenantId, "password", cancellationToken);
             var phone = phoneNormalizer.Normalize(request.Username ?? string.Empty);
             var password = request.Password ?? string.Empty;
             var user = await directory.FindUserByPhoneAsync(tenantId, phone, cancellationToken);
             if (user is null)
                 throw new AuthOperationException("INVALID_CREDENTIALS", "手机号或密码错误。", 401);
             EnsureLoginEligible(user);
-            if (await userManager.IsLockedOutAsync(user))
+            if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow)
                 throw new AuthOperationException("ACCOUNT_LOCKED", "账号已锁定，请稍后重试。", 423);
 
             var passwordValid = await userManager.CheckPasswordAsync(user, password);
             if (!passwordValid)
             {
-                await userManager.AccessFailedAsync(user);
+                var loginSettings = await settingsService.GetNamespaceAsync(tenantId, "login", cancellationToken);
+                var maxAttempts = GetIntSetting(loginSettings, "maxFailedAttempts", 5);
+                var lockoutMinutes = GetIntSetting(loginSettings, "lockoutMinutes", 15);
+                user.AccessFailedCount++;
+                if (user.AccessFailedCount >= maxAttempts)
+                {
+                    user.AccessFailedCount = 0;
+                    user.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(lockoutMinutes);
+                }
+                user.UpdatedAt = DateTime.UtcNow;
+                await userManager.UpdateAsync(user);
+                await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.password.failure", "user", user.Id.ToString(), "密码错误", ipAddress, cancellationToken);
                 throw new AuthOperationException("INVALID_CREDENTIALS", "手机号或密码错误。", 401);
             }
 
-            await userManager.ResetAccessFailedCountAsync(user);
-            await TouchLastLoginAsync(userManager, user);
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+            user.LastLoginAt = DateTime.UtcNow;
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+            await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.password.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, tenantId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (AuthOperationException ex)
@@ -187,11 +211,15 @@ public static class OidcEndpoints
         IIdentityDirectory directory,
         ISmsCodeService smsCodeService,
         IPhoneNumberNormalizer phoneNormalizer,
+        ITenantSettingsService settingsService,
+        IAuditLogService auditLogService,
+        string? ipAddress,
         CancellationToken cancellationToken)
     {
         try
         {
             var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            await EnsureLoginMethodAllowedAsync(settingsService, tenantId, "sms", cancellationToken);
             var phone = phoneNormalizer.Normalize(request.GetParameter("phone")?.ToString() ?? string.Empty);
             var code = request.GetParameter("code")?.ToString() ?? string.Empty;
             await smsCodeService.ValidateAndConsumeAsync(tenantId, phone, SmsPurpose.Login, code, cancellationToken);
@@ -210,14 +238,17 @@ public static class OidcEndpoints
                 if (!user.PhoneNumberConfirmed)
                 {
                     user.PhoneNumberConfirmed = true;
-                    await userManager.UpdateAsync(user);
                 }
             }
 
-            await userManager.ResetAccessFailedCountAsync(user);
-            await TouchLastLoginAsync(userManager, user);
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+            user.LastLoginAt = DateTime.UtcNow;
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+            await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.sms.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, tenantId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -237,11 +268,15 @@ public static class OidcEndpoints
         IIdentityDirectory directory,
         IExternalAuthService externalAuthService,
         IProviderScenarioRegistry providerRegistry,
+        ITenantSettingsService settingsService,
+        IAuditLogService auditLogService,
+        string? ipAddress,
         CancellationToken cancellationToken)
     {
         try
         {
             var tenantId = await ResolveTenantIdAsync(request, directory, cancellationToken);
+            await EnsureLoginMethodAllowedAsync(settingsService, tenantId, "social", cancellationToken);
             var scenarioKey = request.GetParameter("scenario")?.ToString() ?? string.Empty;
             var code = request.GetParameter("code")?.ToString() ?? string.Empty;
             var metadata = providerRegistry.Find(scenarioKey);
@@ -295,10 +330,14 @@ public static class OidcEndpoints
                 EnsureLoginEligible(user);
             }
 
-            await userManager.ResetAccessFailedCountAsync(user);
-            await TouchLastLoginAsync(userManager, user);
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+            user.LastLoginAt = DateTime.UtcNow;
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+            await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.social.success", "user", user.Id.ToString(), metadata.ScenarioKey, ipAddress, cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes);
+            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, tenantId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -340,15 +379,24 @@ public static class OidcEndpoints
             throw new AuthOperationException("ACCOUNT_DISABLED", "账号已被禁用。", 403);
     }
 
-    /// <summary>更新最后登录时间。</summary>
-    private static async Task TouchLastLoginAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
+    /// <summary>校验租户允许的登录方式。</summary>
+    private static async Task EnsureLoginMethodAllowedAsync(ITenantSettingsService settingsService, Guid tenantId, string method, CancellationToken cancellationToken)
     {
-        user.LastLoginAt = DateTime.UtcNow;
-        await userManager.UpdateAsync(user);
+        var authSettings = await settingsService.GetNamespaceAsync(tenantId, "auth", cancellationToken);
+        if (!authSettings.TryGetValue("allowedLoginMethods", out var raw))
+            return;
+        var allowed = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (!allowed.Contains(method, StringComparer.OrdinalIgnoreCase))
+            throw new AuthOperationException("LOGIN_METHOD_NOT_ALLOWED", "当前租户未允许该登录方式。", 403);
     }
 
-    /// <summary>构建统一令牌 ClaimsIdentity。</summary>
-    private static async Task<ClaimsIdentity> BuildTokenIdentityAsync(UserManager<ApplicationUser> userManager, ApplicationUser user, IEnumerable<string> scopes)
+    /// <summary>构建统一令牌 ClaimsIdentity，并应用租户级令牌有效期设置。</summary>
+    private static async Task<ClaimsIdentity> BuildTokenIdentityAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationUser user,
+        IEnumerable<string> scopes,
+        ITenantSettingsService settingsService,
+        Guid tenantId)
     {
         var identity = new ClaimsIdentity(
             authenticationType: "abcsxl.identity",
@@ -370,9 +418,21 @@ public static class OidcEndpoints
         foreach (var role in roles)
             identity.AddClaim(new Claim(Claims.Role, role));
 
+        var tokenSettings = await settingsService.GetNamespaceAsync(tenantId, "token");
+        var accessMinutes = GetIntSetting(tokenSettings, "accessTokenLifetimeMinutes", 60);
+        var refreshDays = GetIntSetting(tokenSettings, "refreshTokenLifetimeDays", 30);
+        identity.SetAccessTokenLifetime(TimeSpan.FromMinutes(accessMinutes));
+        identity.SetRefreshTokenLifetime(TimeSpan.FromDays(refreshDays));
+
         identity.SetScopes(scopes.ToList());
         identity.SetDestinations(GetDestinations);
         return identity;
+    }
+
+    /// <summary>从字符串配置字典读取整数，无效时回退默认值。</summary>
+    private static int GetIntSetting(IReadOnlyDictionary<string, string> settings, string key, int fallback)
+    {
+        return settings.TryGetValue(key, out var raw) && int.TryParse(raw, out var value) ? value : fallback;
     }
 
     /// <summary>映射外部平台错误为统一错误码响应。</summary>

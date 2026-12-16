@@ -1,0 +1,54 @@
+@model AdminAuditViewModel
+@{
+    ViewData["Title"] = "审计日志";
+}
+
+<section class="panel">
+    <h1>审计日志</h1>
+    <form method="get" action="/Admin/Audit" class="filter-row">
+        @if (Model.IsPlatformAdmin)
+        {
+            <select name="tenantId">
+                <option value="">全部租户</option>
+                @foreach (var tenant in Model.Tenants)
+                {
+                    <option value="@tenant.Id" selected="@(Model.TenantId == tenant.Id)">@tenant.Realm（@tenant.DisplayName）</option>
+                }
+            </select>
+        }
+        <input type="text" name="action" value="@Model.Action" placeholder="动作筛选，如 login.password.success" />
+        <button type="submit" class="btn">查询</button>
+    </form>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>时间（UTC）</th>
+                <th>动作</th>
+                <th>操作者</th>
+                <th>资源</th>
+                <th>详情</th>
+                <th>IP</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var log in Model.Logs)
+        {
+            <tr>
+                <td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@log.Action</td>
+                <td>@log.ActorUserName</td>
+                <td>@log.ResourceType @log.ResourceId</td>
+                <td>@log.Detail</td>
+                <td>@log.IpAddress</td>
+            </tr>
+        }
+        @if (Model.Logs.Count == 0)
+        {
+            <tr>
+                <td colspan="6" class="muted">暂无审计记录</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

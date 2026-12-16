@@ -1,5 +1,6 @@
 using System.Text.Json;
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Antiforgery;
@@ -77,17 +78,18 @@ public static class AdminProviderEndpoints
         UserManager<ApplicationUser> userManager,
         IIdentityDirectory directory,
         IProviderConfigService configService,
+        IAuditLogService auditLogService,
         IAntiforgery antiforgery,
         CancellationToken cancellationToken)
     {
-        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryAsync(httpContext, antiforgery);
+        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
 
         var tenantIdQuery = httpContext.Request.Query["tenantId"].FirstOrDefault();
         Guid? explicitTenantId = Guid.TryParse(tenantIdQuery, out var parsed) ? parsed : null;
 
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, explicitTenantId, cancellationToken);
+        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, explicitTenantId, cancellationToken);
         if (error is not null)
             return error;
 
@@ -95,6 +97,7 @@ public static class AdminProviderEndpoints
         if (!result.Success)
             return Results.BadRequest(new { code = "PROVIDER_CONFIG_INVALID", message = result.Message, errors = result.Errors });
 
+        await auditLogService.WriteAsync(targetTenantId, user!.Id, user.UserName, "provider.config.save", "provider_config", scenarioKey, $"保存场景配置，启用={result.Config?.IsEnabled}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
         return Results.Ok(new { tenantId = targetTenantId, config = result.Config, message = result.Message });
     }
 
@@ -106,18 +109,20 @@ public static class AdminProviderEndpoints
         UserManager<ApplicationUser> userManager,
         IIdentityDirectory directory,
         IProviderConfigService configService,
+        IAuditLogService auditLogService,
         IAntiforgery antiforgery,
         CancellationToken cancellationToken)
     {
-        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryAsync(httpContext, antiforgery);
+        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
 
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
         if (error is not null)
             return error;
 
         var result = await configService.TestAsync(targetTenantId, scenarioKey, cancellationToken);
+        await auditLogService.WriteAsync(targetTenantId, user!.Id, user.UserName, "provider.config.test", "provider_config", scenarioKey, $"测试配置，成功={result.Success}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
         return Results.Ok(new { success = result.Success, message = result.Message, errors = result.Errors });
     }
 }

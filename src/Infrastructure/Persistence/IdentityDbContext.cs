@@ -23,6 +23,12 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>短信验证码记录表。</summary>
     public DbSet<SmsCode> SmsCodes => Set<SmsCode>();
 
+    /// <summary>租户配置表。</summary>
+    public DbSet<TenantSetting> TenantSettings => Set<TenantSetting>();
+
+    /// <summary>审计日志表。</summary>
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -64,6 +70,31 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.PhoneNumber).HasMaxLength(32).IsRequired();
             entity.Property(x => x.CodeHash).HasMaxLength(200).IsRequired();
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TenantSetting>(entity =>
+        {
+            entity.ToTable("TenantSettings");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.Namespace, x.Key }).IsUnique().HasDatabaseName("IX_TenantSettings_Tenant_Namespace_Key");
+            entity.Property(x => x.Namespace).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Value).HasMaxLength(1000).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AuditLog>(entity =>
+        {
+            entity.ToTable("AuditLogs");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.CreatedAt }).HasDatabaseName("IX_AuditLogs_Tenant_Created");
+            entity.HasIndex(x => x.Action);
+            entity.Property(x => x.Action).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ActorUserName).HasMaxLength(200);
+            entity.Property(x => x.ResourceType).HasMaxLength(100);
+            entity.Property(x => x.ResourceId).HasMaxLength(200);
+            entity.Property(x => x.Detail).HasMaxLength(1000);
+            entity.Property(x => x.IpAddress).HasMaxLength(64);
         });
 
         builder.Entity<ApplicationUser>(entity =>

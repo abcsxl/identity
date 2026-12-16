@@ -14,7 +14,13 @@
             {
                 <nav class="topbar-nav">
                     <a href="/Admin">概览</a>
+                    @if (User.IsInRole("platform_admin"))
+                    {
+                        <a href="/Admin/Tenants">租户管理</a>
+                    }
+                    <a href="/Admin/Settings">租户设置</a>
                     <a href="/Admin/Providers">Provider 配置</a>
+                    <a href="/Admin/Audit">审计日志</a>
                 </nav>
             }
         </div>

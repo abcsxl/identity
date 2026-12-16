@@ -70,6 +70,9 @@ public class BootstrapUserOptions
 
     /// <summary>手机号。</summary>
     public string? PhoneNumber { get; set; }
+
+    /// <summary>可选角色名（platform_admin / tenant_admin）。</summary>
+    public string? Role { get; set; }
 }
 
 /// <summary>引导 OIDC 客户端配置。</summary>
