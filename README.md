@@ -3,6 +3,7 @@
 Open IdentityServer — 通用多租户 OpenID Connect / OAuth 2.0 认证服务。
 
 - 开源协议：MIT
+- 代码根命名空间：`com.abcsxl.identity`
 - 当前状态：设计阶段，尚未开始实现
 - 设计文档：[doc/通用认证服务设计-v1.0.0.md](doc/通用认证服务设计-v1.0.0.md)
 
