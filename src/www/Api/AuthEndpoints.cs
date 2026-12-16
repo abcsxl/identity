@@ -2,6 +2,10 @@ using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
+using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Auth.Extensions;
+using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
@@ -23,6 +27,10 @@ public static class AuthEndpoints
     public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder group)
     {
         group.MapPost("/api/auth/sms/send-code", SendSmsCodeAsync);
+        group.MapPost("/api/auth/password/change", ChangePasswordAsync);
+        group.MapGet("/api/account/me", GetMeAsync);
+        group.MapPut("/api/account/me/profile", UpdateProfileAsync);
+        group.MapPost("/api/account/me/change-password", ChangePasswordByVerifyAsync);
         group.MapGet("/api/account/me/logins", GetLoginsAsync);
         group.MapPost("/api/account/me/phone", BindOrChangePhoneAsync);
         group.MapPost("/api/auth/social/{scenario}/bind", BindSocialAsync);
@@ -35,6 +43,7 @@ public static class AuthEndpoints
         SendSmsCodeRequest request,
         IIdentityDirectory directory,
         ISmsCodeService smsCodeService,
+        IClientPolicyService clientPolicyService,
         CancellationToken cancellationToken)
     {
         try
@@ -44,16 +53,172 @@ public static class AuthEndpoints
             var tenantId = await directory.FindTenantIdByClientIdAsync(request.ClientId, cancellationToken);
             if (!tenantId.HasValue)
                 return Results.Json(new { code = "INVALID_CLIENT", message = "客户端未绑定租户。" }, statusCode: StatusCodes.Status400BadRequest);
+            await clientPolicyService.EnsureUserLoginChannelAsync(tenantId.Value, request.ClientId, cancellationToken);
             if (string.IsNullOrWhiteSpace(request.Phone))
                 return Results.Json(new { code = "PHONE_INVALID", message = "手机号格式无效。" }, statusCode: StatusCodes.Status400BadRequest);
 
-            var purpose = ParsePurpose(request.Purpose);
+            var purpose = ParsePurpose(request.Purpose ?? request.Type);
             var expiresIn = await smsCodeService.SendCodeAsync(tenantId.Value, request.Phone, purpose, cancellationToken);
             return Results.Ok(new { success = true, purpose = PurposeName(purpose), expiresInSeconds = expiresIn });
         }
         catch (AuthOperationException ex)
         {
             return Results.Json(new { code = ex.Code, message = ex.Message }, statusCode: ex.StatusCode);
+        }
+    }
+
+    /// <summary>修改密码（支持首次登录强制改密场景）：校验当前密码后更新为新密码并清除 MustChangePassword。</summary>
+    private static async Task<IResult> ChangePasswordAsync(
+        PasswordChangeRequest request,
+        IIdentityDirectory directory,
+        IPhoneNumberNormalizer phoneNormalizer,
+        UserManager<ApplicationUser> userManager,
+        IClientPolicyService clientPolicyService,
+        IAuditLogService auditLogService,
+        IAccountEventPublisher eventPublisher,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientId))
+                return Results.Json(new { code = "INVALID_CLIENT", message = "缺少 clientId。" }, statusCode: StatusCodes.Status400BadRequest);
+            var tenantId = await directory.FindTenantIdByClientIdAsync(request.ClientId, cancellationToken);
+            if (!tenantId.HasValue)
+                return Results.Json(new { code = "INVALID_CLIENT", message = "客户端未绑定租户。" }, statusCode: StatusCodes.Status400BadRequest);
+            await clientPolicyService.EnsureUserLoginChannelAsync(tenantId.Value, request.ClientId, cancellationToken);
+
+            var phone = phoneNormalizer.Normalize(request.Phone ?? string.Empty);
+            var currentPassword = request.CurrentPassword ?? string.Empty;
+            var newPassword = request.NewPassword ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+                return Results.Json(new { code = "INVALID_PASSWORD", message = "当前密码与新密码不能为空。" }, statusCode: StatusCodes.Status400BadRequest);
+
+            var user = await directory.FindUserByPhoneAsync(tenantId.Value, phone, cancellationToken);
+            if (user is null || !user.IsEnabled || user.IsMerged)
+                return Results.Json(new { code = "INVALID_CREDENTIALS", message = "手机号或密码错误。" }, statusCode: StatusCodes.Status401Unauthorized);
+            await clientPolicyService.EnsureUserLoginAllowedAsync(tenantId.Value, request.ClientId, user, cancellationToken);
+
+            if (!await userManager.CheckPasswordAsync(user, currentPassword))
+                return Results.Json(new { code = "INVALID_CREDENTIALS", message = "手机号或密码错误。" }, statusCode: StatusCodes.Status401Unauthorized);
+
+            var changeResult = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+            if (!changeResult.Succeeded)
+            {
+                var errors = changeResult.Errors.Select(x => x.Description).ToArray();
+                return Results.Json(new { code = "PASSWORD_POLICY_VIOLATION", message = "新密码不符合密码策略。", errors }, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            user.MustChangePassword = false;
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+            await auditLogService.WriteAsync(tenantId.Value, user.Id, user.UserName, "account.password.change", "user", user.Id.ToString(), "修改密码", null, cancellationToken);
+            await eventPublisher.PublishAsync(AccountEventType.PasswordChanged, tenantId.Value, user.Id, null, null, cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex)
+        {
+            return Results.Json(new { code = ex.Code, message = ex.Message }, statusCode: ex.StatusCode);
+        }
+    }
+
+    /// <summary>查询当前登录用户资料。</summary>
+    private static async Task<IResult> GetMeAsync(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        return Results.Ok(new
+        {
+            id = user.Id,
+            userName = user.UserName,
+            phoneNumber = user.PhoneNumber,
+            nickname = user.DisplayName,
+            email = user.Email,
+            pictureUrl = user.AvatarUrl,
+            isActive = user.IsEnabled && !user.IsMerged,
+            createdAt = user.CreatedAt,
+            lastLoginAt = user.LastLoginAt
+        });
+    }
+
+    /// <summary>更新当前登录用户资料（昵称映射 DisplayName，头像映射 AvatarUrl，null 字段保持不变）。</summary>
+    private static async Task<IResult> UpdateProfileAsync(
+        HttpContext httpContext,
+        ProfileUpdateRequest request,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        if (request.Nickname is not null)
+            user.DisplayName = request.Nickname.Trim();
+        if (request.PictureUrl is not null)
+            user.AvatarUrl = request.PictureUrl.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            return Results.Json(new { success = false, code = "PROFILE_UPDATE_FAILED", message = "更新资料失败。" }, statusCode: StatusCodes.Status400BadRequest);
+        return Results.Ok(new { success = true });
+    }
+
+    /// <summary>通过短信验证码或当前密码修改登录密码（支持首次登录改密解除）。</summary>
+    private static async Task<IResult> ChangePasswordByVerifyAsync(
+        HttpContext httpContext,
+        ChangePasswordVerifyRequest request,
+        UserManager<ApplicationUser> userManager,
+        ISmsCodeService smsCodeService,
+        IAuditLogService auditLogService,
+        IAccountEventPublisher eventPublisher,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+            if (user is null)
+                return Results.Unauthorized();
+            var newPassword = request.NewPassword ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(newPassword))
+                throw new AuthOperationException("INVALID_PASSWORD", "新密码不能为空。", 400);
+            if (request.ConfirmNewPassword is not null && !string.Equals(request.ConfirmNewPassword, newPassword, StringComparison.Ordinal))
+                throw new AuthOperationException("PASSWORD_MISMATCH", "两次输入的新密码不一致。", 400);
+
+            if (!string.IsNullOrWhiteSpace(request.VerifyCode))
+            {
+                if (string.IsNullOrWhiteSpace(user.PhoneNumber))
+                    throw new AuthOperationException("PHONE_NOT_BOUND", "当前账号未绑定手机号。", 409);
+                await smsCodeService.ValidateAndConsumeAsync(user.TenantId, user.PhoneNumber, SmsPurpose.ResetPassword, request.VerifyCode, cancellationToken);
+            }
+            else if (!string.IsNullOrWhiteSpace(request.CurrentPassword))
+            {
+                if (!await userManager.CheckPasswordAsync(user, request.CurrentPassword))
+                    throw new AuthOperationException("INVALID_CREDENTIALS", "当前密码错误。", 401);
+            }
+            else
+            {
+                throw new AuthOperationException("VERIFY_REQUIRED", "请提供短信验证码或当前密码。", 400);
+            }
+
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            var reset = await userManager.ResetPasswordAsync(user, token, newPassword);
+            if (!reset.Succeeded)
+            {
+                var errors = reset.Errors.Select(x => x.Description).ToArray();
+                throw new AuthOperationException("PASSWORD_POLICY_VIOLATION", "新密码不符合密码策略：" + string.Join("；", errors), 400);
+            }
+            user.MustChangePassword = false;
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+            await auditLogService.WriteAsync(user.TenantId, user.Id, user.UserName, "account.password.change", "user", user.Id.ToString(), "修改密码", null, cancellationToken);
+            await eventPublisher.PublishAsync(AccountEventType.PasswordChanged, user.TenantId, user.Id, null, null, cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex)
+        {
+            return Results.Json(new { success = false, code = ex.Code, message = ex.Message }, statusCode: ex.StatusCode);
         }
     }
 
@@ -110,6 +275,8 @@ public static class AuthEndpoints
                     request.Phone ?? string.Empty,
                     request.OldCode ?? string.Empty,
                     request.NewCode ?? request.Code ?? string.Empty,
+                    request.VerifyProvider,
+                    request.VerifyCode,
                     cancellationToken);
                 return Results.Ok(new { success = result.Success, resultType = result.ResultType, phoneNumber = result.PhoneNumber, sessionsRevoked = result.SessionsRevoked });
             }
@@ -204,6 +371,7 @@ public static class AuthEndpoints
             "bind" => SmsPurpose.Bind,
             "change_old" or "changeold" => SmsPurpose.ChangeOld,
             "change_new" or "changenew" => SmsPurpose.ChangeNew,
+            "reset_password" or "resetpassword" => SmsPurpose.ResetPassword,
             _ => throw new AuthOperationException("INVALID_PURPOSE", "不支持的验证码用途。")
         };
     }
@@ -215,6 +383,7 @@ public static class AuthEndpoints
         SmsPurpose.Bind => "bind",
         SmsPurpose.ChangeOld => "change_old",
         SmsPurpose.ChangeNew => "change_new",
+        SmsPurpose.ResetPassword => "reset_password",
         _ => purpose.ToString().ToLowerInvariant()
     };
 
@@ -233,11 +402,20 @@ public static class AuthEndpoints
     }
 
     /// <summary>短信发送请求。</summary>
-    public sealed record SendSmsCodeRequest(string? ClientId, string? Phone, string? Purpose);
+    public sealed record SendSmsCodeRequest(string? ClientId, string? Phone, string? Purpose, string? Type = null);
 
     /// <summary>手机号绑定/换绑请求。</summary>
-    public sealed record PhoneRequest(string? Mode, string? Phone, string? Code, string? OldCode, string? NewCode);
+    public sealed record PhoneRequest(string? Mode, string? Phone, string? Code, string? OldCode, string? NewCode, string? VerifyProvider = null, string? VerifyCode = null);
+
+    /// <summary>资料更新请求。</summary>
+    public sealed record ProfileUpdateRequest(string? Nickname, string? PictureUrl);
+
+    /// <summary>验证码/当前密码改密请求。</summary>
+    public sealed record ChangePasswordVerifyRequest(string? VerifyCode, string? CurrentPassword, string? NewPassword, string? ConfirmNewPassword);
 
     /// <summary>第三方绑定请求。</summary>
     public sealed record SocialBindRequest(string? Code);
+
+    /// <summary>修改密码请求。</summary>
+    public sealed record PasswordChangeRequest(string? ClientId, string? Phone, string? CurrentPassword, string? NewPassword);
 }

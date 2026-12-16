@@ -18,8 +18,8 @@ public class BootstrapOptions
 /// <summary>系统租户与平台管理员引导配置。</summary>
 public class BootstrapSystemAdminOptions
 {
-    /// <summary>系统租户标识（Realm）。</summary>
-    public string Realm { get; set; } = "system";
+    /// <summary>系统租户标识（Code）。</summary>
+    public string Code { get; set; } = "system";
 
     /// <summary>系统租户展示名称。</summary>
     public string DisplayName { get; set; } = "Identity";
@@ -37,8 +37,8 @@ public class BootstrapSystemAdminOptions
 /// <summary>单个租户的引导配置。</summary>
 public class BootstrapTenantOptions
 {
-    /// <summary>租户标识（Realm）。</summary>
-    public string Realm { get; set; } = string.Empty;
+    /// <summary>租户标识（Code）。</summary>
+    public string Code { get; set; } = string.Empty;
 
     /// <summary>租户展示名称。</summary>
     public string DisplayName { get; set; } = string.Empty;
@@ -51,6 +51,28 @@ public class BootstrapTenantOptions
 
     /// <summary>引导创建的 OIDC 客户端。</summary>
     public List<BootstrapClientOptions> Clients { get; set; } = new();
+
+    /// <summary>引导创建的租户 Scope（名称 -> 受众列表）。</summary>
+    public List<BootstrapScopeOptions> Scopes { get; set; } = new();
+}
+
+/// <summary>引导租户 Scope 配置。</summary>
+public class BootstrapScopeOptions
+{
+    /// <summary>Scope 名称。</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>展示名称。</summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>描述。</summary>
+    public string? Description { get; set; }
+
+    /// <summary>受众（Audience）列表。</summary>
+    public List<string> Audiences { get; set; } = new();
+
+    /// <summary>是否启用。</summary>
+    public bool IsEnabled { get; set; } = true;
 }
 
 /// <summary>引导用户配置。</summary>
@@ -73,6 +95,12 @@ public class BootstrapUserOptions
 
     /// <summary>可选角色名（platform_admin / tenant_admin）。</summary>
     public string? Role { get; set; }
+
+    /// <summary>是否标记为后台账号。</summary>
+    public bool IsBackendAccount { get; set; }
+
+    /// <summary>是否强制首次登录修改密码。</summary>
+    public bool MustChangePassword { get; set; }
 }
 
 /// <summary>引导 OIDC 客户端配置。</summary>
@@ -98,4 +126,10 @@ public class BootstrapClientOptions
 
     /// <summary>允许的授权类型；留空默认为 authorization_code + refresh_token。</summary>
     public List<string>? AllowedGrantTypes { get; set; }
+
+    /// <summary>客户端渠道：public/admin/service，默认 public。</summary>
+    public string Channel { get; set; } = "public";
+
+    /// <summary>是否允许后台账号登录；留空按渠道默认（Public=false、Admin=true、Service=false）。</summary>
+    public bool? AllowBackendAccounts { get; set; }
 }

@@ -28,9 +28,9 @@ public class IdentityDirectory : IIdentityDirectory
     }
 
     /// <inheritdoc />
-    public async Task<Tenant?> FindTenantByRealmAsync(string realm, CancellationToken cancellationToken = default)
+    public async Task<Tenant?> FindTenantByCodeAsync(string code, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Realm == realm, cancellationToken);
+        return await _dbContext.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code, cancellationToken);
     }
 
     /// <inheritdoc />

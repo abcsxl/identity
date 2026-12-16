@@ -366,6 +366,10 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -382,6 +386,9 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsBackendAccount")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsEnabled")
@@ -568,6 +575,11 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -583,21 +595,53 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("Realm")
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Tenants_Code");
+
+                    b.ToTable("Tenants", "identity");
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantClientPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowBackendAccounts")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientId")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Realm")
+                    b.HasIndex("ClientId")
                         .IsUnique()
-                        .HasDatabaseName("IX_Tenants_Realm");
+                        .HasDatabaseName("IX_TenantClientPolicies_ClientId");
 
-                    b.ToTable("Tenants", "identity");
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("TenantClientPolicies", "identity");
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantKey", b =>
@@ -707,6 +751,52 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .HasDatabaseName("IX_TenantProviderConfigs_Tenant_Scenario");
 
                     b.ToTable("TenantProviderConfigs", "identity");
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantScope", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Audiences")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TenantScopes_Tenant_Name");
+
+                    b.ToTable("TenantScopes", "identity");
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantSetting", b =>
@@ -832,6 +922,15 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantClientPolicy", b =>
+                {
+                    b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantKey", b =>
                 {
                     b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
@@ -842,6 +941,15 @@ namespace abcsxl.identity.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantProviderConfig", b =>
+                {
+                    b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("abcsxl.identity.Domain.Entities.TenantScope", b =>
                 {
                     b.HasOne("abcsxl.identity.Domain.Entities.Tenant", null)
                         .WithMany()

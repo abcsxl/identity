@@ -32,6 +32,12 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>租户密钥表。</summary>
     public DbSet<TenantKey> TenantKeys => Set<TenantKey>();
 
+    /// <summary>租户客户端策略表。</summary>
+    public DbSet<TenantClientPolicy> TenantClientPolicies => Set<TenantClientPolicy>();
+
+    /// <summary>租户 Scope 表。</summary>
+    public DbSet<TenantScope> TenantScopes => Set<TenantScope>();
+
     /// <summary>构造函数。</summary>
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options) : base(options)
     {
@@ -47,8 +53,8 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
         {
             entity.ToTable("Tenants");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.Realm).IsUnique().HasDatabaseName("IX_Tenants_Realm");
-            entity.Property(x => x.Realm).HasMaxLength(100).IsRequired();
+            entity.HasIndex(x => x.Code).IsUnique().HasDatabaseName("IX_Tenants_Code");
+            entity.Property(x => x.Code).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
         });
@@ -86,6 +92,28 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<TenantScope>(entity =>
+        {
+            entity.ToTable("TenantScopes");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasDatabaseName("IX_TenantScopes_Tenant_Name");
+            entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(500);
+            entity.Property(x => x.Audiences).HasMaxLength(1000).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TenantClientPolicy>(entity =>
+        {
+            entity.ToTable("TenantClientPolicies");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.ClientId).IsUnique().HasDatabaseName("IX_TenantClientPolicies_ClientId");
+            entity.HasIndex(x => x.TenantId);
+            entity.Property(x => x.ClientId).HasMaxLength(200).IsRequired();
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<TenantKey>(entity =>
         {
             entity.ToTable("TenantKeys");
@@ -120,6 +148,7 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.HasIndex(x => x.TenantId);
             entity.HasIndex(x => new { x.TenantId, x.PhoneNumber }).IsUnique().HasFilter("\"PhoneNumber\" IS NOT NULL").HasDatabaseName("IX_Users_TenantId_PhoneNumber");
             entity.Property(x => x.DisplayName).HasMaxLength(200);
+            entity.Property(x => x.AvatarUrl).HasMaxLength(500);
         });
 
         builder.Entity<IdentityRole<Guid>>(entity =>

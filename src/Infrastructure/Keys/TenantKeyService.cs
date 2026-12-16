@@ -202,7 +202,7 @@ public sealed class TenantKeyService : ITenantKeyService
         var tempSuffix = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
         using var rsa = RSA.Create(keySize);
         var request = new CertificateRequest(
-            $"CN={tenant.Realm}-{purpose.ToString().ToLowerInvariant()}-{tempSuffix}",
+            $"CN={tenant.Code}-{purpose.ToString().ToLowerInvariant()}-{tempSuffix}",
             rsa,
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1);

@@ -13,8 +13,14 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>展示名称。</summary>
     public string? DisplayName { get; set; }
 
+    /// <summary>头像地址（可选）。</summary>
+    public string? AvatarUrl { get; set; }
+
     /// <summary>账户是否启用（管理员禁用开关）。</summary>
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>是否后台账号（后台账号禁止通过公开/移动端渠道客户端登录）。</summary>
+    public bool IsBackendAccount { get; set; }
 
     /// <summary>是否必须修改密码。</summary>
     public bool MustChangePassword { get; set; }

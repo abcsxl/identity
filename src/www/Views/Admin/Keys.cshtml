@@ -7,7 +7,7 @@
     <div class="page-title-row">
         <div>
             <h1>租户密钥管理</h1>
-            <p class="muted">每租户独立 issuer（/realms/{realm}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</p>
+            <p class="muted">每租户独立 issuer（/tenants/{code}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</p>
         </div>
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
@@ -17,14 +17,14 @@
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
                         {
-                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Realm（@tenant.DisplayName）</option>
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
                         }
                     </select>
                 </form>
             }
             else
             {
-                <span class="muted">当前租户：@Model.TenantRealm（@Model.TenantDisplayName）</span>
+                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
             }
         </div>
     </div>

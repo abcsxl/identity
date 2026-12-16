@@ -35,7 +35,7 @@ public static class AdminTenantEndpoints
     /// <summary>平台管理员创建租户。</summary>
     private static async Task<IResult> CreateTenantAsync(
         HttpContext httpContext,
-        CreateTenantRequest request,
+        TenantCreateRequest request,
         UserManager<ApplicationUser> userManager,
         IIdentityDirectory directory,
         ITenantManagementService tenantManagementService,
@@ -54,9 +54,10 @@ public static class AdminTenantEndpoints
 
         try
         {
-            var tenant = await tenantManagementService.CreateAsync(request.Realm ?? string.Empty, request.DisplayName ?? string.Empty, request.Description, cancellationToken);
-            await auditLogService.WriteAsync(tenant.Id, user!.Id, user.UserName, "tenant.create", "tenant", tenant.Id.ToString(), $"创建租户 {tenant.Realm}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
-            return Results.Created($"/api/admin/tenants/{tenant.Id}", new { id = tenant.Id, realm = tenant.Realm, displayName = tenant.DisplayName, isEnabled = tenant.IsEnabled });
+            var result = await tenantManagementService.CreateWithAdminAsync(request, cancellationToken);
+            var tenant = result.Tenant;
+            await auditLogService.WriteAsync(tenant.Id, user!.Id, user.UserName, "tenant.create", "tenant", tenant.Id.ToString(), $"创建租户 {tenant.Code} 并创建初始租户管理员 {result.AdminUserName}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Created($"/api/admin/tenants/{tenant.Id}", new { id = tenant.Id, tenantCode = tenant.Code, displayName = tenant.DisplayName, isEnabled = tenant.IsEnabled, adminUserId = result.AdminUserId, adminUserName = result.AdminUserName });
         }
         catch (AuthOperationException ex)
         {
@@ -88,8 +89,8 @@ public static class AdminTenantEndpoints
         try
         {
             var tenant = await tenantManagementService.UpdateAsync(tenantId, request.DisplayName ?? string.Empty, request.Description, request.IsEnabled, cancellationToken);
-            await auditLogService.WriteAsync(tenant.Id, user!.Id, user.UserName, "tenant.update", "tenant", tenant.Id.ToString(), $"更新租户 {tenant.Realm}，启用={tenant.IsEnabled}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
-            return Results.Ok(new { id = tenant.Id, realm = tenant.Realm, displayName = tenant.DisplayName, isEnabled = tenant.IsEnabled });
+            await auditLogService.WriteAsync(tenant.Id, user!.Id, user.UserName, "tenant.update", "tenant", tenant.Id.ToString(), $"更新租户 {tenant.Code}，启用={tenant.IsEnabled}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { id = tenant.Id, tenantCode = tenant.Code, displayName = tenant.DisplayName, isEnabled = tenant.IsEnabled });
         }
         catch (AuthOperationException ex)
         {
@@ -215,9 +216,6 @@ public static class AdminTenantEndpoints
         var logs = await auditLogService.QueryAsync(queryTenantId, action, take ?? 100, cancellationToken);
         return Results.Ok(logs);
     }
-
-    /// <summary>创建租户请求。</summary>
-    public sealed record CreateTenantRequest(string? Realm, string? DisplayName, string? Description);
 
     /// <summary>更新租户请求。</summary>
     public sealed record UpdateTenantRequest(string? DisplayName, string? Description, bool IsEnabled);

@@ -1,0 +1,144 @@
+@model AdminClientsViewModel
+@{
+    ViewData["Title"] = "客户端管理";
+    var edit = Model.EditClient;
+    var isEdit = edit is not null;
+}
+
+<section class="panel">
+    <div class="page-title-row">
+        <div>
+            <h1>客户端管理</h1>
+            <p class="muted">管理租户下接入客户端：渠道（public/admin/service）、授权类型、Scope、回调与密钥；密钥只在保存时写入，不再回显。</p>
+        </div>
+        <div class="tenant-selector">
+            @if (Model.IsPlatformAdmin)
+            {
+                <form method="get" action="/Admin/Clients">
+                    <label class="muted" for="tenantId">目标租户</label>
+                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
+                        @foreach (var tenant in Model.Tenants)
+                        {
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
+                        }
+                    </select>
+                </form>
+            }
+            else
+            {
+                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert-info">@Model.Message</div>
+    }
+
+    <h2>@(isEdit ? $"编辑客户端 {edit!.ClientId}" : "新建客户端")</h2>
+    <form method="post" action="/Admin/Clients/Save" class="provider-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="tenantId" value="@Model.TenantId" />
+        @if (isEdit)
+        {
+            <input type="hidden" name="originalClientId" value="@edit!.ClientId" />
+        }
+        <div class="form-row">
+            <label for="clientId">ClientId*</label>
+            <input id="clientId" name="clientId" value="@(isEdit ? edit!.ClientId : "")" readonly="@isEdit" />
+        </div>
+        <div class="form-row">
+            <label for="displayName">展示名称</label>
+            <input id="displayName" name="displayName" value="@(isEdit ? edit!.DisplayName : "")" />
+        </div>
+        <div class="form-row">
+            <label for="clientType">客户端类型</label>
+            <select id="clientType" name="clientType">
+                <option value="confidential" selected="@(!isEdit || edit!.ClientType != "public")">confidential（机密客户端）</option>
+                <option value="public" selected="@(isEdit && edit!.ClientType == "public")">public（公开客户端）</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label for="channel">渠道</label>
+            <select id="channel" name="channel">
+                <option value="public" selected="@(!isEdit || edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Public)">public（公开/移动端）</option>
+                <option value="admin" selected="@(isEdit && edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Admin)">admin（管理后台）</option>
+                <option value="service" selected="@(isEdit && edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Service)">service（服务端）</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <label class="inline-check"><input type="checkbox" name="allowBackendAccounts" value="true" checked="@(isEdit && edit!.AllowBackendAccounts)" /> 允许后台账号登录</label>
+        </div>
+        <div class="form-row">
+            <label for="clientSecret">ClientSecret @(isEdit ? "（留空保持原值）" : "（机密客户端必填）")</label>
+            <input id="clientSecret" name="clientSecret" type="password" autocomplete="new-password" />
+        </div>
+        <div class="form-row">
+            <label for="grantTypes">授权类型（逗号分隔）</label>
+            <input id="grantTypes" name="grantTypes" value="@(isEdit ? string.Join(",", edit!.AllowedGrantTypes) : "authorization_code,refresh_token")" placeholder="authorization_code,refresh_token,password,sms,social,client_credentials" />
+        </div>
+        <div class="form-row">
+            <label for="scopes">允许的 Scope（逗号分隔）</label>
+            <input id="scopes" name="scopes" value="@(isEdit ? string.Join(",", edit!.Scopes) : "openid,profile")" />
+        </div>
+        <div class="form-row">
+            <label for="redirectUris">回调地址（逗号分隔）</label>
+            <input id="redirectUris" name="redirectUris" value="@(isEdit ? string.Join(",", edit!.RedirectUris) : "")" />
+        </div>
+        <div class="form-row">
+            <label for="postLogoutUris">登出回调地址（逗号分隔）</label>
+            <input id="postLogoutUris" name="postLogoutUris" value="@(isEdit ? string.Join(",", edit!.PostLogoutRedirectUris) : "")" />
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "保存修改" : "创建客户端")</button>
+            @if (isEdit)
+            {
+                <a class="btn" href="/Admin/Clients?tenantId=@Model.TenantId">取消编辑</a>
+            }
+        </div>
+    </form>
+
+    <h2>客户端列表</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ClientId</th>
+                <th>展示名称</th>
+                <th>类型 / 渠道</th>
+                <th>后台账号</th>
+                <th>授权类型</th>
+                <th>Scope</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var client in Model.Clients)
+        {
+            <tr>
+                <td><code>@client.ClientId</code></td>
+                <td>@client.DisplayName</td>
+                <td>@client.ClientType / @client.Channel</td>
+                <td>@(client.AllowBackendAccounts ? "允许" : "禁止")</td>
+                <td>@string.Join(", ", client.AllowedGrantTypes)</td>
+                <td>@string.Join(", ", client.Scopes)</td>
+                <td>
+                    <div class="inline-forms">
+                        <a class="btn btn-small" href="/Admin/Clients?tenantId=@Model.TenantId&clientId=@Uri.EscapeDataString(client.ClientId)">编辑</a>
+                        <form method="post" action="/Admin/Clients/Delete" onsubmit="return confirm('确认删除客户端 @client.ClientId？');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="clientId" value="@client.ClientId" />
+                            <button type="submit" class="btn btn-small">删除</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        }
+        @if (Model.Clients.Count == 0)
+        {
+            <tr><td colspan="7" class="muted">暂无客户端</td></tr>
+        }
+        </tbody>
+    </table>
+</section>

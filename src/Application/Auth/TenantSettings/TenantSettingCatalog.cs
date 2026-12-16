@@ -60,6 +60,8 @@ public static class TenantSettingCatalog
         new() { Namespace = "login", Key = "lockoutMinutes", DisplayName = "锁定分钟数", Description = "账号锁定持续时间（分钟）", ValueType = TenantSettingValueType.Int, DefaultValue = "15", MinValue = 1, MaxValue = 1440 },
         new() { Namespace = "password", Key = "minLength", DisplayName = "密码最小长度", Description = "设置密码时的最小长度", ValueType = TenantSettingValueType.Int, DefaultValue = "8", MinValue = 6, MaxValue = 128 },
         new() { Namespace = "password", Key = "requireComplexity", DisplayName = "密码复杂度", Description = "是否要求同时包含大小写字母、数字与符号", ValueType = TenantSettingValueType.Bool, DefaultValue = "false" },
+        new() { Namespace = "password", Key = "forceChangeOnFirstLogin", DisplayName = "首次登录强制改密", Description = "管理员创建/重置密码的账号标记 MustChangePassword 时是否强制先改密", ValueType = TenantSettingValueType.Bool, DefaultValue = "true" },
+        new() { Namespace = "session", Key = "bindDeviceId", DisplayName = "刷新令牌绑定设备", Description = "是否将刷新令牌绑定到登录请求携带的 device_id，刷新时设备不一致则拒绝", ValueType = TenantSettingValueType.Bool, DefaultValue = "true" },
         new() { Namespace = "token", Key = "accessTokenLifetimeMinutes", DisplayName = "访问令牌有效期（分钟）", Description = "Access Token 有效期", ValueType = TenantSettingValueType.Int, DefaultValue = "60", MinValue = 5, MaxValue = 1440 },
         new() { Namespace = "token", Key = "refreshTokenLifetimeDays", DisplayName = "刷新令牌有效期（天）", Description = "Refresh Token 有效期", ValueType = TenantSettingValueType.Int, DefaultValue = "30", MinValue = 1, MaxValue = 365 },
         new() { Namespace = "sms", Key = "sendIntervalSeconds", DisplayName = "短信发送间隔（秒）", Description = "同手机号同用途最短发送间隔", ValueType = TenantSettingValueType.Int, DefaultValue = "60", MinValue = 15, MaxValue = 600 },

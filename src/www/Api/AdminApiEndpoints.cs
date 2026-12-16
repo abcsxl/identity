@@ -22,7 +22,7 @@ public static class AdminApiEndpoints
             return Results.Ok(tenants.Select(t => new
             {
                 id = t.Id,
-                realm = t.Realm,
+                tenantCode = t.Code,
                 displayName = t.DisplayName,
                 isEnabled = t.IsEnabled,
                 createdAt = t.CreatedAt

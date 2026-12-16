@@ -5,7 +5,7 @@
 
 <section class="panel">
     <h1>租户管理</h1>
-    <p class="muted">平台管理员可创建、启停租户。租户标识（Realm）创建后不可修改。</p>
+    <p class="muted">平台管理员可创建、启停租户。创建租户时同步创建该租户的初始管理员（tenant_admin，首次登录强制改密）；租户标识（Code）创建后不可修改。</p>
     @if (!string.IsNullOrWhiteSpace(Model.Message))
     {
         <div class="alert-info">@Model.Message</div>
@@ -15,8 +15,8 @@
     <form method="post" action="/Admin/Tenants/Create" class="provider-form">
         @Html.AntiForgeryToken()
         <div class="form-row">
-            <label for="realm">租户标识（Realm）*</label>
-            <input id="realm" name="realm" placeholder="例如 demo" />
+            <label for="code">租户标识（Code）*</label>
+            <input id="code" name="code" placeholder="例如 demo" />
             <div class="field-hint">小写字母、数字与中划线，长度 2-63</div>
         </div>
         <div class="form-row">
@@ -27,14 +27,38 @@
             <label for="description">描述</label>
             <input id="description" name="description" />
         </div>
-        <button type="submit" class="btn btn-primary">创建租户</button>
+        <h2>初始租户管理员</h2>
+        <div class="form-row">
+            <label for="adminUserName">管理员用户名*</label>
+            <input id="adminUserName" name="adminUserName" />
+        </div>
+        <div class="form-row">
+            <label for="adminPassword">初始密码*</label>
+            <input id="adminPassword" name="adminPassword" type="password" autocomplete="new-password" />
+        </div>
+        <div class="form-row">
+            <label for="adminDisplayName">管理员展示名称</label>
+            <input id="adminDisplayName" name="adminDisplayName" />
+        </div>
+        <div class="form-row">
+            <label for="adminEmail">管理员邮箱</label>
+            <input id="adminEmail" name="adminEmail" type="email" />
+        </div>
+        <div class="form-row">
+            <label for="adminPhoneNumber">管理员手机号</label>
+            <input id="adminPhoneNumber" name="adminPhoneNumber" />
+        </div>
+        <div class="form-row">
+            <label class="inline-check"><input type="checkbox" name="mustChangePassword" value="true" checked /> 首次登录强制修改密码</label>
+        </div>
+        <button type="submit" class="btn btn-primary">创建租户及管理员</button>
     </form>
 
     <h2>租户列表</h2>
     <table class="table">
         <thead>
             <tr>
-                <th>Realm</th>
+                <th>Code</th>
                 <th>展示名称 / 描述 / 启停</th>
                 <th>创建时间（UTC）</th>
             </tr>
@@ -43,7 +67,7 @@
         @foreach (var tenant in Model.Tenants)
         {
             <tr>
-                <td>@tenant.Realm</td>
+                <td>@tenant.Code</td>
                 <td>
                     <form method="post" action="/Admin/Tenants/Update" class="tenant-update-form">
                         @Html.AntiForgeryToken()

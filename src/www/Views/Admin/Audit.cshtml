@@ -12,7 +12,7 @@
                 <option value="">全部租户</option>
                 @foreach (var tenant in Model.Tenants)
                 {
-                    <option value="@tenant.Id" selected="@(Model.TenantId == tenant.Id)">@tenant.Realm（@tenant.DisplayName）</option>
+                    <option value="@tenant.Id" selected="@(Model.TenantId == tenant.Id)">@tenant.Code（@tenant.DisplayName）</option>
                 }
             </select>
         }

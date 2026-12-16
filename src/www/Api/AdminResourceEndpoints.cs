@@ -1,0 +1,268 @@
+using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Auth.Scopes;
+using abcsxl.identity.Application.Auth.Users;
+using abcsxl.identity.Domain.Entities;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+
+namespace abcsxl.identity.www.Api;
+
+/// <summary>
+/// 租户资源管理 API：Client、Scope、User 的查询与维护（平台管理员可切租户，租户管理员仅本租户）。
+/// </summary>
+public static class AdminResourceEndpoints
+{
+    /// <summary>注册租户资源管理路由。</summary>
+    public static RouteGroupBuilder MapAdminResourceEndpoints(this RouteGroupBuilder group)
+    {
+        var scopes = group.MapGroup("/api/tenant/scopes");
+        scopes.MapGet("", ListScopesAsync);
+        scopes.MapPost("", CreateScopeAsync);
+        scopes.MapPut("/{name}", UpdateScopeAsync);
+        scopes.MapDelete("/{name}", DeleteScopeAsync);
+
+        var clients = group.MapGroup("/api/tenant/clients");
+        clients.MapGet("", ListClientsAsync);
+        clients.MapPost("", CreateClientAsync);
+        clients.MapPut("/{clientId}", UpdateClientAsync);
+        clients.MapDelete("/{clientId}", DeleteClientAsync);
+
+        var users = group.MapGroup("/api/tenant/users");
+        users.MapGet("", ListUsersAsync);
+        users.MapPost("", CreateUserAsync);
+        users.MapPost("/{userId:guid}/reset-password", ResetUserPasswordAsync);
+        users.MapPost("/{userId:guid}/enabled", SetUserEnabledAsync);
+        users.MapPost("/{userId:guid}/unlock", UnlockUserAsync);
+
+        return group;
+    }
+
+    /// <summary>查询租户 Scope 列表。</summary>
+    private static async Task<IResult> ListScopesAsync(
+        HttpContext httpContext, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IScopeManagementService scopeService,
+        CancellationToken cancellationToken)
+    {
+        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        if (error is not null) return error;
+        return Results.Ok(new { tenantId = targetTenantId, scopes = await scopeService.ListAsync(targetTenantId, cancellationToken) });
+    }
+
+    /// <summary>创建租户 Scope。</summary>
+    private static async Task<IResult> CreateScopeAsync(
+        HttpContext httpContext, Guid? tenantId, TenantScopeRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IScopeManagementService scopeService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var scope = await scopeService.CreateAsync(guard.TenantId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "scope.create", "scope", scope.Name, $"创建 Scope {scope.Name}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Created($"/api/tenant/scopes/{scope.Name}", scope);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>更新租户 Scope。</summary>
+    private static async Task<IResult> UpdateScopeAsync(
+        HttpContext httpContext, string name, Guid? tenantId, TenantScopeRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IScopeManagementService scopeService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var scope = await scopeService.UpdateAsync(guard.TenantId, name, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "scope.update", "scope", scope.Name, $"更新 Scope {scope.Name}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(scope);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>删除租户 Scope。</summary>
+    private static async Task<IResult> DeleteScopeAsync(
+        HttpContext httpContext, string name, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IScopeManagementService scopeService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await scopeService.DeleteAsync(guard.TenantId, name, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "scope.delete", "scope", name, $"删除 Scope {name}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>查询租户客户端列表。</summary>
+    private static async Task<IResult> ListClientsAsync(
+        HttpContext httpContext, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IClientManagementService clientService,
+        CancellationToken cancellationToken)
+    {
+        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        if (error is not null) return error;
+        return Results.Ok(new { tenantId = targetTenantId, clients = await clientService.ListAsync(targetTenantId, cancellationToken) });
+    }
+
+    /// <summary>创建租户客户端。</summary>
+    private static async Task<IResult> CreateClientAsync(
+        HttpContext httpContext, Guid? tenantId, TenantClientRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IClientManagementService clientService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var client = await clientService.CreateAsync(guard.TenantId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "client.create", "client", client.ClientId, $"创建客户端 {client.ClientId}（渠道 {client.Channel}）", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Created($"/api/tenant/clients/{client.ClientId}", client);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>更新租户客户端。</summary>
+    private static async Task<IResult> UpdateClientAsync(
+        HttpContext httpContext, string clientId, Guid? tenantId, TenantClientRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IClientManagementService clientService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var client = await clientService.UpdateAsync(guard.TenantId, clientId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "client.update", "client", client.ClientId, $"更新客户端 {client.ClientId}（渠道 {client.Channel}）", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(client);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>删除租户客户端。</summary>
+    private static async Task<IResult> DeleteClientAsync(
+        HttpContext httpContext, string clientId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IClientManagementService clientService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await clientService.DeleteAsync(guard.TenantId, clientId, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "client.delete", "client", clientId, $"删除客户端 {clientId}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>查询租户用户列表。</summary>
+    private static async Task<IResult> ListUsersAsync(
+        HttpContext httpContext, Guid? tenantId, string? keyword,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        CancellationToken cancellationToken)
+    {
+        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        if (error is not null) return error;
+        return Results.Ok(new { tenantId = targetTenantId, users = await userService.ListAsync(targetTenantId, keyword, 100, cancellationToken) });
+    }
+
+    /// <summary>创建租户用户。</summary>
+    private static async Task<IResult> CreateUserAsync(
+        HttpContext httpContext, Guid? tenantId, CreateTenantUserRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var user = await userService.CreateAsync(guard.TenantId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.create", "user", user.Id.ToString(), $"创建用户 {user.UserName}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Created($"/api/tenant/users/{user.Id}", user);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>管理员重置租户用户密码。</summary>
+    private static async Task<IResult> ResetUserPasswordAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId, ResetPasswordRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.ResetPasswordAsync(guard.TenantId, userId, request.NewPassword ?? string.Empty, request.MustChangePassword, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.reset_password", "user", userId.ToString(), "重置用户密码", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>启用或禁用租户用户。</summary>
+    private static async Task<IResult> SetUserEnabledAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId, SetEnabledRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.SetEnabledAsync(guard.TenantId, userId, request.Enabled, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, request.Enabled ? "user.enable" : "user.disable", "user", userId.ToString(), request.Enabled ? "启用用户" : "禁用用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>解锁租户用户。</summary>
+    private static async Task<IResult> UnlockUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.UnlockAsync(guard.TenantId, userId, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.unlock", "user", userId.ToString(), "解锁用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>写操作公共守卫：校验 Antiforgery 并解析目标租户与操作者。</summary>
+    private static async Task<(ApplicationUser User, Guid TenantId, IResult? Error)> GuardAsync(
+        HttpContext httpContext, Guid? tenantId, UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory, IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        _ = auditLogService;
+        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
+        if (antiforgeryError is not null)
+            return (null!, Guid.Empty, antiforgeryError);
+        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        return error is not null ? (null!, Guid.Empty, error) : (user!, targetTenantId, null);
+    }
+
+    /// <summary>认证业务异常转为统一 JSON 错误。</summary>
+    private static IResult ToError(AuthOperationException ex) => Results.Json(new { code = ex.Code, message = ex.Message }, statusCode: ex.StatusCode);
+
+    /// <summary>重置密码请求。</summary>
+    public sealed record ResetPasswordRequest(string? NewPassword, bool MustChangePassword = true);
+
+    /// <summary>启用/禁用请求。</summary>
+    public sealed record SetEnabledRequest(bool Enabled);
+}

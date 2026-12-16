@@ -1,15 +1,19 @@
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
+using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Application.Auth.TenantManagement;
+using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
+using abcsxl.identity.Infrastructure.Clients;
 using abcsxl.identity.Infrastructure.ExternalAuth;
 using abcsxl.identity.Infrastructure.Keys;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -87,7 +91,7 @@ public static class DependencyInjection
             })
             .AddServer(options =>
             {
-                // 端点使用相对 URI（无前导 /），才能与租户 PathBase=/realms/{realm} 组合成租户级端点地址。
+                // 端点使用相对 URI（无前导 /），才能与租户 PathBase=/tenants/{code} 组合成租户级端点地址。
                 options.SetTokenEndpointUris("connect/token")
                     .SetAuthorizationEndpointUris("connect/authorize")
                     .SetUserInfoEndpointUris("connect/userinfo")
@@ -97,6 +101,7 @@ public static class DependencyInjection
                 options.AllowAuthorizationCodeFlow()
                     .AllowRefreshTokenFlow()
                     .AllowPasswordFlow()
+                    .AllowClientCredentialsFlow()
                     .AllowCustomFlow("sms")
                     .AllowCustomFlow("social");
 
@@ -158,6 +163,10 @@ public static class DependencyInjection
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IClientPolicyService, ClientPolicyService>();
+        services.AddScoped<IClientManagementService, ClientManagementService>();
+        services.AddScoped<IScopeManagementService, ScopeManagementService>();
+        services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();

@@ -88,6 +88,9 @@ public sealed class AuthApiAdapterMiddleware
             form["client_secret"] = clientSecret;
         form["scope"] = ReadString(body, "scope") ?? "openid profile email phone offline_access";
         form["grant_type"] = grantType;
+        var deviceId = ReadString(body, "deviceId") ?? ReadString(body, "device_id");
+        if (!string.IsNullOrWhiteSpace(deviceId))
+            form["device_id"] = deviceId;
 
         if (grantType == "password")
         {
