@@ -1,0 +1,15 @@
+.git
+.gitignore
+AGENTS.md
+**/bin
+**/obj
+.tmp-*
+.vs
+.vscode
+.idea
+*.user
+*.suo
+Dockerfile
+.dockerignore
+doc
+deploy

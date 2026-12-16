@@ -1,0 +1,62 @@
+@model AdminTenantsViewModel
+@{
+    ViewData["Title"] = "租户管理";
+}
+
+<section class="panel">
+    <h1>租户管理</h1>
+    <p class="muted">平台管理员可创建、启停租户。租户标识（Realm）创建后不可修改。</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert-info">@Model.Message</div>
+    }
+
+    <h2>新建租户</h2>
+    <form method="post" action="/Admin/Tenants/Create" class="provider-form">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <label for="realm">租户标识（Realm）*</label>
+            <input id="realm" name="realm" placeholder="例如 demo" />
+            <div class="field-hint">小写字母、数字与中划线，长度 2-63</div>
+        </div>
+        <div class="form-row">
+            <label for="displayName">展示名称*</label>
+            <input id="displayName" name="displayName" />
+        </div>
+        <div class="form-row">
+            <label for="description">描述</label>
+            <input id="description" name="description" />
+        </div>
+        <button type="submit" class="btn btn-primary">创建租户</button>
+    </form>
+
+    <h2>租户列表</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Realm</th>
+                <th>展示名称 / 描述 / 启停</th>
+                <th>创建时间（UTC）</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var tenant in Model.Tenants)
+        {
+            <tr>
+                <td>@tenant.Realm</td>
+                <td>
+                    <form method="post" action="/Admin/Tenants/Update" class="tenant-update-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="tenantId" value="@tenant.Id" />
+                        <input type="text" name="displayName" value="@tenant.DisplayName" />
+                        <input type="text" name="description" value="@tenant.Description" placeholder="描述" />
+                        <label class="inline-check"><input type="checkbox" name="isEnabled" value="true" checked="@tenant.IsEnabled" /> 启用</label>
+                        <button type="submit" class="btn">保存</button>
+                    </form>
+                </td>
+                <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>

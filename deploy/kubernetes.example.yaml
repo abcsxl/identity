@@ -1,0 +1,78 @@
+# 脱敏示例清单：仅展示部署拓扑与配置注入方式，部署前替换所有占位符并自行准备 Secret。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  labels:
+    app: identity
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: identity
+  template:
+    metadata:
+      labels:
+        app: identity
+    spec:
+      containers:
+        - name: identity
+          image: ghcr.io/abcsxl/identity:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: connection-string
+            - name: Security__MasterKey
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: master-key
+            - name: OpenIddict__Issuer
+              value: https://<your-auth-host>
+            - name: OpenIddict__SigningCertificatePassword
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: signing-cert-password
+          volumeMounts:
+            - name: signing-cert
+              mountPath: /run/secrets
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+      volumes:
+        - name: signing-cert
+          secret:
+            secretName: identity-signing-cert
+            items:
+              - key: signing.pfx
+                path: signing.pfx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+spec:
+  selector:
+    app: identity
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

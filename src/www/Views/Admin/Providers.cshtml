@@ -1,0 +1,185 @@
+@model AdminProvidersViewModel
+@{
+    ViewData["Title"] = "Provider 配置";
+    string PublicValue(string key) => Model.SelectedConfig is not null && Model.SelectedConfig.PublicConfig.TryGetValue(key, out var value) ? value : string.Empty;
+    bool SecretConfigured(string key) => Model.SelectedConfig is not null && Model.SelectedConfig.SecretConfigured.TryGetValue(key, out var configured) && configured;
+    string SubjectLabel(SubjectType subject) => subject switch
+    {
+        SubjectType.Personal => "个人主体",
+        SubjectType.Enterprise => "企业主体",
+        SubjectType.IndividualBusiness => "个体工商户",
+        _ => subject.ToString()
+    };
+}
+
+<section class="panel">
+    <div class="page-title-row">
+        <div>
+            <h1>第三方登录 Provider 配置</h1>
+            <p class="muted">按 Provider → 场景独立配置。Secret 字段加密存储，读取不回显明文。</p>
+        </div>
+        <div class="tenant-selector">
+            @if (Model.IsPlatformAdmin)
+            {
+                <form method="get" action="/Admin/Providers">
+                    <input type="hidden" name="scenarioKey" value="@Model.SelectedScenario?.ScenarioKey" />
+                    <label class="muted" for="tenantId">目标租户</label>
+                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
+                        @foreach (var tenant in Model.Tenants)
+                        {
+                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Realm（@tenant.DisplayName）</option>
+                        }
+                    </select>
+                </form>
+            }
+            else
+            {
+                <span class="muted">当前租户：@Model.TenantRealm（@Model.TenantDisplayName）</span>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="alert-info">@Model.Message</div>
+    }
+
+    <div class="provider-tabs">
+        @foreach (var group in Model.Scenarios.GroupBy(x => new { x.ProviderKey, x.ProviderDisplayName }))
+        {
+            <div class="provider-group">
+                <div class="provider-group-title">@group.Key.ProviderDisplayName</div>
+                <div class="provider-scenario-list">
+                    @foreach (var scenario in group)
+                    {
+                        var active = Model.SelectedScenario is not null && Model.SelectedScenario.ScenarioKey == scenario.ScenarioKey;
+                        <a class="scenario-tab @(active ? "active" : "") @(scenario.IsAvailable ? "" : "disabled-tab")"
+                           href="/Admin/Providers?tenantId=@Model.TenantId&scenarioKey=@scenario.ScenarioKey">
+                            @scenario.ScenarioDisplayName
+                            @if (!scenario.IsAvailable)
+                            {
+                                <span class="badge">后续</span>
+                            }
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.SelectedScenario is not null)
+    {
+        var scenario = Model.SelectedScenario;
+        var config = Model.SelectedConfig;
+        <div class="provider-panel">
+            <div class="provider-panel-head">
+                <div>
+                    <h2>@scenario.ScenarioDisplayName <span class="muted small">@scenario.ScenarioKey</span></h2>
+                    <p class="muted">@scenario.Description</p>
+                </div>
+                <div class="badges">
+                    @if (!scenario.IsAvailable)
+                    {
+                        <span class="badge badge-warn">当前版本未实现</span>
+                    }
+                    else if (config?.IsConfigured == true)
+                    {
+                        <span class="badge @(config.IsEnabled ? "badge-ok" : "badge-warn")">@(config.IsEnabled ? "已启用" : "已停用")</span>
+                    }
+                    else
+                    {
+                        <span class="badge">未配置</span>
+                    }
+                </div>
+            </div>
+
+            <div class="capability-box">
+                <h3>能力矩阵</h3>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>能力</th>
+                            <th>支持主体</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var capability in scenario.Capabilities)
+                    {
+                        <tr>
+                            <td>@capability.DisplayName</td>
+                            <td>@string.Join(" / ", capability.SupportedSubjectTypes.Select(SubjectLabel))</td>
+                            <td class="muted">@capability.Description</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (scenario.IsAvailable)
+            {
+                <form method="post" action="/Admin/Providers/Save" class="provider-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="TenantId" value="@Model.TenantId" />
+                    <input type="hidden" name="ScenarioKey" value="@scenario.ScenarioKey" />
+
+                    <div class="form-row checkbox-row">
+                        <label>
+                            <input type="checkbox" name="IsEnabled" value="true" checked="@(config?.IsEnabled == true)" />
+                            启用该登录场景
+                        </label>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="SubjectType">平台应用主体类型</label>
+                        <select id="SubjectType" name="SubjectType">
+                            @foreach (var subject in Enum.GetValues<SubjectType>())
+                            {
+                                <option value="@subject" selected="@(config?.SubjectType == subject)">@SubjectLabel(subject)</option>
+                            }
+                        </select>
+                    </div>
+
+                    @foreach (var field in scenario.ConfigFields.Where(x => !x.IsSecret))
+                    {
+                        <div class="form-row">
+                            <label for="pub_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
+                            <input id="pub_@field.Key" name="PublicConfig[@field.Key]" value="@PublicValue(field.Key)" placeholder="@field.Placeholder" />
+                            @if (!string.IsNullOrWhiteSpace(field.Description))
+                            {
+                                <div class="field-hint">@field.Description</div>
+                            }
+                        </div>
+                    }
+
+                    @foreach (var field in scenario.ConfigFields.Where(x => x.IsSecret))
+                    {
+                        <div class="form-row">
+                            <label for="sec_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
+                            <input id="sec_@field.Key" type="password" name="SecretConfig[@field.Key]" value="" placeholder="@(SecretConfigured(field.Key) ? "已配置，留空表示不修改" : field.Placeholder)" autocomplete="new-password" />
+                            <div class="field-hint">
+                                状态：@(SecretConfigured(field.Key) ? "已配置（加密存储）" : "未配置")
+                                @if (SecretConfigured(field.Key))
+                                {
+                                    <label class="clear-secret"><input type="checkbox" name="ClearSecretFields" value="@field.Key" /> 清除该 Secret</label>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">保存配置</button>
+                        @if (config?.IsConfigured == true)
+                        {
+                            <button type="submit" class="btn" formaction="/Admin/Providers/Test" formmethod="post">测试配置</button>
+                        }
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p class="muted">该场景的 Provider 接口与元数据已预留，当前版本尚未实现，暂不支持启用与保存。</p>
+            }
+        </div>
+    }
+</section>

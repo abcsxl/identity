@@ -424,3 +424,9 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# æœ¬æœº AI åä½œè¯´æ˜ï¼Œä¸å…¥åº“ä¸ä¸Šä¼ 
+/AGENTS.md
+
+# ±¾µØÁÙÊ±ÎÄ¼ş
+/.tmp-*
