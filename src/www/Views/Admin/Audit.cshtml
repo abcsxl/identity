@@ -5,7 +5,7 @@
 
 <section class="panel">
     <h1>审计日志</h1>
-    <form method="get" action="/Admin/Audit" class="filter-row">
+    <form method="get" action="@Url.Content("~/Admin/Audit")" class="filter-row">
         @if (Model.IsPlatformAdmin)
         {
             <select name="tenantId">

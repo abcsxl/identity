@@ -13,7 +13,7 @@
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
             {
-                <form method="get" action="/Admin/Scopes">
+                <form method="get" action="@Url.Content("~/Admin/Scopes")">
                     <label class="muted" for="tenantId">目标租户</label>
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
@@ -36,7 +36,7 @@
     }
 
     <h2>新建 Scope</h2>
-    <form method="post" action="/Admin/Scopes/Save" class="provider-form">
+    <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="provider-form">
         @Html.AntiForgeryToken()
         <input type="hidden" name="tenantId" value="@Model.TenantId" />
         <div class="form-row">
@@ -53,7 +53,7 @@
         </div>
         <div class="form-row">
             <label for="audiences">受众（Audience）*</label>
-            <input id="audiences" name="audiences" placeholder="多个用逗号分隔，例如 bearingbang-api,bearingbang-sync" />
+            <input id="audiences" name="audiences" placeholder="多个用逗号分隔，例如 api-audience,another-audience" />
         </div>
         <div class="form-row">
             <label class="inline-check"><input type="checkbox" name="isEnabled" value="true" checked /> 启用</label>
@@ -78,7 +78,7 @@
             <tr>
                 <td><code>@scope.Name</code></td>
                 <td>
-                    <form method="post" action="/Admin/Scopes/Save" class="tenant-update-form">
+                    <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="tenant-update-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="tenantId" value="@Model.TenantId" />
                         <input type="hidden" name="originalName" value="@scope.Name" />
@@ -92,7 +92,7 @@
                 <td>@string.Join(", ", scope.Audiences)</td>
                 <td>@(scope.IsEnabled ? "是" : "否")</td>
                 <td>
-                    <form method="post" action="/Admin/Scopes/Delete" onsubmit="return confirm('确认删除该 Scope？');">
+                    <form method="post" action="@Url.Content("~/Admin/Scopes/Delete")" onsubmit="return confirm('确认删除该 Scope？');">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="tenantId" value="@Model.TenantId" />
                         <input type="hidden" name="name" value="@scope.Name" />

@@ -12,7 +12,7 @@
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
             {
-                <form method="get" action="/Admin/Settings">
+                <form method="get" action="@Url.Content("~/Admin/Settings")">
                     <label class="muted" for="tenantId">目标租户</label>
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
@@ -38,7 +38,7 @@
     {
         <div class="settings-group">
             <h2>@group.Namespace</h2>
-            <form method="post" action="/Admin/Settings/Save" class="provider-form">
+            <form method="post" action="@Url.Content("~/Admin/Settings/Save")" class="provider-form">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="TenantId" value="@Model.TenantId" />
                 @foreach (var definition in group.Definitions)
@@ -70,7 +70,7 @@
                 }
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">保存 @group.Namespace</button>
-                    <button type="submit" class="btn" formaction="/Admin/Settings/Reset" formmethod="post" name="Namespace" value="@group.Namespace">恢复默认</button>
+                    <button type="submit" class="btn" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">恢复默认</button>
                 </div>
             </form>
         </div>

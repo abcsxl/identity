@@ -14,7 +14,7 @@
         <div class="tenant-selector">
             @if (Model.IsPlatformAdmin)
             {
-                <form method="get" action="/Admin/Clients">
+                <form method="get" action="@Url.Content("~/Admin/Clients")">
                     <label class="muted" for="tenantId">目标租户</label>
                     <select id="tenantId" name="tenantId" onchange="this.form.submit()">
                         @foreach (var tenant in Model.Tenants)
@@ -37,7 +37,7 @@
     }
 
     <h2>@(isEdit ? $"编辑客户端 {edit!.ClientId}" : "新建客户端")</h2>
-    <form method="post" action="/Admin/Clients/Save" class="provider-form">
+    <form method="post" action="@Url.Content("~/Admin/Clients/Save")" class="provider-form">
         @Html.AntiForgeryToken()
         <input type="hidden" name="tenantId" value="@Model.TenantId" />
         @if (isEdit)
@@ -94,7 +94,7 @@
             <button type="submit" class="btn btn-primary">@(isEdit ? "保存修改" : "创建客户端")</button>
             @if (isEdit)
             {
-                <a class="btn" href="/Admin/Clients?tenantId=@Model.TenantId">取消编辑</a>
+                <a class="btn" href="@Url.Content("~/Admin/Clients")?tenantId=@Model.TenantId">取消编辑</a>
             }
         </div>
     </form>
@@ -124,8 +124,8 @@
                 <td>@string.Join(", ", client.Scopes)</td>
                 <td>
                     <div class="inline-forms">
-                        <a class="btn btn-small" href="/Admin/Clients?tenantId=@Model.TenantId&clientId=@Uri.EscapeDataString(client.ClientId)">编辑</a>
-                        <form method="post" action="/Admin/Clients/Delete" onsubmit="return confirm('确认删除客户端 @client.ClientId？');">
+                        <a class="btn btn-small" href="@Url.Content("~/Admin/Clients")?tenantId=@Model.TenantId&clientId=@Uri.EscapeDataString(client.ClientId)">编辑</a>
+                        <form method="post" action="@Url.Content("~/Admin/Clients/Delete")" onsubmit="return confirm('确认删除客户端 @client.ClientId？');">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="tenantId" value="@Model.TenantId" />
                             <input type="hidden" name="clientId" value="@client.ClientId" />

@@ -55,14 +55,18 @@ internal static class AdminRequestContext
             Guid.TryParse(tokenTenantText, out var tokenTenantId) && tokenTenantId != user.TenantId)
             return (user, Guid.Empty, Results.Problem("令牌租户与用户租户不一致。", statusCode: StatusCodes.Status403Forbidden));
 
+        // 租户级管理入口路径上下文（/tenants/{code}/...）：租户管理员只能操作路径租户；平台管理员默认路径租户，可显式指定其他租户。
+        Guid? pathTenantId = httpContext.Items.TryGetValue("IdentityTenantId", out var pathTenantRaw) && pathTenantRaw is Guid pid ? pid : null;
         if (!isPlatformAdmin)
         {
+            if (pathTenantId.HasValue && pathTenantId.Value != user.TenantId)
+                return (user, Guid.Empty, Results.Problem("租户管理员只能操作本租户。", statusCode: StatusCodes.Status403Forbidden));
             if (requestedTenantId.HasValue && requestedTenantId.Value != user.TenantId)
                 return (user, Guid.Empty, Results.Problem("租户管理员只能操作本租户。", statusCode: StatusCodes.Status403Forbidden));
             return (user, user.TenantId, null);
         }
 
-        var targetTenantId = requestedTenantId ?? user.TenantId;
+        var targetTenantId = requestedTenantId ?? pathTenantId ?? user.TenantId;
         if (!tenants.Any(x => x.Id == targetTenantId))
             return (user, Guid.Empty, Results.Problem("目标租户不存在。", statusCode: StatusCodes.Status404NotFound));
 

@@ -12,7 +12,7 @@
     }
 
     <h2>新建租户</h2>
-    <form method="post" action="/Admin/Tenants/Create" class="provider-form">
+    <form method="post" action="@Url.Content("~/Admin/Tenants/Create")" class="provider-form">
         @Html.AntiForgeryToken()
         <div class="form-row">
             <label for="code">租户标识（Code）*</label>
@@ -69,7 +69,7 @@
             <tr>
                 <td>@tenant.Code</td>
                 <td>
-                    <form method="post" action="/Admin/Tenants/Update" class="tenant-update-form">
+                    <form method="post" action="@Url.Content("~/Admin/Tenants/Update")" class="tenant-update-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="tenantId" value="@tenant.Id" />
                         <input type="text" name="displayName" value="@tenant.DisplayName" />
