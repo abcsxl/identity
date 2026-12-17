@@ -24,6 +24,8 @@ spec:
           env:
             - name: ASPNETCORE_ENVIRONMENT
               value: Production
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
             - name: ConnectionStrings__DefaultConnection
               valueFrom:
                 secretKeyRef:
@@ -36,11 +38,23 @@ spec:
                   key: master-key
             - name: OpenIddict__Issuer
               value: https://<your-auth-host>
+            - name: OpenIddict__SigningCertificatePath
+              value: /run/secrets/signing.pfx
             - name: OpenIddict__SigningCertificatePassword
               valueFrom:
                 secretKeyRef:
                   name: identity-secrets
                   key: signing-cert-password
+            - name: Bootstrap__SystemAdmin__UserName
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: bootstrap-admin-user
+            - name: Bootstrap__SystemAdmin__Password
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: bootstrap-admin-password
           volumeMounts:
             - name: signing-cert
               mountPath: /run/secrets
@@ -76,3 +90,30 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+# 入口说明：OIDC、统一认证 API（/api/auth、/api/account）与管理 API（/api/admin、/api/tenant）
+# 均经同一站点访问，Ingress 不得对 /api/* 做整体拦截。
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: identity-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - <your-auth-host>
+      secretName: <your-auth-host>-tls
+  rules:
+    - host: <your-auth-host>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: identity
+                port:
+                  number: 80
