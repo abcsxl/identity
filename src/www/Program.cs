@@ -3,10 +3,22 @@ using abcsxl.identity.Application.Provisioning;
 using abcsxl.identity.Infrastructure;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.www.Api;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    // 改动说明：服务部署在 nginx Ingress 后面，必须消费 X-Forwarded-Proto/Host/For，
+    // 否则 discovery/JWKS/授权/令牌端点会按内部 HTTP 生成 http:// 地址，导致下游 API 校验令牌失败。
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+        | ForwardedHeaders.XForwardedProto
+        | ForwardedHeaders.XForwardedHost;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
@@ -14,6 +26,9 @@ builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.Is
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
 
 var app = builder.Build();
+
+// 改动说明：必须放在最前面，先按反向代理头还原外部 scheme/host，后续中间件才能生成 https 外部地址。
+app.UseForwardedHeaders();
 
 using (var scope = app.Services.CreateScope())
 {
