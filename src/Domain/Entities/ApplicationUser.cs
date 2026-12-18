@@ -37,6 +37,9 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>是否已被合并（被吸收账号软删除标记）。</summary>
     public bool IsMerged { get; private set; }
 
+    /// <summary>后台软删除时间（UTC）；为空表示未删除。</summary>
+    public DateTime? DeletedAt { get; set; }
+
     /// <summary>被合并到的目标账号主键。</summary>
     public Guid? MergedToUserId { get; private set; }
 
