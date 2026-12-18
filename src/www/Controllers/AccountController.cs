@@ -173,6 +173,8 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
+        // 改动说明：与 OIDC 登出端点一致，兼容清理旧版本可能写入租户路径下的会话 Cookie。
+        IdentitySessionCookieCleaner.DeleteLegacyPathBaseCookie(HttpContext);
         return RedirectToAction(nameof(Login));
     }
 

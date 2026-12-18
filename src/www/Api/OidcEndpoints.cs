@@ -61,7 +61,8 @@ public static class OidcEndpoints
         if (!authResult.Succeeded || authResult.Principal is null)
         {
             var returnUrl = httpContext.Request.PathBase + httpContext.Request.Path + httpContext.Request.QueryString;
-            return Results.Redirect($"/Account/Login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            // 改动说明：登录页地址必须保留租户 PathBase，避免在根路径登录写入错误作用域的会话 Cookie。
+            return Results.Redirect($"{httpContext.Request.PathBase}/Account/Login?returnUrl={Uri.EscapeDataString(returnUrl)}");
         }
 
         var userIdText = authResult.Principal.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -660,6 +661,8 @@ public static class OidcEndpoints
     private static async Task<IResult> LogoutAsync(HttpContext httpContext, IOpenIddictApplicationManager applicationManager)
     {
         await httpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        // 改动说明：兼容清理旧版本登录时可能落在租户路径下的会话 Cookie，防止登出后仍被自动登录。
+        www.Services.IdentitySessionCookieCleaner.DeleteLegacyPathBaseCookie(httpContext);
 
         var request = httpContext.GetOpenIddictServerRequest();
         var postLogoutUri = request?.PostLogoutRedirectUri ?? httpContext.Request.Query["post_logout_redirect_uri"].FirstOrDefault();

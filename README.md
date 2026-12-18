@@ -1,4 +1,4 @@
-# identity
+﻿# identity
 
 Open IdentityServer — 通用多租户 OpenID Connect / OAuth 2.0 与国内多端应用统一认证服务。
 
@@ -6,7 +6,7 @@ Open IdentityServer — 通用多租户 OpenID Connect / OAuth 2.0 与国内多�
 - 代码根命名空间：`abcsxl.identity`
 - 解决方案：`identity.slnx`
 - 当前状态：B0-B6 核心已实现（本机联调通过；自动化测试与真实第三方平台凭据联调待补）
-- 设计文档：[doc/通用认证服务设计-v1.1.7.md](doc/通用认证服务设计-v1.1.7.md)
+- 设计文档：[doc/通用认证服务设计-v1.1.8.md](doc/通用认证服务设计-v1.1.8.md)
 - 部署与接入指南：[doc/部署与接入指南-v1.0.8.md](doc/部署与接入指南-v1.0.8.md)
 
 ## 核心能力

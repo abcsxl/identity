@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
@@ -82,7 +83,10 @@ public static class DependencyInjection
         {
             options.LoginPath = "/Account/Login";
             options.AccessDeniedPath = "/Account/Denied";
-            options.Cookie.Name = "abcsxl.identity.session";
+            options.Cookie.Name = IdentityCookieDefaults.ApplicationCookieName;
+            // 固定根路径：租户登录页与 OIDC 登出端点可能位于不同路径（/tenants/{code}/...），
+            // 不固定路径会导致签出时下发的删除 Cookie 路径与实际写入路径不一致，旧会话清不掉。
+            options.Cookie.Path = "/";
             options.SlidingExpiration = true;
         });
 
