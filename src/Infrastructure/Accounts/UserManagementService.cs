@@ -32,9 +32,11 @@ public sealed class UserManagementService : IUserManagementService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int take = 100, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int take = 100, CancellationToken cancellationToken = default, bool includeDeleted = false)
     {
         var query = _dbContext.Users.AsNoTracking().Where(x => x.TenantId == tenantId);
+        if (!includeDeleted)
+            query = query.Where(x => x.DeletedAt == null);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var normalizedKeyword = keyword.Trim();
@@ -50,6 +52,57 @@ public sealed class UserManagementService : IUserManagementService
         foreach (var user in users)
             result.Add(await ToInfoAsync(user));
         return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<TenantUserInfo?> FindByIdAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId && x.TenantId == tenantId, cancellationToken);
+        return user is null ? null : await ToInfoAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceUserInfo?> FindServiceUserByPhoneAsync(Guid tenantId, string phoneNumber, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+            return null;
+        string normalized;
+        try
+        {
+            normalized = _phoneNormalizer.Normalize(phoneNumber);
+        }
+        catch (AuthOperationException)
+        {
+            return null;
+        }
+        var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(
+            x => x.TenantId == tenantId && x.PhoneNumber == normalized && x.IsEnabled && !x.IsMerged,
+            cancellationToken);
+        return user is null ? null : ToServiceInfo(user);
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceUserInfo?> FindServiceUserByEmailAsync(Guid tenantId, string email, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+        var trimmed = email.Trim();
+        var normalized = _userManager.NormalizeEmail(trimmed) ?? trimmed.ToUpperInvariant();
+        var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(
+            x => x.TenantId == tenantId && x.NormalizedEmail == normalized && x.IsEnabled && !x.IsMerged,
+            cancellationToken);
+        return user is null ? null : ToServiceInfo(user);
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceUserInfo?> FindServiceUserByIdAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+            return null;
+        var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(
+            x => x.TenantId == tenantId && x.Id == userId && x.IsEnabled && !x.IsMerged,
+            cancellationToken);
+        return user is null ? null : ToServiceInfo(user);
     }
 
     /// <inheritdoc />
@@ -136,6 +189,71 @@ public sealed class UserManagementService : IUserManagementService
         await _userManager.UpdateAsync(user);
     }
 
+    /// <inheritdoc />
+    public async Task DeactivateAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await RequireUserAsync(tenantId, userId, cancellationToken);
+        user.IsEnabled = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task AnonymizeAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await RequireUserAsync(tenantId, userId, cancellationToken);
+        // 与旧认证服务匿名化语义保持一致：清空 PII，用户名改为不可识别占位并刷新安全戳。
+        user.PhoneNumber = null;
+        user.PhoneNumberConfirmed = false;
+        user.Email = null;
+        user.EmailConfirmed = false;
+        user.DisplayName = null;
+        user.AvatarUrl = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        var anonymousUserName = $"deleted-{user.Id:N}"[..24];
+        var setUserNameResult = await _userManager.SetUserNameAsync(user, anonymousUserName);
+        if (!setUserNameResult.Succeeded)
+            throw new AuthOperationException("USER_ANONYMIZE_FAILED", "匿名化用户名失败。", 400);
+        await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await RequireUserAsync(tenantId, userId, cancellationToken);
+        user.DeletedAt = DateTime.UtcNow;
+        user.IsEnabled = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task RestoreAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await RequireUserAsync(tenantId, userId, cancellationToken);
+        if (user.DeletedAt == null)
+            return;
+        user.DeletedAt = null;
+        user.IsEnabled = true;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task HardDeleteAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await RequireUserAsync(tenantId, userId, cancellationToken);
+        if (user.DeletedAt == null)
+            throw new AuthOperationException("USER_NOT_DELETED", "仅已软删除的用户可彻底删除。", 400);
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+            throw new AuthOperationException("USER_DELETE_FAILED", string.Join("；", result.Errors.Select(x => x.Description)), 400);
+    }
+
     /// <summary>查找目标租户用户，不存在则抛异常。</summary>
     private async Task<ApplicationUser> RequireUserAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
     {
@@ -168,6 +286,26 @@ public sealed class UserManagementService : IUserManagementService
             || string.Equals(role?.Trim(), "tenant_admin", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>实体转换为服务间查询信息。</summary>
+    private static ServiceUserInfo ToServiceInfo(ApplicationUser user)
+    {
+        return new ServiceUserInfo
+        {
+            Id = user.Id,
+            Sub = user.Id.ToString(),
+            UserName = user.UserName ?? string.Empty,
+            PreferredUsername = user.UserName ?? string.Empty,
+            Name = user.DisplayName,
+            Email = user.Email,
+            EmailVerified = user.EmailConfirmed,
+            PhoneNumber = user.PhoneNumber,
+            PhoneNumberVerified = user.PhoneNumberConfirmed,
+            Picture = user.AvatarUrl,
+            IsEnabled = user.IsEnabled,
+            IsActive = user.IsEnabled && !user.IsMerged
+        };
+    }
+
     /// <summary>实体转换为公开信息。</summary>
     private async Task<TenantUserInfo> ToInfoAsync(ApplicationUser user)
     {
@@ -183,6 +321,9 @@ public sealed class UserManagementService : IUserManagementService
             IsBackendAccount = user.IsBackendAccount,
             MustChangePassword = user.MustChangePassword,
             IsMerged = user.IsMerged,
+            IsActive = user.IsEnabled && !user.IsMerged && user.DeletedAt == null,
+            IsLockedOut = user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow,
+            DeletedAt = user.DeletedAt,
             LockoutEnd = user.LockoutEnd,
             LastLoginAt = user.LastLoginAt,
             Roles = roles.ToList(),

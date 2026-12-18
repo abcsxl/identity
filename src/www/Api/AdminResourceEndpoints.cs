@@ -34,10 +34,14 @@ public static class AdminResourceEndpoints
 
         var users = group.MapGroup("/api/tenant/users");
         users.MapGet("", ListUsersAsync);
+        users.MapGet("/{userId:guid}", GetUserAsync);
         users.MapPost("", CreateUserAsync);
         users.MapPost("/{userId:guid}/reset-password", ResetUserPasswordAsync);
         users.MapPost("/{userId:guid}/enabled", SetUserEnabledAsync);
         users.MapPost("/{userId:guid}/unlock", UnlockUserAsync);
+        users.MapPost("/{userId:guid}/restore", RestoreUserAsync);
+        users.MapDelete("/{userId:guid}", DeleteUserAsync);
+        users.MapDelete("/{userId:guid}/permanent", HardDeleteUserAsync);
 
         var profile = group.MapGroup("/api/tenant/profile");
         profile.MapGet("", GetTenantProfileAsync);
@@ -172,13 +176,27 @@ public static class AdminResourceEndpoints
 
     /// <summary>查询租户用户列表。</summary>
     private static async Task<IResult> ListUsersAsync(
-        HttpContext httpContext, Guid? tenantId, string? keyword,
+        HttpContext httpContext, Guid? tenantId, string? keyword, bool? includeDeleted,
         UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
         CancellationToken cancellationToken)
     {
         var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
         if (error is not null) return error;
-        return Results.Ok(new { tenantId = targetTenantId, users = await userService.ListAsync(targetTenantId, keyword, 100, cancellationToken) });
+        return Results.Ok(new { tenantId = targetTenantId, users = await userService.ListAsync(targetTenantId, keyword, 200, cancellationToken, includeDeleted ?? false) });
+    }
+
+    /// <summary>查询单个租户用户。</summary>
+    private static async Task<IResult> GetUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        CancellationToken cancellationToken)
+    {
+        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        if (error is not null) return error;
+        var user = await userService.FindByIdAsync(targetTenantId, userId, cancellationToken);
+        return user is null
+            ? Results.Json(new { code = "USER_NOT_FOUND", message = "用户不存在。" }, statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(user);
     }
 
     /// <summary>创建租户用户。</summary>
@@ -244,6 +262,57 @@ public static class AdminResourceEndpoints
         {
             await userService.UnlockAsync(guard.TenantId, userId, cancellationToken);
             await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.unlock", "user", userId.ToString(), "解锁用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>恢复软删除的租户用户。</summary>
+    private static async Task<IResult> RestoreUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.RestoreAsync(guard.TenantId, userId, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.restore", "user", userId.ToString(), "恢复用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>软删除租户用户。</summary>
+    private static async Task<IResult> DeleteUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.DeleteAsync(guard.TenantId, userId, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.delete", "user", userId.ToString(), "删除用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>彻底删除已软删除的租户用户。</summary>
+    private static async Task<IResult> HardDeleteUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            await userService.HardDeleteAsync(guard.TenantId, userId, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.hard_delete", "user", userId.ToString(), "彻底删除用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
             return Results.Ok(new { success = true });
         }
         catch (AuthOperationException ex) { return ToError(ex); }

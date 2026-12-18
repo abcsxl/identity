@@ -27,6 +27,13 @@
   },
   "scopes": [
     {
+      "name": "identity:service-users",
+      "displayName": "Service Users",
+      "description": "业务服务按租户查询用户、注销与匿名化（仅 service 渠道客户端可申请）",
+      "audiences": [ "identity-service" ],
+      "isEnabled": true
+    },
+    {
       "name": "api:demo",
       "displayName": "Demo API",
       "description": "Demo resource scope",
@@ -66,7 +73,7 @@
       "allowBackendAccounts": false,
       "clientSecret": "",
       "allowedGrantTypes": [ "client_credentials" ],
-      "scopes": [ "api:demo" ],
+      "scopes": [ "api:demo", "identity:service-users" ],
       "redirectUris": [],
       "postLogoutRedirectUris": []
     }
