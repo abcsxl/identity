@@ -72,6 +72,7 @@ public sealed class TenantManagementService : ITenantManagementService
         {
             var tenant = Tenant.Create(code, displayName, request.Description);
             _dbContext.Tenants.Add(tenant);
+            _dbContext.TenantProfiles.Add(TenantProfile.CreateDefault(tenant.Id));
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             if (!await _roleManager.RoleExistsAsync("tenant_admin"))

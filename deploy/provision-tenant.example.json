@@ -8,7 +8,22 @@
     "adminDisplayName": "Tenant Admin",
     "adminEmail": "admin@tenant-a.example",
     "adminPhoneNumber": "",
-    "mustChangePassword": true
+    "mustChangePassword": true,
+    "profile": {
+      "brandName": "Tenant A",
+      "primaryColor": "#2563eb",
+      "backgroundColor": "#f4f6fb",
+      "loginTitle": "登录 Tenant A",
+      "loginSubtitle": "统一身份认证",
+      "footerText": "© Tenant A",
+      "supportEmail": "support@tenant-a.example",
+      "supportPhone": "400-000-0000",
+      "websiteUrl": "https://tenant-a.example",
+      "termsUrl": "https://tenant-a.example/terms",
+      "privacyUrl": "https://tenant-a.example/privacy",
+      "logoBase64": "",
+      "faviconBase64": ""
+    }
   },
   "scopes": [
     {

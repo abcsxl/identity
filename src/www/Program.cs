@@ -3,6 +3,7 @@ using abcsxl.identity.Application.Provisioning;
 using abcsxl.identity.Infrastructure;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.www.Api;
+using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -20,7 +21,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new TenantBrandingFilter()));
+builder.Services.AddScoped<ITenantBrandingResolver, TenantBrandingResolver>();
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));

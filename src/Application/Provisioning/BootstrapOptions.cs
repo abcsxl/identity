@@ -32,6 +32,9 @@ public class BootstrapSystemAdminOptions
 
     /// <summary>平台管理员邮箱。</summary>
     public string? Email { get; set; }
+
+    /// <summary>系统租户初始品牌资料（可选，仅首次创建租户时写入，不覆盖后续管理端修改）。</summary>
+    public BootstrapTenantProfileOptions? Profile { get; set; }
 }
 
 /// <summary>单个租户的引导配置。</summary>
@@ -54,6 +57,54 @@ public class BootstrapTenantOptions
 
     /// <summary>引导创建的租户 Scope（名称 -> 受众列表）。</summary>
     public List<BootstrapScopeOptions> Scopes { get; set; } = new();
+
+    /// <summary>租户初始品牌资料（可选，仅首次创建租户时写入，不覆盖后续管理端修改）。</summary>
+    public BootstrapTenantProfileOptions? Profile { get; set; }
+}
+
+/// <summary>
+/// 引导租户品牌资料配置，字段与 TenantProfile 对应；图片使用 Base64（不支持 data URL 前缀）。
+/// </summary>
+public class BootstrapTenantProfileOptions
+{
+    /// <summary>品牌显示名称。</summary>
+    public string? BrandName { get; set; }
+
+    /// <summary>主色（#RRGGBB）。</summary>
+    public string? PrimaryColor { get; set; }
+
+    /// <summary>背景色（#RRGGBB）。</summary>
+    public string? BackgroundColor { get; set; }
+
+    /// <summary>登录页标题。</summary>
+    public string? LoginTitle { get; set; }
+
+    /// <summary>登录页副标题。</summary>
+    public string? LoginSubtitle { get; set; }
+
+    /// <summary>页脚文案。</summary>
+    public string? FooterText { get; set; }
+
+    /// <summary>客服邮箱。</summary>
+    public string? SupportEmail { get; set; }
+
+    /// <summary>客服电话。</summary>
+    public string? SupportPhone { get; set; }
+
+    /// <summary>官网地址。</summary>
+    public string? WebsiteUrl { get; set; }
+
+    /// <summary>服务条款链接。</summary>
+    public string? TermsUrl { get; set; }
+
+    /// <summary>隐私政策链接。</summary>
+    public string? PrivacyUrl { get; set; }
+
+    /// <summary>Logo 图片 Base64（PNG/JPEG/WebP/ICO）。</summary>
+    public string? LogoBase64 { get; set; }
+
+    /// <summary>Favicon 图片 Base64（PNG/JPEG/WebP/ICO）。</summary>
+    public string? FaviconBase64 { get; set; }
 }
 
 /// <summary>引导租户 Scope 配置。</summary>

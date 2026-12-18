@@ -2,6 +2,7 @@ using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.www.Models;
+using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -19,6 +20,7 @@ public class AccountController : Controller
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ITenantSettingsService _settingsService;
+    private readonly ITenantBrandingResolver _brandingResolver;
     private readonly ILogger<AccountController> _logger;
 
     /// <summary>构造函数。</summary>
@@ -27,12 +29,14 @@ public class AccountController : Controller
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
         ITenantSettingsService settingsService,
+        ITenantBrandingResolver brandingResolver,
         ILogger<AccountController> logger)
     {
         _directory = directory;
         _signInManager = signInManager;
         _userManager = userManager;
         _settingsService = settingsService;
+        _brandingResolver = brandingResolver;
         _logger = logger;
     }
 
@@ -186,10 +190,12 @@ public class AccountController : Controller
         model.TenantId = tenant.Id;
         model.Code = tenant.Code;
         model.DisplayName = tenant.DisplayName;
+        model.Branding = await _brandingResolver.ResolveForTenantAsync(tenant);
+        HttpContext.Items["TenantBranding"] = model.Branding;
         return model;
     }
 
-    /// <summary>刷新模型中的租户信息。</summary>
+    /// <summary>刷新模型中的租户信息与品牌信息。</summary>
     private async Task FillTenantInfoAsync(LoginViewModel model)
     {
         var tenant = await ResolveTenantAsync(model.ReturnUrl);
@@ -198,6 +204,8 @@ public class AccountController : Controller
             model.TenantId = tenant.Id;
             model.Code = tenant.Code;
             model.DisplayName = tenant.DisplayName;
+            model.Branding = await _brandingResolver.ResolveForTenantAsync(tenant);
+            HttpContext.Items["TenantBranding"] = model.Branding;
         }
     }
 

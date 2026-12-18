@@ -1,23 +1,45 @@
+@using abcsxl.identity.www.Services
+@{
+    var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
+}
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Open IdentityServer</title>
+    <title>@ViewData["Title"] - @branding.BrandName</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (!string.IsNullOrWhiteSpace(branding.FaviconUrl))
+    {
+        <link rel="icon" href="@branding.FaviconUrl" />
+    }
+    <style>
+        :root {
+            --primary: @branding.PrimaryColor;
+            --primary-hover: @branding.PrimaryHoverColor;
+            --bg: @branding.BackgroundColor;
+        }
+    </style>
 </head>
 <body>
     <header class="topbar">
         <div class="topbar-left">
-            <a class="brand" href="/">Open IdentityServer</a>
+            <a class="brand" href="@Url.Content("~/")">
+                @if (branding.HasLogo)
+                {
+                    <img class="brand-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
+                }
+                <span>@branding.BrandName</span>
+            </a>
             @if (User?.Identity?.IsAuthenticated == true)
             {
                 <nav class="topbar-nav">
-                    <a href="/Admin">概览</a>
+                    <a href="@Url.Content("~/Admin")">概览</a>
                     @if (User.IsInRole("platform_admin"))
                     {
                         <a href="@Url.Content("~/Admin/Tenants")">租户管理</a>
                     }
+                    <a href="@Url.Content("~/Admin/Profile")">租户资料</a>
                     <a href="@Url.Content("~/Admin/Settings")">租户设置</a>
                     <a href="@Url.Content("~/Admin/Clients")">客户端</a>
                     <a href="@Url.Content("~/Admin/Scopes")">Scope</a>
@@ -30,7 +52,7 @@
         </div>
         @if (User?.Identity?.IsAuthenticated == true)
         {
-            <form method="post" action="/Account/Logout" class="logout-form">
+            <form method="post" action="@Url.Content("~/Account/Logout")" class="logout-form">
                 @Html.AntiForgeryToken()
                 <span class="user-name">@User.Identity.Name</span>
                 <button type="submit" class="btn btn-link">退出登录</button>
@@ -40,5 +62,36 @@
     <main class="container">
         @RenderBody()
     </main>
+    @if (branding.HasFooter)
+    {
+        <footer class="auth-footer">
+            @if (!string.IsNullOrWhiteSpace(branding.FooterText))
+            {
+                <p>@branding.FooterText</p>
+            }
+            <p class="auth-footer-links">
+                @if (!string.IsNullOrWhiteSpace(branding.SupportEmail))
+                {
+                    <span>客服邮箱：<a href="mailto:@branding.SupportEmail">@branding.SupportEmail</a></span>
+                }
+                @if (!string.IsNullOrWhiteSpace(branding.SupportPhone))
+                {
+                    <span>客服电话：<a href="tel:@branding.SupportPhone">@branding.SupportPhone</a></span>
+                }
+                @if (!string.IsNullOrWhiteSpace(branding.WebsiteUrl))
+                {
+                    <a href="@branding.WebsiteUrl" target="_blank" rel="noopener noreferrer">官网</a>
+                }
+                @if (!string.IsNullOrWhiteSpace(branding.TermsUrl))
+                {
+                    <a href="@branding.TermsUrl" target="_blank" rel="noopener noreferrer">服务条款</a>
+                }
+                @if (!string.IsNullOrWhiteSpace(branding.PrivacyUrl))
+                {
+                    <a href="@branding.PrivacyUrl" target="_blank" rel="noopener noreferrer">隐私政策</a>
+                }
+            </p>
+        </footer>
+    }
 </body>
 </html>

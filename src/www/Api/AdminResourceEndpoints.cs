@@ -3,6 +3,7 @@ using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Scopes;
+using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Antiforgery;
@@ -37,6 +38,10 @@ public static class AdminResourceEndpoints
         users.MapPost("/{userId:guid}/reset-password", ResetUserPasswordAsync);
         users.MapPost("/{userId:guid}/enabled", SetUserEnabledAsync);
         users.MapPost("/{userId:guid}/unlock", UnlockUserAsync);
+
+        var profile = group.MapGroup("/api/tenant/profile");
+        profile.MapGet("", GetTenantProfileAsync);
+        profile.MapPut("", UpdateTenantProfileAsync);
 
         return group;
     }
@@ -240,6 +245,34 @@ public static class AdminResourceEndpoints
             await userService.UnlockAsync(guard.TenantId, userId, cancellationToken);
             await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.unlock", "user", userId.ToString(), "解锁用户", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
             return Results.Ok(new { success = true });
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>查询目标租户资料（品牌配置）。</summary>
+    private static async Task<IResult> GetTenantProfileAsync(
+        HttpContext httpContext, Guid? tenantId,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, ITenantProfileService profileService,
+        CancellationToken cancellationToken)
+    {
+        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        if (error is not null) return error;
+        return Results.Ok(await profileService.GetAsync(targetTenantId, cancellationToken));
+    }
+
+    /// <summary>更新目标租户资料（品牌配置与图片），写入审计日志。</summary>
+    private static async Task<IResult> UpdateTenantProfileAsync(
+        HttpContext httpContext, Guid? tenantId, TenantProfileUpdateRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, ITenantProfileService profileService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var profile = await profileService.UpdateAsync(guard.TenantId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "tenant.profile.update", "tenant_profile", guard.TenantId.ToString(), "更新租户品牌资料", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(profile);
         }
         catch (AuthOperationException ex) { return ToError(ex); }
     }

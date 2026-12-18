@@ -4,8 +4,12 @@
 }
 
 <section class="login-card">
-    <h1>登录 @Model.DisplayName</h1>
-    <p class="muted">租户：@Model.Code</p>
+    @if (Model.Branding.HasLogo)
+    {
+        <img class="login-logo" src="@Model.Branding.LogoUrl" alt="@Model.Branding.BrandName" />
+    }
+    <h1>@Model.Branding.LoginTitle</h1>
+    <p class="muted">@Model.Branding.LoginSubtitle</p>
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
         <div class="alert-error">@Model.ErrorMessage</div>
