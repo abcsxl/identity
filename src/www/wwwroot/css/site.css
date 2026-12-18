@@ -417,3 +417,72 @@ body {
     color: var(--muted);
     font-weight: 500;
 }
+
+.brand-logo {
+    height: 28px;
+    max-width: 160px;
+    object-fit: contain;
+}
+
+.login-logo {
+    display: block;
+    max-height: 64px;
+    max-width: 220px;
+    object-fit: contain;
+    margin: 0 auto 16px;
+}
+
+.auth-footer {
+    max-width: 960px;
+    margin: 24px auto 32px;
+    padding: 0 16px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.auth-footer p {
+    margin: 4px 0;
+}
+
+.auth-footer a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.auth-footer-links span,
+.auth-footer-links a {
+    margin: 0 8px;
+}
+
+.form-row input[type="color"] {
+    width: 64px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+.profile-asset-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.profile-asset-preview {
+    max-height: 64px;
+    max-width: 220px;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    background: var(--surface);
+}
+
+.form-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+}

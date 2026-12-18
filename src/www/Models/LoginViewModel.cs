@@ -28,6 +28,10 @@ public class LoginViewModel
 
     /// <summary>错误提示。</summary>
     public string? ErrorMessage { get; set; }
+
+    /// <summary>当前租户品牌信息。</summary>
+    public abcsxl.identity.www.Services.TenantBrandingViewModel Branding { get; set; }
+        = abcsxl.identity.www.Services.TenantBrandingViewModel.Default();
 }
 
 /// <summary>

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$BaseUrl = "http://localhost:7201",
     [Parameter(Mandatory = $true)][string]$PlatformUserName,
     [Parameter(Mandatory = $true)][string]$PlatformPassword,
@@ -92,6 +92,33 @@ if (-not $tenant) {
     Write-Output ("EXISTS_TENANT " + $tenant.tenantCode + " " + $tenant.id)
 }
 $tenantId = $tenant.id
+
+# 可选租户品牌资料：仅在配置提供 profile 时调用管理 API，字段省略表示不修改现有值。
+if ($null -ne $tenantConfig.profile) {
+    $profile = $tenantConfig.profile
+    $profileBody = @{
+        primaryColor = if ($profile.primaryColor) { [string]$profile.primaryColor } else { "#2563eb" }
+        backgroundColor = if ($profile.backgroundColor) { [string]$profile.backgroundColor } else { "#f4f6fb" }
+    }
+    foreach ($field in @("brandName", "loginTitle", "loginSubtitle", "footerText", "supportEmail", "supportPhone", "websiteUrl", "termsUrl", "privacyUrl")) {
+        $prop = $profile.PSObject.Properties[$field]
+        if ($null -ne $prop) { $profileBody[$field] = $prop.Value }
+    }
+    $logoProp = $profile.PSObject.Properties["logoBase64"]
+    if ($null -ne $logoProp) {
+        if ([string]::IsNullOrWhiteSpace([string]$logoProp.Value)) { $profileBody["removeLogo"] = $true }
+        else { $profileBody["logoData"] = [string]$logoProp.Value }
+    }
+    $faviconProp = $profile.PSObject.Properties["faviconBase64"]
+    if ($null -ne $faviconProp) {
+        if ([string]::IsNullOrWhiteSpace([string]$faviconProp.Value)) { $profileBody["removeFavicon"] = $true }
+        else { $profileBody["faviconData"] = [string]$faviconProp.Value }
+    }
+    $profileJson = $profileBody | ConvertTo-Json -Depth 4
+    $r = Send-Api "PUT" ($base + "/api/tenant/profile?tenantId=" + $tenantId) $profileJson $csrf
+    if ($r.Status -lt 200 -or $r.Status -ge 300) { throw "Save tenant profile failed: HTTP $($r.Status) $($r.Body)" }
+    Write-Output ("UPDATED_PROFILE " + $tenantCode + " HTTP " + $r.Status)
+}
 
 $existingScopesJson = $client.GetStringAsync($base + "/api/tenant/scopes?tenantId=" + $tenantId).Result
 $existingScopesData = $existingScopesJson | ConvertFrom-Json

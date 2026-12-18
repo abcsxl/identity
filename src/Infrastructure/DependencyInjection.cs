@@ -10,6 +10,7 @@ using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.Users;
+using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
@@ -26,6 +27,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
@@ -72,7 +74,9 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<IdentityDbContext>()
             .AddDefaultTokenProviders();
-        services.AddScoped<IUserValidator<ApplicationUser>, TenantAwareUserValidator>();
+        // 替换 Identity 默认用户校验器：默认校验器按全局 UserNameIndex 语义查重会拒绝跨租户同名用户，
+        // 这里统一改为租户内唯一校验，与 (NormalizedUserName, TenantId) 复合唯一索引保持一致。
+        services.Replace(ServiceDescriptor.Scoped<IUserValidator<ApplicationUser>, TenantAwareUserValidator>());
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -167,6 +171,7 @@ public static class DependencyInjection
         services.AddScoped<IClientManagementService, ClientManagementService>();
         services.AddScoped<IScopeManagementService, ScopeManagementService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<ITenantProfileService, TenantProfileService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();

@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Provisioning;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
@@ -22,6 +23,7 @@ public class ProvisioningService : IProvisioningService
     private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly IOpenIddictApplicationManager _applicationManager;
     private readonly IOpenIddictScopeManager _scopeManager;
+    private readonly ITenantProfileService _tenantProfileService;
     private readonly ILogger<ProvisioningService> _logger;
 
     /// <summary>构造函数。</summary>
@@ -31,6 +33,7 @@ public class ProvisioningService : IProvisioningService
         RoleManager<IdentityRole<Guid>> roleManager,
         IOpenIddictApplicationManager applicationManager,
         IOpenIddictScopeManager scopeManager,
+        ITenantProfileService tenantProfileService,
         ILogger<ProvisioningService> logger)
     {
         _dbContext = dbContext;
@@ -38,6 +41,7 @@ public class ProvisioningService : IProvisioningService
         _roleManager = roleManager;
         _applicationManager = applicationManager;
         _scopeManager = scopeManager;
+        _tenantProfileService = tenantProfileService;
         _logger = logger;
     }
 
@@ -46,7 +50,7 @@ public class ProvisioningService : IProvisioningService
     {
         var systemAdmin = options.SystemAdmin ?? new BootstrapSystemAdminOptions();
         var systemCode = string.IsNullOrWhiteSpace(systemAdmin.Code) ? "system" : systemAdmin.Code.Trim();
-        var systemTenant = await EnsureTenantAsync(systemCode, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, cancellationToken);
+        var systemTenant = await EnsureTenantAsync(systemCode, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, systemAdmin.Profile, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(systemAdmin.UserName) && !string.IsNullOrWhiteSpace(systemAdmin.Password))
         {
@@ -58,7 +62,7 @@ public class ProvisioningService : IProvisioningService
             if (string.IsNullOrWhiteSpace(tenantOption.Code))
                 continue;
 
-            var tenant = await EnsureTenantAsync(tenantOption.Code, tenantOption.DisplayName, tenantOption.Description, cancellationToken);
+            var tenant = await EnsureTenantAsync(tenantOption.Code, tenantOption.DisplayName, tenantOption.Description, tenantOption.Profile, cancellationToken);
 
             foreach (var userOption in tenantOption.Users ?? new List<BootstrapUserOptions>())
             {
@@ -109,19 +113,61 @@ public class ProvisioningService : IProvisioningService
         }
     }
 
-    /// <summary>确保租户存在，不存在则创建。</summary>
-    private async Task<Tenant> EnsureTenantAsync(string code, string displayName, string? description, CancellationToken cancellationToken)
+    /// <summary>确保租户及默认资料存在；新建租户时按引导配置初始化品牌资料，已存在租户不覆盖已有品牌修改。</summary>
+    private async Task<Tenant> EnsureTenantAsync(string code, string displayName, string? description, BootstrapTenantProfileOptions? profileOption, CancellationToken cancellationToken)
     {
         var normalizedCode = code.Trim();
         var existing = await _dbContext.Tenants.FirstOrDefaultAsync(x => x.Code == normalizedCode, cancellationToken);
         if (existing is not null)
+        {
+            await _tenantProfileService.EnsureExistsAsync(existing.Id, cancellationToken);
             return existing;
+        }
 
         var tenant = Tenant.Create(normalizedCode, string.IsNullOrWhiteSpace(displayName) ? normalizedCode : displayName, description);
         _dbContext.Tenants.Add(tenant);
+        _dbContext.TenantProfiles.Add(TenantProfile.CreateDefault(tenant.Id));
         await _dbContext.SaveChangesAsync(cancellationToken);
+        if (profileOption is not null)
+            await _tenantProfileService.UpdateAsync(tenant.Id, MapProfileOption(profileOption), cancellationToken);
         _logger.LogInformation("引导创建租户: Code={Code}", tenant.Code);
         return tenant;
+    }
+
+    /// <summary>将引导品牌配置映射为租户资料更新请求，并解码 Base64 图片。</summary>
+    private static TenantProfileUpdateRequest MapProfileOption(BootstrapTenantProfileOptions option)
+    {
+        return new TenantProfileUpdateRequest
+        {
+            BrandName = option.BrandName,
+            PrimaryColor = string.IsNullOrWhiteSpace(option.PrimaryColor) ? TenantProfileDefaults.PrimaryColor : option.PrimaryColor,
+            BackgroundColor = string.IsNullOrWhiteSpace(option.BackgroundColor) ? TenantProfileDefaults.BackgroundColor : option.BackgroundColor,
+            LoginTitle = option.LoginTitle,
+            LoginSubtitle = option.LoginSubtitle,
+            FooterText = option.FooterText,
+            SupportEmail = option.SupportEmail,
+            SupportPhone = option.SupportPhone,
+            WebsiteUrl = option.WebsiteUrl,
+            TermsUrl = option.TermsUrl,
+            PrivacyUrl = option.PrivacyUrl,
+            LogoData = DecodeOptionalBase64(option.LogoBase64, "Bootstrap 品牌 Logo"),
+            FaviconData = DecodeOptionalBase64(option.FaviconBase64, "Bootstrap 品牌 Favicon")
+        };
+    }
+
+    /// <summary>解码可选 Base64 图片字段；为空返回 null，格式非法时抛出明确配置错误。</summary>
+    private static byte[]? DecodeOptionalBase64(string? value, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        try
+        {
+            return Convert.FromBase64String(value.Trim());
+        }
+        catch (FormatException)
+        {
+            throw new InvalidOperationException($"{fieldName} 不是有效的 Base64 字符串。");
+        }
     }
 
     /// <summary>确保租户内用户存在，不存在则创建并设置密码。</summary>

@@ -17,6 +17,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
     /// <summary>租户表。</summary>
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
+    /// <summary>租户资料与品牌表（与租户一对一）。</summary>
+    public DbSet<TenantProfile> TenantProfiles => Set<TenantProfile>();
+
     /// <summary>租户 Provider 场景配置表。</summary>
     public DbSet<TenantProviderConfig> TenantProviderConfigs => Set<TenantProviderConfig>();
 
@@ -57,6 +60,26 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Code).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
+        });
+
+        builder.Entity<TenantProfile>(entity =>
+        {
+            entity.ToTable("TenantProfiles");
+            entity.HasKey(x => x.TenantId);
+            entity.Property(x => x.BrandName).HasMaxLength(100);
+            entity.Property(x => x.PrimaryColor).HasMaxLength(7).IsRequired();
+            entity.Property(x => x.BackgroundColor).HasMaxLength(7).IsRequired();
+            entity.Property(x => x.LoginTitle).HasMaxLength(200);
+            entity.Property(x => x.LoginSubtitle).HasMaxLength(300);
+            entity.Property(x => x.FooterText).HasMaxLength(500);
+            entity.Property(x => x.SupportEmail).HasMaxLength(200);
+            entity.Property(x => x.SupportPhone).HasMaxLength(50);
+            entity.Property(x => x.WebsiteUrl).HasMaxLength(500);
+            entity.Property(x => x.TermsUrl).HasMaxLength(500);
+            entity.Property(x => x.PrivacyUrl).HasMaxLength(500);
+            entity.Property(x => x.LogoContentType).HasMaxLength(100);
+            entity.Property(x => x.FaviconContentType).HasMaxLength(100);
+            entity.HasOne<Tenant>().WithOne().HasForeignKey<TenantProfile>(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<TenantProviderConfig>(entity =>
@@ -144,6 +167,8 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
         builder.Entity<ApplicationUser>(entity =>
         {
             entity.ToTable("Users");
+            // 用户名唯一性只按租户隔离：覆盖 Identity 默认的全局唯一 UserNameIndex 为非唯一，保留复合唯一索引。
+            entity.HasIndex(x => x.NormalizedUserName).HasDatabaseName("UserNameIndex").IsUnique(false);
             entity.HasIndex(x => new { x.NormalizedUserName, x.TenantId }).IsUnique().HasDatabaseName("IX_Users_UserName_TenantId");
             entity.HasIndex(x => x.TenantId);
             entity.HasIndex(x => new { x.TenantId, x.PhoneNumber }).IsUnique().HasFilter("\"PhoneNumber\" IS NOT NULL").HasDatabaseName("IX_Users_TenantId_PhoneNumber");

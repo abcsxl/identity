@@ -20,6 +20,7 @@ public static class ApiEndpointExtensions
         group.MapAdminKeyEndpoints();
         group.MapAdminResourceEndpoints();
         group.MapAuthEndpoints();
+        app.MapTenantBrandingEndpoints();
         return app;
     }
 }

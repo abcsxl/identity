@@ -56,7 +56,8 @@ public sealed class PasswordChangeGuardMiddleware
                         }
 
                         var returnUrl = path + context.Request.QueryString;
-                        context.Response.Redirect("/Account/ChangePassword?returnUrl=" + Uri.EscapeDataString(returnUrl));
+                        // 改动说明：租户级路径下必须保留 PathBase，否则强制改密会跳到系统租户入口丢失租户上下文。
+                        context.Response.Redirect(context.Request.PathBase + "/Account/ChangePassword?returnUrl=" + Uri.EscapeDataString(returnUrl));
                         return;
                     }
                 }

@@ -6,6 +6,7 @@ using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.TenantManagement;
+using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Application.Auth.TenantSettings;
@@ -30,6 +31,7 @@ public class AdminController : Controller
     private readonly IProviderConfigService _providerConfigService;
     private readonly ITenantSettingsService _settingsService;
     private readonly ITenantManagementService _tenantManagementService;
+    private readonly ITenantProfileService _tenantProfileService;
     private readonly IAuditLogService _auditLogService;
     private readonly ITenantKeyService _tenantKeyService;
     private readonly ITenantSettingSchemaRegistry _schemaRegistry;
@@ -45,6 +47,7 @@ public class AdminController : Controller
         IProviderConfigService providerConfigService,
         ITenantSettingsService settingsService,
         ITenantManagementService tenantManagementService,
+        ITenantProfileService tenantProfileService,
         IAuditLogService auditLogService,
         ITenantKeyService tenantKeyService,
         ITenantSettingSchemaRegistry schemaRegistry,
@@ -58,6 +61,7 @@ public class AdminController : Controller
         _providerConfigService = providerConfigService;
         _settingsService = settingsService;
         _tenantManagementService = tenantManagementService;
+        _tenantProfileService = tenantProfileService;
         _auditLogService = auditLogService;
         _tenantKeyService = tenantKeyService;
         _schemaRegistry = schemaRegistry;
@@ -252,6 +256,84 @@ public class AdminController : Controller
             TempData["TenantMessage"] = ex.Message;
         }
         return RedirectToAction(nameof(Tenants));
+    }
+
+    /// <summary>租户资料（品牌）编辑页。</summary>
+    [HttpGet]
+    public async Task<IActionResult> Profile(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+
+        var model = new AdminProfileViewModel
+        {
+            TenantId = targetTenant!.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Profile = await _tenantProfileService.EnsureExistsAsync(targetTenant.Id),
+            Message = TempData["ProfileMessage"] as string,
+            ErrorMessage = TempData["ProfileError"] as string
+        };
+        return View(model);
+    }
+
+    /// <summary>保存租户资料（品牌配置、Logo 与 Favicon）。</summary>
+    [HttpPost("Admin/Profile/Save")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(1024 * 1024)]
+    public async Task<IActionResult> SaveProfile(ProfileFormModel form)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(form.TenantId);
+        if (error is not null)
+            return error;
+
+        try
+        {
+            var logoData = await ReadUploadedFileAsync(form.LogoFile, TenantProfileDefaults.MaxLogoBytes, "Logo");
+            var faviconData = await ReadUploadedFileAsync(form.FaviconFile, TenantProfileDefaults.MaxFaviconBytes, "Favicon");
+            var request = new TenantProfileUpdateRequest
+            {
+                BrandName = form.BrandName,
+                PrimaryColor = form.PrimaryColor,
+                BackgroundColor = form.BackgroundColor,
+                LoginTitle = form.LoginTitle,
+                LoginSubtitle = form.LoginSubtitle,
+                FooterText = form.FooterText,
+                SupportEmail = form.SupportEmail,
+                SupportPhone = form.SupportPhone,
+                WebsiteUrl = form.WebsiteUrl,
+                TermsUrl = form.TermsUrl,
+                PrivacyUrl = form.PrivacyUrl,
+                LogoData = logoData,
+                RemoveLogo = form.RemoveLogo,
+                FaviconData = faviconData,
+                RemoveFavicon = form.RemoveFavicon
+            };
+            await _tenantProfileService.UpdateAsync(targetTenant!.Id, request);
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "tenant.profile.update", "tenant_profile", targetTenant.Id.ToString(),
+                "更新租户品牌资料", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["ProfileMessage"] = "租户资料已保存。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["ProfileError"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Profile), new { tenantId = targetTenant!.Id });
+    }
+
+    /// <summary>读取上传的品牌图片文件；为空返回 null，超过上限时抛出认证业务异常。</summary>
+    private static async Task<byte[]?> ReadUploadedFileAsync(IFormFile? file, int maxBytes, string label)
+    {
+        if (file is null || file.Length == 0)
+            return null;
+        if (file.Length > maxBytes)
+            throw new AuthOperationException("BRANDING_ASSET_TOO_LARGE", $"{label} 文件不能超过 {maxBytes / 1024} KB。");
+        using var stream = new MemoryStream();
+        await file.CopyToAsync(stream);
+        return stream.ToArray();
     }
 
     /// <summary>租户设置页。</summary>
