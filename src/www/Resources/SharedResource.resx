@@ -210,6 +210,8 @@
   <data name="Clients.Scopes" xml:space="preserve"><value>Allowed scopes (comma separated)</value></data>
   <data name="Clients.RedirectUris" xml:space="preserve"><value>Redirect URIs (comma separated)</value></data>
   <data name="Clients.PostLogoutUris" xml:space="preserve"><value>Post-logout redirect URIs (comma separated)</value></data>
+  <data name="Clients.BackchannelLogoutUri" xml:space="preserve"><value>Back-channel logout URI (server-to-server)</value></data>
+  <data name="Clients.FrontchannelLogoutUri" xml:space="preserve"><value>Front-channel logout URI (browser iframe)</value></data>
   <data name="Clients.CreateSubmit" xml:space="preserve"><value>Create client</value></data>
   <data name="Scopes.Description" xml:space="preserve"><value>A scope declares a permission name and its audiences (resources); requested scopes are written into the token audience.</value></data>
   <data name="Scopes.New" xml:space="preserve"><value>New scope</value></data>
@@ -466,4 +468,6 @@
   <data name="Sessions.RevokeAll" xml:space="preserve"><value>Sign out all devices</value></data>
   <data name="Msg.SessionRevoked" xml:space="preserve"><value>Session revoked.</value></data>
   <data name="Msg.SessionNotFound" xml:space="preserve"><value>Session not found.</value></data>
+  <data name="Logout.Title" xml:space="preserve"><value>Signing out…</value></data>
+  <data name="Logout.Hint" xml:space="preserve"><value>Notifying connected applications. You will be redirected shortly.</value></data>
 </root>

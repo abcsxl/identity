@@ -77,6 +77,14 @@
                     <label class="form-label" for="postLogoutUris">@L["Clients.PostLogoutUris"]</label>
                     <input class="form-control" id="postLogoutUris" name="postLogoutUris" value="@(isEdit ? string.Join(",", client!.PostLogoutRedirectUris) : "")" />
                 </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="backchannelLogoutUri">@L["Clients.BackchannelLogoutUri"]</label>
+                    <input class="form-control" id="backchannelLogoutUri" name="backchannelLogoutUri" value="@(isEdit ? client!.BackchannelLogoutUri : "")" placeholder="https://" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="frontchannelLogoutUri">@L["Clients.FrontchannelLogoutUri"]</label>
+                    <input class="form-control" id="frontchannelLogoutUri" name="frontchannelLogoutUri" value="@(isEdit ? client!.FrontchannelLogoutUri : "")" placeholder="https://" />
+                </div>
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(isEdit ? L["Common.SaveChanges"] : L["Clients.CreateSubmit"])</button>

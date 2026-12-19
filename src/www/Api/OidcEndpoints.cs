@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
@@ -665,8 +666,11 @@ public static class OidcEndpoints
     }
 
     /// <summary>结束会话端点：清理本服务登录 Cookie 并跳回注册的登出回调地址。</summary>
-    private static async Task<IResult> LogoutAsync(HttpContext httpContext, IOpenIddictApplicationManager applicationManager)
+    private static async Task<IResult> LogoutAsync(HttpContext httpContext, IOpenIddictApplicationManager applicationManager, UserManager<ApplicationUser> userManager, ILogoutNotificationService logoutNotifications)
     {
+        var user = await userManager.GetUserAsync(httpContext.User);
+        if (user is not null)
+            await logoutNotifications.NotifyBackchannelAsync(user.TenantId, user.Id, httpContext.RequestAborted);
         await httpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
         // 改动说明：兼容清理旧版本登录时可能落在租户路径下的会话 Cookie，防止登出后仍被自动登录。
         www.Services.IdentitySessionCookieCleaner.DeleteLegacyPathBaseCookie(httpContext);

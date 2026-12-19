@@ -210,6 +210,8 @@
   <data name="Clients.Scopes" xml:space="preserve"><value>允许的 Scope（逗号分隔）</value></data>
   <data name="Clients.RedirectUris" xml:space="preserve"><value>回调地址（逗号分隔）</value></data>
   <data name="Clients.PostLogoutUris" xml:space="preserve"><value>登出回调地址（逗号分隔）</value></data>
+  <data name="Clients.BackchannelLogoutUri" xml:space="preserve"><value>后端登出通知地址（服务端到服务端）</value></data>
+  <data name="Clients.FrontchannelLogoutUri" xml:space="preserve"><value>浏览器登出通知地址（iframe）</value></data>
   <data name="Clients.CreateSubmit" xml:space="preserve"><value>创建客户端</value></data>
   <data name="Scopes.Description" xml:space="preserve"><value>Scope 声明可申请的权限名称及对应的受众（Audience/资源）；令牌签发时按请求的 Scope 写入 aud。</value></data>
   <data name="Scopes.New" xml:space="preserve"><value>新建 Scope</value></data>
@@ -466,4 +468,6 @@
   <data name="Sessions.RevokeAll" xml:space="preserve"><value>退出所有设备</value></data>
   <data name="Msg.SessionRevoked" xml:space="preserve"><value>会话已吊销。</value></data>
   <data name="Msg.SessionNotFound" xml:space="preserve"><value>会话不存在。</value></data>
+  <data name="Logout.Title" xml:space="preserve"><value>正在退出…</value></data>
+  <data name="Logout.Hint" xml:space="preserve"><value>正在通知已接入的应用，稍后自动跳转。</value></data>
 </root>

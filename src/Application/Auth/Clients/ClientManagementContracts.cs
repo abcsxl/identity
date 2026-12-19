@@ -28,6 +28,10 @@ public sealed class TenantClientInfo
     public IReadOnlyList<string> RedirectUris { get; init; } = Array.Empty<string>();
     /// <summary>登出回调地址。</summary>
     public IReadOnlyList<string> PostLogoutRedirectUris { get; init; } = Array.Empty<string>();
+    /// <summary>后端登出通知地址（back-channel logout）。</summary>
+    public string? BackchannelLogoutUri { get; init; }
+    /// <summary>浏览器登出通知地址（front-channel logout）。</summary>
+    public string? FrontchannelLogoutUri { get; init; }
 }
 
 /// <summary>
@@ -55,6 +59,10 @@ public sealed class TenantClientRequest
     public List<string>? RedirectUris { get; set; }
     /// <summary>登出回调地址。</summary>
     public List<string>? PostLogoutRedirectUris { get; set; }
+    /// <summary>后端登出通知地址（back-channel logout，http/https 绝对地址）。</summary>
+    public string? BackchannelLogoutUri { get; set; }
+    /// <summary>浏览器登出通知地址（front-channel logout，http/https 绝对地址）。</summary>
+    public string? FrontchannelLogoutUri { get; set; }
 }
 
 /// <summary>

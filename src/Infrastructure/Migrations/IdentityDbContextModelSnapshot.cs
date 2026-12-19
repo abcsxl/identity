@@ -618,6 +618,9 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<bool>("AllowBackendAccounts")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("BackchannelLogoutUri")
+                        .HasColumnType("text");
+
                     b.Property<int>("Channel")
                         .HasColumnType("integer");
 
@@ -628,6 +631,9 @@ namespace abcsxl.identity.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FrontchannelLogoutUri")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");

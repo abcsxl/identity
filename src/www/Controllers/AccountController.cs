@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
@@ -27,6 +28,7 @@ public class AccountController : Controller
     private readonly ILogger<AccountController> _logger;
     private readonly IStringLocalizer<SharedResource> _L;
     private readonly IUserSessionService _sessionService;
+    private readonly ILogoutNotificationService _logoutNotifications;
 
     /// <summary>构造函数。</summary>
     public AccountController(
@@ -37,7 +39,8 @@ public class AccountController : Controller
         ITenantBrandingResolver brandingResolver,
         ILogger<AccountController> logger,
         IStringLocalizer<SharedResource> localizer,
-        IUserSessionService sessionService)
+        IUserSessionService sessionService,
+        ILogoutNotificationService logoutNotifications)
     {
         _directory = directory;
         _signInManager = signInManager;
@@ -47,6 +50,7 @@ public class AccountController : Controller
         _logger = logger;
         _L = localizer;
         _sessionService = sessionService;
+        _logoutNotifications = logoutNotifications;
     }
 
     /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
@@ -320,6 +324,7 @@ public class AccountController : Controller
         if (user is null)
             return Challenge();
         var revoked = await _sessionService.RevokeAsync(user.Id, authorizationId ?? string.Empty);
+        await _logoutNotifications.NotifyBackchannelAsync(user.TenantId, user.Id);
         TempData["ProfileMessage"] = revoked ? _L["Msg.SessionRevoked"].Value : _L["Msg.SessionNotFound"].Value;
         return RedirectToAction(nameof(Profile));
     }
@@ -334,6 +339,7 @@ public class AccountController : Controller
         if (user is null)
             return Challenge();
         await _sessionService.RevokeAllAsync(user.Id);
+        await _logoutNotifications.NotifyBackchannelAsync(user.TenantId, user.Id);
         await _signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
@@ -412,14 +418,29 @@ public class AccountController : Controller
         return View();
     }
 
-    /// <summary>退出本地登录会话。</summary>
+    /// <summary>退出本地登录会话，并向登记的客户端发送登出通知。</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        var user = await _userManager.GetUserAsync(User);
+        IReadOnlyList<string> frontchannel = Array.Empty<string>();
+        if (user is not null)
+        {
+            await _logoutNotifications.NotifyBackchannelAsync(user.TenantId, user.Id);
+            frontchannel = await _logoutNotifications.GetFrontchannelUrisAsync(user.TenantId, user.Id);
+        }
         await _signInManager.SignOutAsync();
         // 改动说明：与 OIDC 登出端点一致，兼容清理旧版本可能写入租户路径下的会话 Cookie。
         IdentitySessionCookieCleaner.DeleteLegacyPathBaseCookie(HttpContext);
+        if (frontchannel.Count > 0)
+        {
+            return View("LogoutFrontchannel", new LogoutFrontchannelViewModel
+            {
+                Urls = frontchannel,
+                RedirectUrl = Url.Action(nameof(Login)) ?? "/Account/Login"
+            });
+        }
         return RedirectToAction(nameof(Login));
     }
 

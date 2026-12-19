@@ -796,7 +796,9 @@ public class AdminController : Controller
         string? grantTypes,
         string? scopes,
         string? redirectUris,
-        string? postLogoutUris)
+        string? postLogoutUris,
+        string? backchannelLogoutUri,
+        string? frontchannelLogoutUri)
     {
         var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
@@ -814,7 +816,9 @@ public class AdminController : Controller
                 AllowedGrantTypes = SplitList(grantTypes),
                 Scopes = SplitList(scopes),
                 RedirectUris = SplitList(redirectUris),
-                PostLogoutRedirectUris = SplitList(postLogoutUris)
+                PostLogoutRedirectUris = SplitList(postLogoutUris),
+                BackchannelLogoutUri = backchannelLogoutUri,
+                FrontchannelLogoutUri = frontchannelLogoutUri
             };
             if (string.IsNullOrWhiteSpace(originalClientId))
             {

@@ -1,0 +1,24 @@
+@model LogoutFrontchannelViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@L["Logout.Title"]</title>
+</head>
+<body>
+    <p>@L["Logout.Hint"]</p>
+    @foreach (var url in Model.Urls)
+    {
+        <iframe src="@url" style="display:none" title="logout"></iframe>
+    }
+    <script>
+        setTimeout(function () { window.location.href = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RedirectUrl)); }, 800);
+    </script>
+</body>
+</html>

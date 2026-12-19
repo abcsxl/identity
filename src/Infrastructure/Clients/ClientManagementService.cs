@@ -224,18 +224,32 @@ public sealed class ClientManagementService : IClientManagementService
             ? parsedChannel
             : ClientChannel.Public;
         var allowBackendAccounts = request.AllowBackendAccounts ?? (channel == ClientChannel.Admin);
+        var backchannelLogoutUri = NormalizeOptionalUri(request.BackchannelLogoutUri, "后端登出通知地址");
+        var frontchannelLogoutUri = NormalizeOptionalUri(request.FrontchannelLogoutUri, "浏览器登出通知地址");
         var policy = await _dbContext.TenantClientPolicies.FirstOrDefaultAsync(x => x.ClientId == clientId);
         if (policy is null)
         {
-            policy = TenantClientPolicy.Create(tenantId, clientId, channel, allowBackendAccounts);
+            policy = TenantClientPolicy.Create(tenantId, clientId, channel, allowBackendAccounts, backchannelLogoutUri, frontchannelLogoutUri);
             _dbContext.TenantClientPolicies.Add(policy);
         }
         else
         {
-            policy.Update(channel, allowBackendAccounts);
+            policy.Update(channel, allowBackendAccounts, backchannelLogoutUri, frontchannelLogoutUri);
         }
         await _dbContext.SaveChangesAsync();
         return policy;
+    }
+
+    /// <summary>校验可选的登出通知地址：必须为 http/https 绝对地址。</summary>
+    private static string? NormalizeOptionalUri(string? value, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        var trimmed = value.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            throw new AuthOperationException("INVALID_LOGOUT_URI", $"{fieldName}必须是 http/https 绝对地址。", 400);
+        return trimmed;
     }
 
     /// <summary>解析客户端类型，仅支持 public/confidential。</summary>
@@ -279,7 +293,9 @@ public sealed class ClientManagementService : IClientManagementService
             AllowedGrantTypes = grants.Distinct().OrderBy(x => x).ToList(),
             Scopes = scopes.Distinct().OrderBy(x => x).ToList(),
             RedirectUris = descriptor.RedirectUris.Select(x => x.ToString()).ToList(),
-            PostLogoutRedirectUris = descriptor.PostLogoutRedirectUris.Select(x => x.ToString()).ToList()
+            PostLogoutRedirectUris = descriptor.PostLogoutRedirectUris.Select(x => x.ToString()).ToList(),
+            BackchannelLogoutUri = policy.BackchannelLogoutUri,
+            FrontchannelLogoutUri = policy.FrontchannelLogoutUri
         };
     }
 
