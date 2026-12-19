@@ -3,12 +3,18 @@
     ViewData["Title"] = "审计日志";
 }
 
-<section class="panel">
-    <h1>审计日志</h1>
-    <form method="get" action="@Url.Content("~/Admin/Audit")" class="filter-row">
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-history"></i>审计日志</h4>
+        <p>查看登录、授权、租户与账号管理等操作记录。</p>
+    </div>
+</section>
+
+<div class="card">
+    <form method="get" action="@Url.Content("~/Admin/Audit")" class="filter-bar">
         @if (Model.IsPlatformAdmin)
         {
-            <select name="tenantId">
+            <select class="form-select" name="tenantId">
                 <option value="">全部租户</option>
                 @foreach (var tenant in Model.Tenants)
                 {
@@ -16,39 +22,38 @@
                 }
             </select>
         }
-        <input type="text" name="action" value="@Model.Action" placeholder="动作筛选，如 login.password.success" />
-        <button type="submit" class="btn">查询</button>
+        <input type="text" class="form-control filter-search" name="action" value="@Model.Action" placeholder="动作筛选，如 login.password.success" />
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>查询</button>
     </form>
-
-    <table class="table">
-        <thead>
-            <tr>
-                <th>时间（UTC）</th>
-                <th>动作</th>
-                <th>操作者</th>
-                <th>资源</th>
-                <th>详情</th>
-                <th>IP</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var log in Model.Logs)
-        {
-            <tr>
-                <td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                <td>@log.Action</td>
-                <td>@log.ActorUserName</td>
-                <td>@log.ResourceType @log.ResourceId</td>
-                <td>@log.Detail</td>
-                <td>@log.IpAddress</td>
-            </tr>
-        }
-        @if (Model.Logs.Count == 0)
-        {
-            <tr>
-                <td colspan="6" class="muted">暂无审计记录</td>
-            </tr>
-        }
-        </tbody>
-    </table>
-</section>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>时间（UTC）</th>
+                    <th>动作</th>
+                    <th>操作者</th>
+                    <th>资源</th>
+                    <th>详情</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var log in Model.Logs)
+            {
+                <tr>
+                    <td class="text-nowrap">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@log.Action</td>
+                    <td>@log.ActorUserName</td>
+                    <td>@log.ResourceType @log.ResourceId</td>
+                    <td>@log.Detail</td>
+                    <td>@log.IpAddress</td>
+                </tr>
+            }
+            @if (Model.Logs.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">暂无审计记录</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

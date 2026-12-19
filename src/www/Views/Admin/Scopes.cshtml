@@ -1,110 +1,124 @@
 @model AdminScopesViewModel
 @{
     ViewData["Title"] = "Scope 管理";
-    var editing = Model.Scopes.FirstOrDefault();
 }
 
-<section class="panel">
-    <div class="page-title-row">
-        <div>
-            <h1>Scope 管理</h1>
-            <p class="muted">Scope 声明可申请的权限名称及对应的受众（Audience/资源）；令牌签发时按请求的 Scope 写入 aud。</p>
-        </div>
-        <div class="tenant-selector">
-            @if (Model.IsPlatformAdmin)
-            {
-                <form method="get" action="@Url.Content("~/Admin/Scopes")">
-                    <label class="muted" for="tenantId">目标租户</label>
-                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
-                        @foreach (var tenant in Model.Tenants)
-                        {
-                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
-                        }
-                    </select>
-                </form>
-            }
-            else
-            {
-                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
-            }
-        </div>
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-key"></i>Scope 管理</h4>
+        <p>Scope 声明可申请的权限名称及对应的受众（Audience/资源）；令牌签发时按请求的 Scope 写入 aud。</p>
     </div>
-
-    @if (!string.IsNullOrWhiteSpace(Model.Message))
-    {
-        <div class="alert-info">@Model.Message</div>
-    }
-
-    <h2>新建 Scope</h2>
-    <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="provider-form">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="tenantId" value="@Model.TenantId" />
-        <div class="form-row">
-            <label for="name">Scope 名称*</label>
-            <input id="name" name="name" placeholder="例如 api:internal" />
-        </div>
-        <div class="form-row">
-            <label for="displayName">展示名称</label>
-            <input id="displayName" name="displayName" />
-        </div>
-        <div class="form-row">
-            <label for="description">描述</label>
-            <input id="description" name="description" />
-        </div>
-        <div class="form-row">
-            <label for="audiences">受众（Audience）*</label>
-            <input id="audiences" name="audiences" placeholder="多个用逗号分隔，例如 api-audience,another-audience" />
-        </div>
-        <div class="form-row">
-            <label class="inline-check"><input type="checkbox" name="isEnabled" value="true" checked /> 启用</label>
-        </div>
-        <button type="submit" class="btn btn-primary">创建 Scope</button>
-    </form>
-
-    <h2>Scope 列表</h2>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Scope</th>
-                <th>展示名称</th>
-                <th>受众</th>
-                <th>启用</th>
-                <th>操作</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var scope in Model.Scopes)
+    <div class="page-actions">
+        @if (Model.IsPlatformAdmin)
         {
-            <tr>
-                <td><code>@scope.Name</code></td>
-                <td>
-                    <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="tenant-update-form">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="tenantId" value="@Model.TenantId" />
-                        <input type="hidden" name="originalName" value="@scope.Name" />
-                        <input type="text" name="displayName" value="@scope.DisplayName" />
-                        <input type="text" name="description" value="@scope.Description" placeholder="描述" />
-                        <input type="text" name="audiences" value="@string.Join(",", scope.Audiences)" placeholder="受众" />
-                        <label class="inline-check"><input type="checkbox" name="isEnabled" value="true" checked="@scope.IsEnabled" /> 启用</label>
-                        <button type="submit" class="btn btn-small">保存</button>
-                    </form>
-                </td>
-                <td>@string.Join(", ", scope.Audiences)</td>
-                <td>@(scope.IsEnabled ? "是" : "否")</td>
-                <td>
-                    <form method="post" action="@Url.Content("~/Admin/Scopes/Delete")" onsubmit="return confirm('确认删除该 Scope？');">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="tenantId" value="@Model.TenantId" />
-                        <input type="hidden" name="name" value="@scope.Name" />
-                        <button type="submit" class="btn btn-small">删除</button>
-                    </form>
-                </td>
-            </tr>
+            <form method="get" action="@Url.Content("~/Admin/Scopes")" class="tenant-selector">
+                <label for="tenantId">目标租户</label>
+                <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
+                    @foreach (var tenant in Model.Tenants)
+                    {
+                        <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
+                    }
+                </select>
+            </form>
         }
-        @if (Model.Scopes.Count == 0)
+        else
         {
-            <tr><td colspan="5" class="muted">暂无 Scope 定义</td></tr>
+            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
         }
-        </tbody>
-    </table>
+    </div>
 </section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info" role="alert">@Model.Message</div>
+}
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-plus me-2"></i>新建 Scope</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="name">Scope 名称*</label>
+                    <input class="form-control" id="name" name="name" placeholder="例如 api:internal" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">展示名称</label>
+                    <input class="form-control" id="displayName" name="displayName" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="description">描述</label>
+                    <input class="form-control" id="description" name="description" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="audiences">受众（Audience）*</label>
+                    <input class="form-control" id="audiences" name="audiences" placeholder="多个用逗号分隔，例如 api-audience,another-audience" />
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="isEnabled" name="isEnabled" value="true" checked />
+                        <label class="form-check-label" for="isEnabled">启用</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-plus me-1"></i>创建 Scope</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-list me-2"></i>Scope 列表</h5></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Scope</th>
+                    <th>展示名称 / 描述 / 受众 / 启用</th>
+                    <th>受众</th>
+                    <th>启用</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var scope in Model.Scopes)
+            {
+                <tr>
+                    <td><code>@scope.Name</code></td>
+                    <td>
+                        <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="tenant-update-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="originalName" value="@scope.Name" />
+                            <input type="text" class="form-control form-control-sm" name="displayName" value="@scope.DisplayName" placeholder="展示名称" />
+                            <input type="text" class="form-control form-control-sm" name="description" value="@scope.Description" placeholder="描述" />
+                            <input type="text" class="form-control form-control-sm" name="audiences" value="@string.Join(",", scope.Audiences)" placeholder="受众" />
+                            <label class="inline-check"><input class="form-check-input me-1" type="checkbox" name="isEnabled" value="true" checked="@scope.IsEnabled" /> 启用</label>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">保存</button>
+                        </form>
+                    </td>
+                    <td>@string.Join(", ", scope.Audiences)</td>
+                    <td>
+                        <span class="badge @(scope.IsEnabled ? "bg-success" : "bg-secondary")">@(scope.IsEnabled ? "是" : "否")</span>
+                    </td>
+                    <td>
+                        <form method="post" action="@Url.Content("~/Admin/Scopes/Delete")" onsubmit="return confirm('确认删除该 Scope？');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="name" value="@scope.Name" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Scopes.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">暂无 Scope 定义</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
