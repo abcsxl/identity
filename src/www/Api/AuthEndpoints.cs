@@ -6,6 +6,7 @@ using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Phone;
+using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
@@ -35,6 +36,14 @@ public static class AuthEndpoints
         group.MapPost("/api/account/me/phone", BindOrChangePhoneAsync);
         group.MapPost("/api/auth/social/{scenario}/bind", BindSocialAsync);
         group.MapDelete("/api/account/me/social/{scenario}", UnbindSocialAsync);
+        group.MapGet("/api/account/me/mfa", GetMfaStatusAsync);
+        group.MapPost("/api/account/me/mfa/authenticator", BeginMfaEnrollmentAsync);
+        group.MapPost("/api/account/me/mfa/authenticator/verify", VerifyMfaEnrollmentAsync);
+        group.MapPost("/api/account/me/mfa/disable", DisableMfaAsync);
+        group.MapPost("/api/account/me/mfa/recovery-codes", RegenerateRecoveryCodesAsync);
+        group.MapGet("/api/account/me/sessions", ListSessionsAsync);
+        group.MapDelete("/api/account/me/sessions/{authorizationId}", RevokeSessionAsync);
+        group.MapDelete("/api/account/me/sessions", RevokeAllSessionsAsync);
         return group;
     }
 
@@ -401,6 +410,174 @@ public static class AuthEndpoints
         };
     }
 
+    /// <summary>认证器（TOTP）显示名称，写入 otpauth URI。</summary>
+    private const string MfaIssuer = "Open IdentityServer";
+
+    /// <summary>查询当前账号的多因素认证状态。</summary>
+    private static async Task<IResult> GetMfaStatusAsync(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        var key = await userManager.GetAuthenticatorKeyAsync(user);
+        var recoveryCodesLeft = await userManager.CountRecoveryCodesAsync(user);
+        return Results.Ok(new
+        {
+            enabled = user.TwoFactorEnabled,
+            hasAuthenticator = !string.IsNullOrEmpty(key),
+            recoveryCodesLeft
+        });
+    }
+
+    /// <summary>开始认证器绑定：生成（或复用）密钥并返回 otpauth URI。</summary>
+    private static async Task<IResult> BeginMfaEnrollmentAsync(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        var key = await userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrEmpty(key))
+        {
+            await userManager.ResetAuthenticatorKeyAsync(user);
+            key = await userManager.GetAuthenticatorKeyAsync(user);
+        }
+        if (string.IsNullOrEmpty(key))
+            return Results.Json(new { code = "MFA_KEY_FAILED", message = "生成认证器密钥失败。" }, statusCode: StatusCodes.Status500InternalServerError);
+        var account = Uri.EscapeDataString(user.UserName ?? user.Id.ToString());
+        var issuer = Uri.EscapeDataString(MfaIssuer);
+        var otpauthUri = $"otpauth://totp/{issuer}:{account}?secret={key}&issuer={issuer}&digits=6";
+        return Results.Ok(new { secret = key, otpauthUri });
+    }
+
+    /// <summary>校验认证器验证码并启用 MFA，返回一次性恢复码。</summary>
+    private static async Task<IResult> VerifyMfaEnrollmentAsync(
+        HttpContext httpContext,
+        MfaCodeRequest request,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        var code = NormalizeCode(request.Code);
+        if (code.Length == 0)
+            return Invalid("MFA_CODE_REQUIRED", "验证码不能为空。");
+        if (string.IsNullOrEmpty(await userManager.GetAuthenticatorKeyAsync(user)))
+            return Invalid("MFA_NOT_STARTED", "请先生成认证器密钥。");
+        var valid = await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, code);
+        if (!valid)
+            return Invalid("MFA_CODE_INVALID", "验证码无效。");
+        user.TwoFactorEnabled = true;
+        await userManager.UpdateAsync(user);
+        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        return Results.Ok(new { success = true, recoveryCodes });
+    }
+
+    /// <summary>关闭 MFA：需当前密码或有效验证码，成功后清除认证器密钥。</summary>
+    private static async Task<IResult> DisableMfaAsync(
+        HttpContext httpContext,
+        MfaDisableRequest request,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        if (!string.IsNullOrWhiteSpace(request.Password))
+        {
+            if (!await userManager.CheckPasswordAsync(user, request.Password))
+                return Invalid("INVALID_CREDENTIALS", "密码错误。");
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Code))
+        {
+            var valid = await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, NormalizeCode(request.Code));
+            if (!valid)
+                return Invalid("MFA_CODE_INVALID", "验证码无效。");
+        }
+        else
+        {
+            return Invalid("MFA_VERIFY_REQUIRED", "请输入当前密码或验证码。");
+        }
+        await userManager.ResetAuthenticatorKeyAsync(user);
+        user.TwoFactorEnabled = false;
+        await userManager.UpdateAsync(user);
+        return Results.Ok(new { success = true });
+    }
+
+    /// <summary>重新生成一次性恢复码（需有效认证器验证码）。</summary>
+    private static async Task<IResult> RegenerateRecoveryCodesAsync(
+        HttpContext httpContext,
+        MfaCodeRequest request,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        var valid = await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, NormalizeCode(request.Code));
+        if (!valid)
+            return Invalid("MFA_CODE_INVALID", "验证码无效。");
+        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        return Results.Ok(new { success = true, recoveryCodes });
+    }
+
+    /// <summary>去掉验证码中的空格。</summary>
+    private static string NormalizeCode(string? code) => (code ?? string.Empty).Replace(" ", string.Empty).Trim();
+
+    /// <summary>列出当前账号的有效会话。</summary>
+    private static async Task<IResult> ListSessionsAsync(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        IUserSessionService sessionService,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        return Results.Ok(new { sessions = await sessionService.ListAsync(user.Id, cancellationToken) });
+    }
+
+    /// <summary>吊销当前账号的指定会话。</summary>
+    private static async Task<IResult> RevokeSessionAsync(
+        HttpContext httpContext,
+        string authorizationId,
+        UserManager<ApplicationUser> userManager,
+        IUserSessionService sessionService,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        var revoked = await sessionService.RevokeAsync(user.Id, authorizationId, cancellationToken);
+        return revoked
+            ? Results.Ok(new { success = true })
+            : Results.Json(new { code = "SESSION_NOT_FOUND", message = "会话不存在。" }, statusCode: StatusCodes.Status404NotFound);
+    }
+
+    /// <summary>吊销当前账号全部会话。</summary>
+    private static async Task<IResult> RevokeAllSessionsAsync(
+        HttpContext httpContext,
+        UserManager<ApplicationUser> userManager,
+        IUserSessionService sessionService,
+        CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync(httpContext, userManager, cancellationToken);
+        if (user is null)
+            return Results.Unauthorized();
+        await sessionService.RevokeAllAsync(user.Id, cancellationToken);
+        return Results.Ok(new { success = true });
+    }
+
+    /// <summary>构造统一的 400 错误响应。</summary>
+    private static IResult Invalid(string code, string message)
+        => Results.Json(new { code, message }, statusCode: StatusCodes.Status400BadRequest);
+
     /// <summary>短信发送请求。</summary>
     public sealed record SendSmsCodeRequest(string? ClientId, string? Phone, string? Purpose, string? Type = null);
 
@@ -418,4 +595,10 @@ public static class AuthEndpoints
 
     /// <summary>修改密码请求。</summary>
     public sealed record PasswordChangeRequest(string? ClientId, string? Phone, string? CurrentPassword, string? NewPassword);
+
+    /// <summary>MFA 验证码请求。</summary>
+    public sealed record MfaCodeRequest(string? Code);
+
+    /// <summary>关闭 MFA 请求：密码或验证码二选一。</summary>
+    public sealed record MfaDisableRequest(string? Code, string? Password);
 }

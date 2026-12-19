@@ -33,6 +33,25 @@ public class AccountProfileViewModel
     /// <summary>最近登录时间（UTC）。</summary>
     public DateTime? LastLoginAt { get; set; }
 
+    /// <summary>是否已启用多因素认证。</summary>
+    public bool MfaEnabled { get; set; }
+
+    /// <summary>是否已绑定认证器密钥。</summary>
+    public bool MfaConfigured { get; set; }
+
+    /// <summary>剩余恢复码数量。</summary>
+    public int RecoveryCodesLeft { get; set; }
+
+    /// <summary>一次性恢复码（换行分隔，只显示一次）。</summary>
+    public string? RecoveryCodes { get; set; }
+
+    /// <summary>MFA 操作提示。</summary>
+    public string? MfaMessage { get; set; }
+
+    /// <summary>当前有效会话。</summary>
+    public IReadOnlyList<abcsxl.identity.Application.Auth.Sessions.UserSessionInfo> Sessions { get; set; }
+        = Array.Empty<abcsxl.identity.Application.Auth.Sessions.UserSessionInfo>();
+
     /// <summary>提示消息。</summary>
     public string? Message { get; set; }
 }

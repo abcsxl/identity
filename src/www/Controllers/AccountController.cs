@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.www.Models;
@@ -25,6 +26,7 @@ public class AccountController : Controller
     private readonly ITenantBrandingResolver _brandingResolver;
     private readonly ILogger<AccountController> _logger;
     private readonly IStringLocalizer<SharedResource> _L;
+    private readonly IUserSessionService _sessionService;
 
     /// <summary>构造函数。</summary>
     public AccountController(
@@ -34,7 +36,8 @@ public class AccountController : Controller
         ITenantSettingsService settingsService,
         ITenantBrandingResolver brandingResolver,
         ILogger<AccountController> logger,
-        IStringLocalizer<SharedResource> localizer)
+        IStringLocalizer<SharedResource> localizer,
+        IUserSessionService sessionService)
     {
         _directory = directory;
         _signInManager = signInManager;
@@ -43,6 +46,7 @@ public class AccountController : Controller
         _brandingResolver = brandingResolver;
         _logger = logger;
         _L = localizer;
+        _sessionService = sessionService;
     }
 
     /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
@@ -91,6 +95,8 @@ public class AccountController : Controller
         }
 
         var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        if (result.RequiresTwoFactor)
+            return RedirectToAction(nameof(LoginWith2fa), new { returnUrl = model.ReturnUrl, rememberMe = model.RememberMe });
         if (!result.Succeeded)
         {
             _logger.LogWarning("登录失败: Code={Code}, UserName={UserName}", model.Code, model.UserName);
@@ -106,10 +112,51 @@ public class AccountController : Controller
         if (await IsPasswordChangeRequiredAsync(user))
             return RedirectToAction(nameof(ChangePassword), new { returnUrl = model.ReturnUrl });
 
-        if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-            return LocalRedirect(model.ReturnUrl);
+        return RedirectAfterLogin(model.ReturnUrl);
+    }
 
-        // 租户级入口登录后保持在 /tenants/{code}/Admin 下，避免跳回根路径丢失租户上下文。
+    /// <summary>二次验证页：输入认证器验证码或一次性恢复码。</summary>
+    [HttpGet]
+    public IActionResult LoginWith2fa(string? returnUrl = null, bool rememberMe = false)
+        => View(new TwoFactorViewModel { ReturnUrl = returnUrl, RememberMe = rememberMe });
+
+    /// <summary>处理二次验证并完成登录。</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoginWith2fa(TwoFactorViewModel model)
+    {
+        var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
+        if (user is null)
+            return RedirectToAction(nameof(Login));
+        var code = (model.Code ?? string.Empty).Replace(" ", string.Empty).Trim();
+        if (code.Length == 0)
+        {
+            model.ErrorMessage = _L["AuthError.CodeRequired"].Value;
+            return View(model);
+        }
+
+        var result = await _signInManager.TwoFactorAuthenticatorSignInAsync(code, model.RememberMe, false);
+        if (!result.Succeeded && !result.IsLockedOut)
+        {
+            // 认证器验证码失败时，再尝试一次性恢复码。
+            result = await _signInManager.TwoFactorRecoveryCodeSignInAsync(code);
+        }
+        if (!result.Succeeded)
+        {
+            model.ErrorMessage = result.IsLockedOut ? _L["AuthError.AccountLocked"].Value : _L["AuthError.InvalidMfaCode"].Value;
+            return View(model);
+        }
+
+        if (await IsPasswordChangeRequiredAsync(user))
+            return RedirectToAction(nameof(ChangePassword), new { returnUrl = model.ReturnUrl });
+        return RedirectAfterLogin(model.ReturnUrl);
+    }
+
+    /// <summary>登录成功后的统一跳转：本地 returnUrl 优先，否则回租户管理台。</summary>
+    private IActionResult RedirectAfterLogin(string? returnUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
         if (!string.IsNullOrEmpty(Request.PathBase.Value))
             return LocalRedirect(Request.PathBase.Value + "/Admin");
         return RedirectToAction("Index", "Admin");
@@ -138,6 +185,12 @@ public class AccountController : Controller
             IsBackendAccount = user.IsBackendAccount,
             MustChangePassword = user.MustChangePassword,
             LastLoginAt = user.LastLoginAt,
+            MfaEnabled = user.TwoFactorEnabled,
+            MfaConfigured = !string.IsNullOrEmpty(await _userManager.GetAuthenticatorKeyAsync(user)),
+            RecoveryCodesLeft = await _userManager.CountRecoveryCodesAsync(user),
+            RecoveryCodes = TempData["RecoveryCodes"] as string,
+            MfaMessage = TempData["MfaMessage"] as string,
+            Sessions = await _sessionService.ListAsync(user.Id),
             Message = TempData["ProfileMessage"] as string
         });
     }
@@ -159,6 +212,130 @@ public class AccountController : Controller
             ? _L["Msg.AccountProfileUpdated"].Value
             : _L["AuthError.UpdateFailed", string.Join(_L["Common.ErrorSeparator"], result.Errors.Select(x => x.Description))].Value;
         return RedirectToAction(nameof(Profile));
+    }
+
+    /// <summary>开始绑定认证器：生成密钥并展示 otpauth URI。</summary>
+    [HttpGet]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    public async Task<IActionResult> EnableMfa()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var key = await _userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrEmpty(key))
+        {
+            await _userManager.ResetAuthenticatorKeyAsync(user);
+            key = await _userManager.GetAuthenticatorKeyAsync(user);
+        }
+        var account = Uri.EscapeDataString(user.UserName ?? user.Id.ToString());
+        var issuer = Uri.EscapeDataString("Open IdentityServer");
+        return View("MfaSetup", new MfaSetupViewModel
+        {
+            Secret = key ?? string.Empty,
+            OtpauthUri = $"otpauth://totp/{issuer}:{account}?secret={key}&issuer={issuer}&digits=6",
+            Message = TempData["MfaMessage"] as string
+        });
+    }
+
+    /// <summary>校验认证器验证码并启用 MFA，返回一次性恢复码。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EnableMfa(string? code)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var normalized = (code ?? string.Empty).Replace(" ", string.Empty).Trim();
+        if (normalized.Length == 0)
+        {
+            TempData["MfaMessage"] = _L["Mfa.CodeRequired"].Value;
+            return RedirectToAction(nameof(EnableMfa));
+        }
+        var valid = await _userManager.VerifyTwoFactorTokenAsync(user, _userManager.Options.Tokens.AuthenticatorTokenProvider, normalized);
+        if (!valid)
+        {
+            TempData["MfaMessage"] = _L["Mfa.CodeInvalid"].Value;
+            return RedirectToAction(nameof(EnableMfa));
+        }
+        user.TwoFactorEnabled = true;
+        await _userManager.UpdateAsync(user);
+        var codes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        TempData["RecoveryCodes"] = string.Join("\n", codes ?? Array.Empty<string>());
+        TempData["ProfileMessage"] = _L["Mfa.Enabled"].Value;
+        return RedirectToAction(nameof(Profile));
+    }
+
+    /// <summary>关闭 MFA：验证码校验通过后清除认证器。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DisableMfa(string? code)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var normalized = (code ?? string.Empty).Replace(" ", string.Empty).Trim();
+        var valid = await _userManager.VerifyTwoFactorTokenAsync(user, _userManager.Options.Tokens.AuthenticatorTokenProvider, normalized);
+        TempData["MfaMessage"] = valid ? _L["Mfa.Disabled"].Value : _L["Mfa.CodeInvalid"].Value;
+        if (valid)
+        {
+            await _userManager.ResetAuthenticatorKeyAsync(user);
+            user.TwoFactorEnabled = false;
+            await _userManager.UpdateAsync(user);
+        }
+        return RedirectToAction(nameof(Profile));
+    }
+
+    /// <summary>重新生成一次性恢复码（需有效认证器验证码）。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegenerateRecoveryCodes(string? code)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var normalized = (code ?? string.Empty).Replace(" ", string.Empty).Trim();
+        var valid = await _userManager.VerifyTwoFactorTokenAsync(user, _userManager.Options.Tokens.AuthenticatorTokenProvider, normalized);
+        if (!valid)
+        {
+            TempData["MfaMessage"] = _L["Mfa.CodeInvalid"].Value;
+            return RedirectToAction(nameof(Profile));
+        }
+        var codes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        TempData["RecoveryCodes"] = string.Join("\n", codes ?? Array.Empty<string>());
+        TempData["MfaMessage"] = _L["Mfa.RecoveryRegenerated"].Value;
+        return RedirectToAction(nameof(Profile));
+    }
+
+    /// <summary>吊销指定登录会话。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevokeSession(string authorizationId)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var revoked = await _sessionService.RevokeAsync(user.Id, authorizationId ?? string.Empty);
+        TempData["ProfileMessage"] = revoked ? _L["Msg.SessionRevoked"].Value : _L["Msg.SessionNotFound"].Value;
+        return RedirectToAction(nameof(Profile));
+    }
+
+    /// <summary>退出所有设备：吊销全部会话并退出当前登录。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevokeAllSessions()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        await _sessionService.RevokeAllAsync(user.Id);
+        await _signInManager.SignOutAsync();
+        return RedirectToAction(nameof(Login));
     }
 
     /// <summary>展示修改密码页（登录后访问）。</summary>

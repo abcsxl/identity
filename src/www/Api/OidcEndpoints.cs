@@ -282,6 +282,9 @@ public static class OidcEndpoints
             }
 
             await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+            // 直接 grant 不做二次验证：已启用 MFA 的账号必须走浏览器登录页，避免绕过第二因素。
+            if (user.TwoFactorEnabled)
+                throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
             user.AccessFailedCount = 0;
             user.LockoutEnd = null;
             user.LastLoginAt = DateTime.UtcNow;
@@ -338,6 +341,8 @@ public static class OidcEndpoints
                 EnsureLoginEligible(user);
                 await clientPolicyService.EnsureUserLoginAllowedAsync(tenantId, request.ClientId ?? string.Empty, user, cancellationToken);
                 await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+                if (user.TwoFactorEnabled)
+                    throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
                 if (!user.PhoneNumberConfirmed)
                 {
                     user.PhoneNumberConfirmed = true;
@@ -440,6 +445,8 @@ public static class OidcEndpoints
                 EnsureLoginEligible(user);
                 await clientPolicyService.EnsureUserLoginAllowedAsync(tenantId, request.ClientId ?? string.Empty, user, cancellationToken);
                 await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+                if (user.TwoFactorEnabled)
+                    throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
             }
 
             user.AccessFailedCount = 0;

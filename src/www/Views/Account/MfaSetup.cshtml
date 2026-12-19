@@ -1,0 +1,44 @@
+@model MfaSetupViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = L["Mfa.SetupTitle"];
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-shield-halved"></i>@L["Mfa.SetupTitle"]</h4>
+        <p>@L["Mfa.SetupHint"]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Content("~/Account/Profile")"><i class="fas fa-arrow-left me-1"></i>@L["Nav.MyAccount"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-key me-2"></i>@L["Mfa.SetupTitle"]</h5></div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert alert-info" role="alert">@Model.Message</div>
+        }
+        <div class="mb-3">
+            <div class="form-label">@L["Mfa.Secret"]</div>
+            <code class="d-block p-2 bg-light border rounded">@Model.Secret</code>
+        </div>
+        <div class="mb-3">
+            <div class="form-label">@L["Mfa.OtpUri"]</div>
+            <code class="d-block p-2 bg-light border rounded text-break">@Model.OtpauthUri</code>
+        </div>
+        <form method="post" action="@Url.Content("~/Account/EnableMfa")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label" for="code">@L["Mfa.CodeLabel"]</label>
+                <input class="form-control" id="code" name="code" autocomplete="one-time-code" inputmode="numeric" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i>@L["Mfa.Verify"]</button>
+            </div>
+        </form>
+    </div>
+</div>

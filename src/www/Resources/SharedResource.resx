@@ -422,4 +422,39 @@
   <data name="AuthError.PasswordMismatch" xml:space="preserve"><value>The new passwords do not match.</value></data>
   <data name="AuthError.ChangePasswordFailed" xml:space="preserve"><value>Failed to change the password: {0}</value></data>
   <data name="AuthError.TenantNotFound" xml:space="preserve"><value>No tenant found for this sign-in entry.</value></data>
+  <data name="AuthError.CodeRequired" xml:space="preserve"><value>Enter the code.</value></data>
+  <data name="AuthError.InvalidMfaCode" xml:space="preserve"><value>Invalid code.</value></data>
+  <data name="LoginWith2fa.Title" xml:space="preserve"><value>Two-factor verification</value></data>
+  <data name="LoginWith2fa.Hint" xml:space="preserve"><value>Enter the code from your authenticator app, or a recovery code.</value></data>
+  <data name="Mfa.Title" xml:space="preserve"><value>Two-factor authentication</value></data>
+  <data name="Mfa.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Mfa.StatusEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Mfa.StatusDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Mfa.Enable" xml:space="preserve"><value>Enable authenticator</value></data>
+  <data name="Mfa.Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Mfa.Regenerate" xml:space="preserve"><value>Regenerate recovery codes</value></data>
+  <data name="Mfa.RecoveryCodesLeft" xml:space="preserve"><value>Recovery codes left: {0}</value></data>
+  <data name="Mfa.CodeLabel" xml:space="preserve"><value>Authenticator code</value></data>
+  <data name="Mfa.Verify" xml:space="preserve"><value>Verify</value></data>
+  <data name="Mfa.SetupTitle" xml:space="preserve"><value>Bind authenticator</value></data>
+  <data name="Mfa.SetupHint" xml:space="preserve"><value>Add the secret to your authenticator app, then enter the 6-digit code.</value></data>
+  <data name="Mfa.Secret" xml:space="preserve"><value>Secret</value></data>
+  <data name="Mfa.OtpUri" xml:space="preserve"><value>otpauth URI</value></data>
+  <data name="Mfa.CodeRequired" xml:space="preserve"><value>Enter the code.</value></data>
+  <data name="Mfa.CodeInvalid" xml:space="preserve"><value>Invalid code.</value></data>
+  <data name="Mfa.Enabled" xml:space="preserve"><value>Two-factor authentication enabled.</value></data>
+  <data name="Mfa.Disabled" xml:space="preserve"><value>Two-factor authentication disabled.</value></data>
+  <data name="Mfa.RecoveryRegenerated" xml:space="preserve"><value>Recovery codes regenerated.</value></data>
+  <data name="Mfa.RecoveryCodesTitle" xml:space="preserve"><value>Recovery codes (shown once)</value></data>
+  <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>Store them safely; each code can be used once if you lose the authenticator.</value></data>
+  <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>Store them safely; each code can be used once if you lose the authenticator.</value></data>
+  <data name="Sessions.Title" xml:space="preserve"><value>Active sessions</value></data>
+  <data name="Sessions.Empty" xml:space="preserve"><value>No active sessions.</value></data>
+  <data name="Sessions.Client" xml:space="preserve"><value>Client</value></data>
+  <data name="Sessions.Created" xml:space="preserve"><value>Created (UTC)</value></data>
+  <data name="Sessions.Expires" xml:space="preserve"><value>Expires (UTC)</value></data>
+  <data name="Sessions.Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Sessions.RevokeAll" xml:space="preserve"><value>Sign out all devices</value></data>
+  <data name="Msg.SessionRevoked" xml:space="preserve"><value>Session revoked.</value></data>
+  <data name="Msg.SessionNotFound" xml:space="preserve"><value>Session not found.</value></data>
 </root>

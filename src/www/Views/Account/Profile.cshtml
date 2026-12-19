@@ -43,6 +43,112 @@
 </div>
 
 <div class="card">
+    <div class="card-header"><h5><i class="fas fa-shield-halved me-2"></i>@L["Mfa.Title"]</h5></div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.MfaMessage))
+        {
+            <div class="alert alert-info" role="alert">@Model.MfaMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.RecoveryCodes))
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>@L["Mfa.RecoveryCodesTitle"]</strong>
+                <pre class="mb-2 mt-2">@Model.RecoveryCodes</pre>
+                <span class="small">@L["Mfa.RecoveryCodesHint"]</span>
+            </div>
+        }
+        <p class="mb-3">
+            @L["Mfa.Status"]:
+            <span class="badge @(Model.MfaEnabled ? "bg-success" : "bg-secondary")">@(Model.MfaEnabled ? L["Mfa.StatusEnabled"] : L["Mfa.StatusDisabled"])</span>
+            @if (Model.MfaEnabled)
+            {
+                <span class="text-muted small ms-2">@L["Mfa.RecoveryCodesLeft", Model.RecoveryCodesLeft]</span>
+            }
+        </p>
+        @if (!Model.MfaEnabled)
+        {
+            <a class="btn btn-primary" href="@Url.Content("~/Account/EnableMfa")"><i class="fas fa-shield-halved me-1"></i>@L["Mfa.Enable"]</a>
+        }
+        else
+        {
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Content("~/Account/DisableMfa")">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label" for="disableCode">@L["Mfa.CodeLabel"]</label>
+                        <div class="input-group">
+                            <input class="form-control" id="disableCode" name="code" autocomplete="one-time-code" inputmode="numeric" />
+                            <button type="submit" class="btn btn-outline-danger">@L["Mfa.Disable"]</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Content("~/Account/RegenerateRecoveryCodes")">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label" for="regenCode">@L["Mfa.CodeLabel"]</label>
+                        <div class="input-group">
+                            <input class="form-control" id="regenCode" name="code" autocomplete="one-time-code" inputmode="numeric" />
+                            <button type="submit" class="btn btn-outline-secondary">@L["Mfa.Regenerate"]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5><i class="fas fa-desktop me-2"></i>@L["Sessions.Title"]</h5>
+        @if (Model.Sessions.Count > 0)
+        {
+            <form method="post" action="@Url.Content("~/Account/RevokeAllSessions")" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-sign-out-alt me-1"></i>@L["Sessions.RevokeAll"]</button>
+            </form>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.Sessions.Count == 0)
+        {
+            <p class="text-muted mb-0">@L["Sessions.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>@L["Sessions.Client"]</th>
+                            <th>@L["Sessions.Created"]</th>
+                            <th>@L["Sessions.Expires"]</th>
+                            <th>@L["Common.Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var session in Model.Sessions)
+                    {
+                        <tr>
+                            <td><code>@(string.IsNullOrWhiteSpace(session.ClientId) ? "—" : session.ClientId)</code></td>
+                            <td>@(session.CreatedAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                            <td>@(session.ExpiresAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                            <td>
+                                <form method="post" action="@Url.Content("~/Account/RevokeSession")" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="authorizationId" value="@session.AuthorizationId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@L["Sessions.Revoke"]</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
     <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>@L["AccountProfile.Info"]</h5></div>
     <div class="card-body">
         <dl class="row mb-0">
