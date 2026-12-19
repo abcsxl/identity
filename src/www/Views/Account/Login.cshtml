@@ -6,8 +6,8 @@
     ViewData["Title"] = L["Auth.Login"];
 }
 
-<h1>@Model.Branding.LoginTitle</h1>
-<p class="auth-subtitle">@Model.Branding.LoginSubtitle</p>
+<h1>@(string.IsNullOrWhiteSpace(Model.Branding.LoginTitle) ? L["Auth.LoginTitle", Model.Branding.BrandName] : Model.Branding.LoginTitle)</h1>
+<p class="auth-subtitle">@(string.IsNullOrWhiteSpace(Model.Branding.LoginSubtitle) ? L["Auth.LoginSubtitle", Model.Branding.TenantCode] : Model.Branding.LoginSubtitle)</p>
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
 {
     <div class="alert alert-danger text-start" role="alert">@Model.ErrorMessage</div>

@@ -34,6 +34,8 @@
   <data name="Nav.MyAccount" xml:space="preserve"><value>我的账号</value></data>
   <data name="Nav.ChangePassword" xml:space="preserve"><value>修改密码</value></data>
   <data name="Nav.SignOut" xml:space="preserve"><value>退出登录</value></data>
+  <data name="Auth.LoginTitle" xml:space="preserve"><value>登录 {0}</value></data>
+  <data name="Auth.LoginSubtitle" xml:space="preserve"><value>租户：{0}</value></data>
   <data name="Auth.Login" xml:space="preserve"><value>登录</value></data>
   <data name="Auth.UserName" xml:space="preserve"><value>用户名</value></data>
   <data name="Auth.Password" xml:space="preserve"><value>密码</value></data>
@@ -259,4 +261,24 @@
   <data name="AccountProfile.MustChangePassword" xml:space="preserve"><value>需要修改密码</value></data>
   <data name="AccountProfile.Normal" xml:space="preserve"><value>正常</value></data>
   <data name="AccountProfile.LastLogin" xml:space="preserve"><value>最近登录（UTC）</value></data>
+  <data name="IdentityError.Default" xml:space="preserve"><value>发生未知错误。</value></data>
+  <data name="IdentityError.ConcurrencyFailure" xml:space="preserve"><value>并发冲突，对象已被修改。</value></data>
+  <data name="IdentityError.PasswordMismatch" xml:space="preserve"><value>密码不正确。</value></data>
+  <data name="IdentityError.InvalidToken" xml:space="preserve"><value>令牌无效。</value></data>
+  <data name="IdentityError.LoginAlreadyAssociated" xml:space="preserve"><value>该登录方式已关联其他用户。</value></data>
+  <data name="IdentityError.InvalidUserName" xml:space="preserve"><value>用户名「{0}」无效，只能包含字母或数字。</value></data>
+  <data name="IdentityError.InvalidEmail" xml:space="preserve"><value>邮箱「{0}」无效。</value></data>
+  <data name="IdentityError.DuplicateUserName" xml:space="preserve"><value>用户名「{0}」已被占用。</value></data>
+  <data name="IdentityError.DuplicateEmail" xml:space="preserve"><value>邮箱「{0}」已被占用。</value></data>
+  <data name="IdentityError.InvalidRoleName" xml:space="preserve"><value>角色名「{0}」无效。</value></data>
+  <data name="IdentityError.DuplicateRoleName" xml:space="preserve"><value>角色名「{0}」已被占用。</value></data>
+  <data name="IdentityError.UserAlreadyHasPassword" xml:space="preserve"><value>用户已设置密码。</value></data>
+  <data name="IdentityError.UserLockoutNotEnabled" xml:space="preserve"><value>该用户未启用锁定。</value></data>
+  <data name="IdentityError.UserAlreadyInRole" xml:space="preserve"><value>用户已属于角色「{0}」。</value></data>
+  <data name="IdentityError.UserNotInRole" xml:space="preserve"><value>用户不属于角色「{0}」。</value></data>
+  <data name="IdentityError.PasswordTooShort" xml:space="preserve"><value>密码长度至少为 {0} 位。</value></data>
+  <data name="IdentityError.PasswordRequiresNonAlphanumeric" xml:space="preserve"><value>密码必须包含至少一个非字母数字字符。</value></data>
+  <data name="IdentityError.PasswordRequiresDigit" xml:space="preserve"><value>密码必须包含至少一个数字。</value></data>
+  <data name="IdentityError.PasswordRequiresLower" xml:space="preserve"><value>密码必须包含至少一个小写字母。</value></data>
+  <data name="IdentityError.PasswordRequiresUpper" xml:space="preserve"><value>密码必须包含至少一个大写字母。</value></data>
 </root>

@@ -41,6 +41,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new TenantBrandingFilter()));
 builder.Services.AddScoped<ITenantBrandingResolver, TenantBrandingResolver>();
+// 覆盖 Identity 默认错误描述，让中文界面不再出现框架英文提示。
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IdentityErrorDescriber, LocalizedIdentityErrorDescriber>();
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));

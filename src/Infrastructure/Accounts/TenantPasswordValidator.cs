@@ -12,11 +12,13 @@ namespace abcsxl.identity.Infrastructure.Accounts;
 public sealed class TenantPasswordValidator : IPasswordValidator<ApplicationUser>
 {
     private readonly ITenantSettingsService _settingsService;
+    private readonly IdentityErrorDescriber _errorDescriber;
 
     /// <summary>构造函数。</summary>
-    public TenantPasswordValidator(ITenantSettingsService settingsService)
+    public TenantPasswordValidator(ITenantSettingsService settingsService, IdentityErrorDescriber errorDescriber)
     {
         _settingsService = settingsService;
+        _errorDescriber = errorDescriber;
     }
 
     /// <summary>按用户所属租户的密码设置校验密码。</summary>
@@ -38,18 +40,18 @@ public sealed class TenantPasswordValidator : IPasswordValidator<ApplicationUser
 
         var errors = new List<IdentityError>();
         if (password.Length < minLength)
-            errors.Add(new IdentityError { Code = "PasswordTooShort", Description = $"密码长度至少为 {minLength} 位。" });
+            errors.Add(_errorDescriber.PasswordTooShort(minLength));
 
         if (requireComplexity)
         {
             if (!password.Any(char.IsUpper))
-                errors.Add(new IdentityError { Code = "PasswordRequiresUpper", Description = "密码必须包含大写字母。" });
+                errors.Add(_errorDescriber.PasswordRequiresUpper());
             if (!password.Any(char.IsLower))
-                errors.Add(new IdentityError { Code = "PasswordRequiresLower", Description = "密码必须包含小写字母。" });
+                errors.Add(_errorDescriber.PasswordRequiresLower());
             if (!password.Any(char.IsDigit))
-                errors.Add(new IdentityError { Code = "PasswordRequiresDigit", Description = "密码必须包含数字。" });
+                errors.Add(_errorDescriber.PasswordRequiresDigit());
             if (password.All(char.IsLetterOrDigit))
-                errors.Add(new IdentityError { Code = "PasswordRequiresNonAlphanumeric", Description = "密码必须包含符号。" });
+                errors.Add(_errorDescriber.PasswordRequiresNonAlphanumeric());
         }
 
         return errors.Count == 0 ? IdentityResult.Success : IdentityResult.Failed(errors.ToArray());
