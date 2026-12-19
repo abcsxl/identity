@@ -47,9 +47,11 @@
                 {
                     var hasOverride = group.Overrides.ContainsKey(definition.Key);
                     group.Values.TryGetValue(definition.Key, out var value);
+                    var localizedName = L[definition.DisplayNameKey];
+                    var localizedDescription = L[definition.DescriptionKey];
                     <div class="mb-3">
                         <label class="form-label" for="v_@(group.Namespace)_@(definition.Key)">
-                            @definition.DisplayName
+                            @(localizedName.ResourceNotFound ? definition.DisplayName : localizedName.Value)
                             @if (hasOverride)
                             {
                                 <span class="badge bg-success ms-1">@L["Settings.Overridden"]</span>
@@ -61,7 +63,7 @@
                         </label>
                         <input class="form-control" id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" />
                         <div class="field-hint">
-                            @definition.Description
+                            @(localizedDescription.ResourceNotFound ? definition.Description : localizedDescription.Value)
                             @L["Settings.DefaultValue", definition.DefaultValue]
                             @if (definition.MinValue.HasValue || definition.MaxValue.HasValue)
                             {

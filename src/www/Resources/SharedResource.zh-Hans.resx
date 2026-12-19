@@ -281,4 +281,26 @@
   <data name="IdentityError.PasswordRequiresDigit" xml:space="preserve"><value>密码必须包含至少一个数字。</value></data>
   <data name="IdentityError.PasswordRequiresLower" xml:space="preserve"><value>密码必须包含至少一个小写字母。</value></data>
   <data name="IdentityError.PasswordRequiresUpper" xml:space="preserve"><value>密码必须包含至少一个大写字母。</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Name" xml:space="preserve"><value>登录失败锁定次数</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Description" xml:space="preserve"><value>连续密码登录失败达到该次数后锁定账号</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Name" xml:space="preserve"><value>锁定分钟数</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Description" xml:space="preserve"><value>账号锁定持续时间（分钟）</value></data>
+  <data name="TenantSetting.password.minLength.Name" xml:space="preserve"><value>密码最小长度</value></data>
+  <data name="TenantSetting.password.minLength.Description" xml:space="preserve"><value>设置密码时的最小长度</value></data>
+  <data name="TenantSetting.password.requireComplexity.Name" xml:space="preserve"><value>密码复杂度</value></data>
+  <data name="TenantSetting.password.requireComplexity.Description" xml:space="preserve"><value>是否要求同时包含大小写字母、数字与符号</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Name" xml:space="preserve"><value>首次登录强制改密</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Description" xml:space="preserve"><value>管理员创建/重置密码的账号标记 MustChangePassword 时是否强制先改密</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Name" xml:space="preserve"><value>刷新令牌绑定设备</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Description" xml:space="preserve"><value>是否将刷新令牌绑定到登录请求携带的 device_id，刷新时设备不一致则拒绝</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Name" xml:space="preserve"><value>访问令牌有效期（分钟）</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Description" xml:space="preserve"><value>Access Token 有效期</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Name" xml:space="preserve"><value>刷新令牌有效期（天）</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Description" xml:space="preserve"><value>Refresh Token 有效期</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Name" xml:space="preserve"><value>短信发送间隔（秒）</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Description" xml:space="preserve"><value>同手机号同用途最短发送间隔</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Name" xml:space="preserve"><value>每日短信上限</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>同一手机号每日发送验证码上限</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>允许的登录方式</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>允许的登录方式列表（password,sms,social）</value></data>
 </root>

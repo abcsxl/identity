@@ -280,4 +280,26 @@
   <data name="IdentityError.PasswordRequiresDigit" xml:space="preserve"><value>Passwords must have at least one digit ('0'-'9').</value></data>
   <data name="IdentityError.PasswordRequiresLower" xml:space="preserve"><value>Passwords must have at least one lowercase ('a'-'z').</value></data>
   <data name="IdentityError.PasswordRequiresUpper" xml:space="preserve"><value>Passwords must have at least one uppercase ('A'-'Z').</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Name" xml:space="preserve"><value>Failed sign-in lockout threshold</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Description" xml:space="preserve"><value>Lock the account after this many consecutive failed password sign-ins</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Name" xml:space="preserve"><value>Lockout duration (minutes)</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Description" xml:space="preserve"><value>How long the account stays locked (minutes)</value></data>
+  <data name="TenantSetting.password.minLength.Name" xml:space="preserve"><value>Minimum password length</value></data>
+  <data name="TenantSetting.password.minLength.Description" xml:space="preserve"><value>Minimum length when setting a password</value></data>
+  <data name="TenantSetting.password.requireComplexity.Name" xml:space="preserve"><value>Password complexity</value></data>
+  <data name="TenantSetting.password.requireComplexity.Description" xml:space="preserve"><value>Require upper and lower case letters, digits and symbols</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Name" xml:space="preserve"><value>Force password change at first sign-in</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Description" xml:space="preserve"><value>When an account is marked MustChangePassword, require the password to be changed before use</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Name" xml:space="preserve"><value>Bind refresh token to device</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Description" xml:space="preserve"><value>Bind refresh tokens to the device_id sent at sign-in; reject refreshes from another device</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Name" xml:space="preserve"><value>Access token lifetime (minutes)</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Description" xml:space="preserve"><value>Access token validity</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Name" xml:space="preserve"><value>Refresh token lifetime (days)</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Description" xml:space="preserve"><value>Refresh token validity</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Name" xml:space="preserve"><value>SMS send interval (seconds)</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Description" xml:space="preserve"><value>Minimum interval between codes for the same phone and purpose</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Name" xml:space="preserve"><value>Daily SMS limit</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>Maximum codes sent to one phone per day</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>Allowed sign-in methods</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>Allowed sign-in methods (password,sms,social)</value></data>
 </root>
