@@ -31,13 +31,8 @@
 </head>
 <body class="auth-body">
     <div class="auth-container">
-        @{
-            var cultureReturnUrl = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
-        }
-        <div class="d-flex justify-content-end gap-2 mb-2 small">
-            <a href="@Url.Action("SetCulture", "Account", new { culture = "zh-Hans", returnUrl = cultureReturnUrl })" class="text-decoration-none">中文</a>
-            <span class="text-muted">/</span>
-            <a href="@Url.Action("SetCulture", "Account", new { culture = "en", returnUrl = cultureReturnUrl })" class="text-decoration-none">EN</a>
+        <div class="d-flex justify-content-end mb-2">
+            <partial name="_LanguageSwitcher" />
         </div>
         <div class="auth-card">
             @if (branding.HasLogo)
