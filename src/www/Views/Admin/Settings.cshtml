@@ -3,61 +3,61 @@
     ViewData["Title"] = "租户设置";
 }
 
-<section class="panel">
-    <div class="page-title-row">
-        <div>
-            <h1>租户设置</h1>
-            <p class="muted">租户覆盖值优先于平台默认（system 租户）与内置默认值；空值提交表示删除覆盖。</p>
-        </div>
-        <div class="tenant-selector">
-            @if (Model.IsPlatformAdmin)
-            {
-                <form method="get" action="@Url.Content("~/Admin/Settings")">
-                    <label class="muted" for="tenantId">目标租户</label>
-                    <select id="tenantId" name="tenantId" onchange="this.form.submit()">
-                        @foreach (var tenant in Model.Tenants)
-                        {
-                            <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
-                        }
-                    </select>
-                </form>
-            }
-            else
-            {
-                <span class="muted">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
-            }
-        </div>
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-sliders-h"></i>租户设置</h4>
+        <p>租户覆盖值优先于平台默认（system 租户）与内置默认值；空值提交表示删除覆盖。</p>
     </div>
+    <div class="page-actions">
+        @if (Model.IsPlatformAdmin)
+        {
+            <form method="get" action="@Url.Content("~/Admin/Settings")" class="tenant-selector">
+                <label for="tenantId">目标租户</label>
+                <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
+                    @foreach (var tenant in Model.Tenants)
+                    {
+                        <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
+                    }
+                </select>
+            </form>
+        }
+        else
+        {
+            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+        }
+    </div>
+</section>
 
-    @if (!string.IsNullOrWhiteSpace(Model.Message))
-    {
-        <div class="alert-info">@Model.Message</div>
-    }
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info" role="alert">@Model.Message</div>
+}
 
-    @foreach (var group in Model.Groups)
-    {
-        <div class="settings-group">
-            <h2>@group.Namespace</h2>
-            <form method="post" action="@Url.Content("~/Admin/Settings/Save")" class="provider-form">
+@foreach (var group in Model.Groups)
+{
+    <div class="card">
+        <div class="card-header"><h5><i class="fas fa-cog me-2"></i>@group.Namespace</h5></div>
+        <div class="card-body">
+            <form method="post" action="@Url.Content("~/Admin/Settings/Save")" class="form-narrow">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="TenantId" value="@Model.TenantId" />
                 @foreach (var definition in group.Definitions)
                 {
                     var hasOverride = group.Overrides.ContainsKey(definition.Key);
                     group.Values.TryGetValue(definition.Key, out var value);
-                    <div class="form-row">
-                        <label for="v_@(group.Namespace)_@(definition.Key)">
+                    <div class="mb-3">
+                        <label class="form-label" for="v_@(group.Namespace)_@(definition.Key)">
                             @definition.DisplayName
                             @if (hasOverride)
                             {
-                                <span class="badge badge-ok">已覆盖</span>
+                                <span class="badge bg-success ms-1">已覆盖</span>
                             }
                             else
                             {
-                                <span class="badge">默认</span>
+                                <span class="badge bg-secondary ms-1">默认</span>
                             }
                         </label>
-                        <input id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" />
+                        <input class="form-control" id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" />
                         <div class="field-hint">
                             @definition.Description
                             默认值：@definition.DefaultValue
@@ -69,10 +69,10 @@
                     </div>
                 }
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">保存 @group.Namespace</button>
-                    <button type="submit" class="btn" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">恢复默认</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>保存 @group.Namespace</button>
+                    <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">恢复默认</button>
                 </div>
             </form>
         </div>
-    }
-</section>
+    </div>
+}

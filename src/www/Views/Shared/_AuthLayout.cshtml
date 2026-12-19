@@ -1,0 +1,76 @@
+@using abcsxl.identity.www.Services
+@{
+    var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
+}
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @branding.BrandName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (!string.IsNullOrWhiteSpace(branding.FaviconUrl))
+    {
+        <link rel="icon" href="@branding.FaviconUrl" />
+    }
+    else
+    {
+        <link rel="icon" href="data:," />
+    }
+    <style>
+        :root {
+            --brand-primary: @branding.PrimaryColor;
+            --brand-primary-hover: @branding.PrimaryHoverColor;
+            --brand-bg: @branding.BackgroundColor;
+        }
+    </style>
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <div class="auth-card">
+            @if (branding.HasLogo)
+            {
+                <img class="auth-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
+            }
+            else
+            {
+                <div class="auth-logo-placeholder"><i class="fas fa-shield-halved"></i></div>
+            }
+            @RenderBody()
+        </div>
+        @if (branding.HasFooter)
+        {
+            <footer class="auth-footer">
+                @if (!string.IsNullOrWhiteSpace(branding.FooterText))
+                {
+                    <p>@branding.FooterText</p>
+                }
+                <p class="auth-footer-links">
+                    @if (!string.IsNullOrWhiteSpace(branding.SupportEmail))
+                    {
+                        <span>客服邮箱：<a href="mailto:@branding.SupportEmail">@branding.SupportEmail</a></span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(branding.SupportPhone))
+                    {
+                        <span>客服电话：<a href="tel:@branding.SupportPhone">@branding.SupportPhone</a></span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(branding.WebsiteUrl))
+                    {
+                        <a href="@branding.WebsiteUrl" target="_blank" rel="noopener noreferrer">官网</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(branding.TermsUrl))
+                    {
+                        <a href="@branding.TermsUrl" target="_blank" rel="noopener noreferrer">服务条款</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(branding.PrivacyUrl))
+                    {
+                        <a href="@branding.PrivacyUrl" target="_blank" rel="noopener noreferrer">隐私政策</a>
+                    }
+                </p>
+            </footer>
+        }
+    </div>
+</body>
+</html>

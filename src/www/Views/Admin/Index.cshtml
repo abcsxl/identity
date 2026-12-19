@@ -1,45 +1,60 @@
 @model AdminIndexViewModel
 @{
-    ViewData["Title"] = "管理首页";
+    ViewData["Title"] = "概览";
 }
 
-<section class="panel">
-    <h1>认证服务管理</h1>
-    <p class="muted">当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Code</p>
-    <p class="admin-links">
-        @if (User.IsInRole("platform_admin"))
-        {
-            <a class="btn" href="@Url.Content("~/Admin/Tenants")">租户管理</a>
-        }
-        <a class="btn" href="@Url.Content("~/Admin/Settings")">租户设置</a>
-        <a class="btn" href="@Url.Content("~/Admin/Clients")">客户端</a>
-        <a class="btn" href="@Url.Content("~/Admin/Scopes")">Scope</a>
-        <a class="btn" href="@Url.Content("~/Admin/Users")">用户</a>
-        <a class="btn" href="@Url.Content("~/Admin/Providers")">Provider 配置</a>
-        <a class="btn" href="@Url.Content("~/Admin/Keys")">密钥管理</a>
-        <a class="btn" href="@Url.Content("~/Admin/Audit")">审计日志</a>
-    </p>
-
-    <h2>租户列表</h2>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Code</th>
-                <th>展示名称</th>
-                <th>状态</th>
-                <th>创建时间（UTC）</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var tenant in Model.Tenants)
-        {
-            <tr>
-                <td>@tenant.Code</td>
-                <td>@tenant.DisplayName</td>
-                <td>@(tenant.IsEnabled ? "启用" : "停用")</td>
-                <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-tachometer-alt"></i>认证服务概览</h4>
+        <p>当前登录：@Model.DisplayName（@Model.UserName） · 租户：@Model.Code</p>
+    </div>
 </section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-bolt me-2"></i>快捷入口</h5></div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            @if (User.IsInRole("platform_admin"))
+            {
+                <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Tenants")"><i class="fas fa-building me-1"></i>租户管理</a>
+            }
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Profile")"><i class="fas fa-palette me-1"></i>租户资料</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Settings")"><i class="fas fa-sliders-h me-1"></i>租户设置</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Clients")"><i class="fas fa-plug me-1"></i>客户端</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Scopes")"><i class="fas fa-key me-1"></i>Scope</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Users")"><i class="fas fa-users me-1"></i>用户</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Providers")"><i class="fas fa-share-nodes me-1"></i>Provider 配置</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Keys")"><i class="fas fa-lock me-1"></i>密钥管理</a>
+            <a class="btn btn-outline-primary" href="@Url.Content("~/Admin/Audit")"><i class="fas fa-history me-1"></i>审计日志</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-list me-2"></i>租户列表</h5></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>展示名称</th>
+                    <th>状态</th>
+                    <th>创建时间（UTC）</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var tenant in Model.Tenants)
+            {
+                <tr>
+                    <td><code>@tenant.Code</code></td>
+                    <td>@tenant.DisplayName</td>
+                    <td>
+                        <span class="badge @(tenant.IsEnabled ? "bg-success" : "bg-secondary")">@(tenant.IsEnabled ? "启用" : "停用")</span>
+                    </td>
+                    <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

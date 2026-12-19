@@ -1,9 +1,8 @@
 @{
+    Layout = "_AuthLayout";
     ViewData["Title"] = "无权限";
 }
 
-<section class="panel">
-    <h1>无权访问</h1>
-    <p>当前账号没有访问该页面的权限。</p>
-    <a href="/Account/Login" class="btn">返回登录页</a>
-</section>
+<h1>无权访问</h1>
+<p class="auth-subtitle">当前账号没有访问该页面的权限。</p>
+<a href="@Url.Content("~/Account/Login")" class="btn btn-primary w-100">返回登录页</a>

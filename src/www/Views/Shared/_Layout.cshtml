@@ -1,97 +1,180 @@
 @using abcsxl.identity.www.Services
 @{
     var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    bool IsActive(string targetController, string? targetAction = null)
+    {
+        var controllerMatch = string.Equals(controller, targetController, StringComparison.OrdinalIgnoreCase);
+        if (!controllerMatch)
+        {
+            return false;
+        }
+        return targetAction is null || string.Equals(action, targetAction, StringComparison.OrdinalIgnoreCase);
+    }
 }
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-bs-theme="light">
 <head>
+    <script>if ((localStorage.getItem('identity-theme') || 'light') === 'dark') { document.documentElement.setAttribute('data-bs-theme', 'dark'); document.documentElement.classList.add('dark-theme'); }</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - @branding.BrandName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @if (!string.IsNullOrWhiteSpace(branding.FaviconUrl))
     {
         <link rel="icon" href="@branding.FaviconUrl" />
     }
+    else
+    {
+        <link rel="icon" href="data:," />
+    }
     <style>
         :root {
-            --primary: @branding.PrimaryColor;
-            --primary-hover: @branding.PrimaryHoverColor;
-            --bg: @branding.BackgroundColor;
+            --brand-primary: @branding.PrimaryColor;
+            --brand-primary-hover: @branding.PrimaryHoverColor;
+            --brand-bg: @branding.BackgroundColor;
         }
     </style>
 </head>
-<body>
-    <header class="topbar">
-        <div class="topbar-left">
-            <a class="brand" href="@Url.Content("~/")">
+<body class="admin-body">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <a href="@Url.Content("~/Admin")">
                 @if (branding.HasLogo)
                 {
                     <img class="brand-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
                 }
-                <span>@branding.BrandName</span>
+                else
+                {
+                    <i class="fas fa-shield-halved brand-icon"></i>
+                }
+                <span class="brand-text">@branding.BrandName</span>
             </a>
-            @if (User?.Identity?.IsAuthenticated == true)
-            {
-                <nav class="topbar-nav">
-                    <a href="@Url.Content("~/Admin")">概览</a>
-                    @if (User.IsInRole("platform_admin"))
-                    {
-                        <a href="@Url.Content("~/Admin/Tenants")">租户管理</a>
-                    }
-                    <a href="@Url.Content("~/Admin/Profile")">租户资料</a>
-                    <a href="@Url.Content("~/Admin/Settings")">租户设置</a>
-                    <a href="@Url.Content("~/Admin/Clients")">客户端</a>
-                    <a href="@Url.Content("~/Admin/Scopes")">Scope</a>
-                    <a href="@Url.Content("~/Admin/Users")">用户</a>
-                    <a href="@Url.Content("~/Admin/Providers")">Provider 配置</a>
-                    <a href="@Url.Content("~/Admin/Keys")">密钥管理</a>
-                    <a href="@Url.Content("~/Admin/Audit")">审计日志</a>
-                </nav>
-            }
         </div>
-        @if (User?.Identity?.IsAuthenticated == true)
-        {
-            <form method="post" action="@Url.Content("~/Account/Logout")" class="logout-form">
-                @Html.AntiForgeryToken()
-                <span class="user-name">@User.Identity.Name</span>
-                <button type="submit" class="btn btn-link">退出登录</button>
-            </form>
-        }
-    </header>
-    <main class="container">
-        @RenderBody()
-    </main>
-    @if (branding.HasFooter)
-    {
-        <footer class="auth-footer">
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">工作台</div>
+            <ul>
+                <li>
+                    <a href="@Url.Content("~/Admin")" class="nav-link @(IsActive("Admin", "Index") ? "active" : "")">
+                        <i class="fas fa-tachometer-alt"></i><span>概览</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-title">租户配置</div>
+            <ul>
+                @if (User.IsInRole("platform_admin"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Tenants")" class="nav-link @(IsActive("Admin", "Tenants") ? "active" : "")">
+                            <i class="fas fa-building"></i><span>租户管理</span>
+                        </a>
+                    </li>
+                }
+                <li>
+                    <a href="@Url.Content("~/Admin/Profile")" class="nav-link @(IsActive("Admin", "Profile") ? "active" : "")">
+                        <i class="fas fa-palette"></i><span>租户资料</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Content("~/Admin/Settings")" class="nav-link @(IsActive("Admin", "Settings") ? "active" : "")">
+                        <i class="fas fa-sliders-h"></i><span>租户设置</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-title">认证配置</div>
+            <ul>
+                <li>
+                    <a href="@Url.Content("~/Admin/Clients")" class="nav-link @(IsActive("Admin", "Clients") ? "active" : "")">
+                        <i class="fas fa-plug"></i><span>客户端</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Content("~/Admin/Scopes")" class="nav-link @(IsActive("Admin", "Scopes") ? "active" : "")">
+                        <i class="fas fa-key"></i><span>Scope</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Content("~/Admin/Providers")" class="nav-link @(IsActive("Admin", "Providers") ? "active" : "")">
+                        <i class="fas fa-share-nodes"></i><span>Provider 配置</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Content("~/Admin/Keys")" class="nav-link @(IsActive("Admin", "Keys") ? "active" : "")">
+                        <i class="fas fa-lock"></i><span>密钥管理</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-title">账号与安全</div>
+            <ul>
+                <li>
+                    <a href="@Url.Content("~/Admin/Users")" class="nav-link @(IsActive("Admin", "Users") ? "active" : "")">
+                        <i class="fas fa-users"></i><span>用户</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="@Url.Content("~/Admin/Audit")" class="nav-link @(IsActive("Admin", "Audit") ? "active" : "")">
+                        <i class="fas fa-history"></i><span>审计日志</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="main-content">
+        <header class="topbar">
+            <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="收起侧栏">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="topbar-title">@ViewData["Title"]</div>
+            <div class="topbar-right">
+                <span class="topbar-user d-none d-md-inline-flex">
+                    <i class="fas fa-user-circle"></i>@User.Identity?.Name
+                </span>
+                <button type="button" class="theme-toggle" id="themeToggle" title="切换主题">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                </button>
+                <div class="dropdown user-dropdown">
+                    <a href="#" class="user-avatar" data-bs-toggle="dropdown" aria-expanded="false" aria-label="账号菜单">
+                        <i class="fas fa-user-circle"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li class="dropdown-header">@User.Identity?.Name</li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form method="post" action="@Url.Content("~/Account/Logout")" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fas fa-sign-out-alt"></i><span>退出登录</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="content-wrap">
+            @RenderBody()
+        </main>
+
+        <footer class="main-footer">
+            <strong>@branding.BrandName</strong> &copy; @DateTime.UtcNow.Year
             @if (!string.IsNullOrWhiteSpace(branding.FooterText))
             {
-                <p>@branding.FooterText</p>
+                <span class="text-muted ms-2">@branding.FooterText</span>
             }
-            <p class="auth-footer-links">
-                @if (!string.IsNullOrWhiteSpace(branding.SupportEmail))
-                {
-                    <span>客服邮箱：<a href="mailto:@branding.SupportEmail">@branding.SupportEmail</a></span>
-                }
-                @if (!string.IsNullOrWhiteSpace(branding.SupportPhone))
-                {
-                    <span>客服电话：<a href="tel:@branding.SupportPhone">@branding.SupportPhone</a></span>
-                }
-                @if (!string.IsNullOrWhiteSpace(branding.WebsiteUrl))
-                {
-                    <a href="@branding.WebsiteUrl" target="_blank" rel="noopener noreferrer">官网</a>
-                }
-                @if (!string.IsNullOrWhiteSpace(branding.TermsUrl))
-                {
-                    <a href="@branding.TermsUrl" target="_blank" rel="noopener noreferrer">服务条款</a>
-                }
-                @if (!string.IsNullOrWhiteSpace(branding.PrivacyUrl))
-                {
-                    <a href="@branding.PrivacyUrl" target="_blank" rel="noopener noreferrer">隐私政策</a>
-                }
-            </p>
         </footer>
-    }
+    </div>
+
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

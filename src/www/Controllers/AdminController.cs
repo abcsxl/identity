@@ -837,9 +837,9 @@ public class AdminController : Controller
         return (text ?? string.Empty).Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
-    /// <summary>审计日志页。</summary>
+    /// <summary>审计日志页。动作筛选参数显式限定从查询串绑定，避免与路由中的 action 值冲突。</summary>
     [HttpGet]
-    public async Task<IActionResult> Audit(Guid? tenantId, string? action)
+    public async Task<IActionResult> Audit(Guid? tenantId, [FromQuery] string? action)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user is null)

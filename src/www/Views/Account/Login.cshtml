@@ -1,36 +1,32 @@
 @model LoginViewModel
 @{
+    Layout = "_AuthLayout";
     ViewData["Title"] = "登录";
 }
 
-<section class="login-card">
-    @if (Model.Branding.HasLogo)
-    {
-        <img class="login-logo" src="@Model.Branding.LogoUrl" alt="@Model.Branding.BrandName" />
-    }
-    <h1>@Model.Branding.LoginTitle</h1>
-    <p class="muted">@Model.Branding.LoginSubtitle</p>
-    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
-    {
-        <div class="alert-error">@Model.ErrorMessage</div>
-    }
-    <form method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" asp-for="TenantId" />
-        <input type="hidden" asp-for="Code" />
-        <input type="hidden" asp-for="DisplayName" />
-        <input type="hidden" asp-for="ReturnUrl" />
-        <div class="form-row">
-            <label asp-for="UserName">用户名</label>
-            <input asp-for="UserName" autocomplete="username" />
-        </div>
-        <div class="form-row">
-            <label asp-for="Password">密码</label>
-            <input asp-for="Password" type="password" autocomplete="current-password" />
-        </div>
-        <div class="form-row checkbox-row">
-            <label><input asp-for="RememberMe" type="checkbox" /> 记住登录</label>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">登录</button>
-    </form>
-</section>
+<h1>@Model.Branding.LoginTitle</h1>
+<p class="auth-subtitle">@Model.Branding.LoginSubtitle</p>
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger text-start" role="alert">@Model.ErrorMessage</div>
+}
+<form method="post" class="text-start">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="TenantId" />
+    <input type="hidden" asp-for="Code" />
+    <input type="hidden" asp-for="DisplayName" />
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="mb-3">
+        <label class="form-label" asp-for="UserName">用户名</label>
+        <input class="form-control" asp-for="UserName" autocomplete="username" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" asp-for="Password">密码</label>
+        <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" />
+    </div>
+    <div class="form-check mb-4">
+        <input class="form-check-input" asp-for="RememberMe" type="checkbox" />
+        <label class="form-check-label" asp-for="RememberMe">记住登录</label>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">登录</button>
+</form>
