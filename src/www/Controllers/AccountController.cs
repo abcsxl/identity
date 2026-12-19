@@ -115,8 +115,28 @@ public class AccountController : Controller
             Roles = roles.ToList(),
             IsBackendAccount = user.IsBackendAccount,
             MustChangePassword = user.MustChangePassword,
-            LastLoginAt = user.LastLoginAt
+            LastLoginAt = user.LastLoginAt,
+            Message = TempData["ProfileMessage"] as string
         });
+    }
+
+    /// <summary>更新当前账号的展示名与头像地址。</summary>
+    [HttpPost]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateProfile(string? displayName, string? avatarUrl)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        user.DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
+        user.AvatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? null : avatarUrl.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
+        var result = await _userManager.UpdateAsync(user);
+        TempData["ProfileMessage"] = result.Succeeded
+            ? "资料已更新。"
+            : "更新失败：" + string.Join("；", result.Errors.Select(x => x.Description));
+        return RedirectToAction(nameof(Profile));
     }
 
     /// <summary>展示修改密码页（登录后访问）。</summary>

@@ -1,5 +1,6 @@
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Scopes;
+using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Domain.Entities;
 
 namespace abcsxl.identity.www.Models;
@@ -51,6 +52,23 @@ public class AdminUserCreateViewModel
     public bool IsPlatformAdmin { get; set; }
     /// <summary>可选租户列表。</summary>
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
+}
+
+/// <summary>用户编辑表单模型。</summary>
+public class AdminUserEditViewModel
+{
+    /// <summary>目标租户主键。</summary>
+    public Guid TenantId { get; set; }
+    /// <summary>目标租户 Code。</summary>
+    public string TenantCode { get; set; } = string.Empty;
+    /// <summary>目标租户展示名。</summary>
+    public string TenantDisplayName { get; set; } = string.Empty;
+    /// <summary>是否平台管理员。</summary>
+    public bool IsPlatformAdmin { get; set; }
+    /// <summary>可选租户列表。</summary>
+    public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
+    /// <summary>待编辑用户。</summary>
+    public TenantUserInfo? User { get; set; }
 }
 
 /// <summary>客户端新建/编辑表单模型。</summary>

@@ -65,6 +65,19 @@ public sealed class CreateTenantUserRequest
 }
 
 /// <summary>
+/// 更新租户用户资料请求（只改资料字段，不动密码与启停状态）。
+/// </summary>
+public sealed class UpdateTenantUserRequest
+{
+    /// <summary>展示名称；空值表示清空。</summary>
+    public string? DisplayName { get; set; }
+    /// <summary>邮箱；空值表示清空。</summary>
+    public string? Email { get; set; }
+    /// <summary>手机号；空值表示清空，非空时按 E.164 归一化。</summary>
+    public string? PhoneNumber { get; set; }
+}
+
+/// <summary>
 /// 服务间用户接口协议常量。
 /// </summary>
 public static class ServiceUserScopes
@@ -126,6 +139,9 @@ public interface IUserManagementService
 
     /// <summary>在租户内创建用户并按需授予后台角色。</summary>
     Task<TenantUserInfo> CreateAsync(Guid tenantId, CreateTenantUserRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>更新租户内用户资料（展示名、邮箱、手机号）。</summary>
+    Task<TenantUserInfo> UpdateAsync(Guid tenantId, Guid userId, UpdateTenantUserRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>重置用户密码并设置 MustChangePassword。</summary>
     Task ResetPasswordAsync(Guid tenantId, Guid userId, string newPassword, bool mustChangePassword = true, CancellationToken cancellationToken = default);

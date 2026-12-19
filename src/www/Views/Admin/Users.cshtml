@@ -70,6 +70,7 @@
                     </td>
                     <td>
                         <div class="inline-forms">
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditUserPage", "Admin", new { tenantId = Model.TenantId, userId = user.Id })">编辑</a>
                             <form method="post" action="@Url.Content("~/Admin/Users/ResetPassword")" class="tenant-update-form">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />

@@ -32,4 +32,7 @@ public class AccountProfileViewModel
 
     /// <summary>最近登录时间（UTC）。</summary>
     public DateTime? LastLoginAt { get; set; }
+
+    /// <summary>提示消息。</summary>
+    public string? Message { get; set; }
 }

@@ -36,6 +36,7 @@ public static class AdminResourceEndpoints
         users.MapGet("", ListUsersAsync);
         users.MapGet("/{userId:guid}", GetUserAsync);
         users.MapPost("", CreateUserAsync);
+        users.MapPut("/{userId:guid}", UpdateUserAsync);
         users.MapPost("/{userId:guid}/reset-password", ResetUserPasswordAsync);
         users.MapPost("/{userId:guid}/enabled", SetUserEnabledAsync);
         users.MapPost("/{userId:guid}/unlock", UnlockUserAsync);
@@ -216,6 +217,23 @@ public static class AdminResourceEndpoints
             var user = await userService.CreateAsync(guard.TenantId, request, cancellationToken);
             await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.create", "user", user.Id.ToString(), $"创建用户 {user.UserName}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
             return Results.Created($"/api/tenant/users/{user.Id}", user);
+        }
+        catch (AuthOperationException ex) { return ToError(ex); }
+    }
+
+    /// <summary>更新租户用户资料（展示名、邮箱、手机号）。</summary>
+    private static async Task<IResult> UpdateUserAsync(
+        HttpContext httpContext, Guid userId, Guid? tenantId, UpdateTenantUserRequest request,
+        UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
+        IAuditLogService auditLogService, IAntiforgery antiforgery, CancellationToken cancellationToken)
+    {
+        var guard = await GuardAsync(httpContext, tenantId, userManager, directory, auditLogService, antiforgery, cancellationToken);
+        if (guard.Error is not null) return guard.Error;
+        try
+        {
+            var user = await userService.UpdateAsync(guard.TenantId, userId, request, cancellationToken);
+            await auditLogService.WriteAsync(guard.TenantId, guard.User.Id, guard.User.UserName, "user.update", "user", userId.ToString(), $"更新用户 {user.UserName}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
+            return Results.Ok(user);
         }
         catch (AuthOperationException ex) { return ToError(ex); }
     }

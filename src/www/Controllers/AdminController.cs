@@ -890,6 +890,53 @@ public class AdminController : Controller
         });
     }
 
+    /// <summary>编辑用户资料表单页。</summary>
+    [HttpGet("Admin/Users/Edit/{userId:guid}")]
+    public async Task<IActionResult> EditUserPage(Guid tenantId, Guid userId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        var user = await _userManagementService.FindByIdAsync(targetTenant!.Id, userId);
+        if (user is null)
+            return NotFound();
+        return View("UserEdit", new AdminUserEditViewModel
+        {
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            User = user
+        });
+    }
+
+    /// <summary>保存用户资料（展示名、邮箱、手机号）。</summary>
+    [HttpPost("Admin/Users/Update")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateUser(Guid tenantId, Guid userId, string? displayName, string? email, string? phoneNumber)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        try
+        {
+            var updated = await _userManagementService.UpdateAsync(targetTenant!.Id, userId, new UpdateTenantUserRequest
+            {
+                DisplayName = displayName,
+                Email = email,
+                PhoneNumber = phoneNumber
+            });
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "user.update", "user", userId.ToString(), $"更新用户 {updated.UserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["UserMessage"] = $"用户 {updated.UserName} 资料已更新。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["UserMessage"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Users), new { tenantId });
+    }
+
     /// <summary>创建租户用户表单。</summary>
     [HttpPost("Admin/Users/Create")]
     [ValidateAntiForgeryToken]
