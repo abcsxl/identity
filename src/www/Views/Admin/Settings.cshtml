@@ -1,18 +1,20 @@
 @model AdminSettingsViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "租户设置";
+    ViewData["Title"] = L["Nav.TenantSettings"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-sliders-h"></i>租户设置</h4>
-        <p>租户覆盖值优先于平台默认（system 租户）与内置默认值；空值提交表示删除覆盖。</p>
+        <h4><i class="fas fa-sliders-h"></i>@L["Nav.TenantSettings"]</h4>
+        <p>@L["Settings.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Settings")" class="tenant-selector">
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -23,7 +25,7 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
     </div>
 </section>
@@ -50,27 +52,27 @@
                             @definition.DisplayName
                             @if (hasOverride)
                             {
-                                <span class="badge bg-success ms-1">已覆盖</span>
+                                <span class="badge bg-success ms-1">@L["Settings.Overridden"]</span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary ms-1">默认</span>
+                                <span class="badge bg-secondary ms-1">@L["Settings.Default"]</span>
                             }
                         </label>
                         <input class="form-control" id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" />
                         <div class="field-hint">
                             @definition.Description
-                            默认值：@definition.DefaultValue
+                            @L["Settings.DefaultValue", definition.DefaultValue]
                             @if (definition.MinValue.HasValue || definition.MaxValue.HasValue)
                             {
-                                <span>；范围：@definition.MinValue ~ @definition.MaxValue</span>
+                                <span>@L["Settings.Range", definition.MinValue, definition.MaxValue]</span>
                             }
                         </div>
                     </div>
                 }
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>保存 @group.Namespace</button>
-                    <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">恢复默认</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.Save"] @group.Namespace</button>
+                    <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">@L["Settings.RestoreDefaults"]</button>
                 </div>
             </form>
         </div>

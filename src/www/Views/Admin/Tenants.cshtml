@@ -1,15 +1,17 @@
 @model AdminTenantsViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "租户管理";
+    ViewData["Title"] = L["Nav.Tenants"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-building"></i>租户管理</h4>
-        <p>平台管理员可创建、启停租户；租户标识（Code）创建后不可修改。</p>
+        <h4><i class="fas fa-building"></i>@L["Nav.Tenants"]</h4>
+        <p>@L["Tenants.Description"]</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" href="@Url.Content("~/Admin/Tenants/Create")"><i class="fas fa-plus me-1"></i>新建租户</a>
+        <a class="btn btn-primary" href="@Url.Content("~/Admin/Tenants/Create")"><i class="fas fa-plus me-1"></i>@L["Tenants.New"]</a>
     </div>
 </section>
 
@@ -19,17 +21,17 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-list me-2"></i>租户列表</h5></div>
+    <div class="card-header"><h5><i class="fas fa-list me-2"></i>@L["Tenants.List"]</h5></div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Code</th>
-                    <th>展示名称</th>
-                    <th>描述</th>
-                    <th>状态</th>
-                    <th>创建时间（UTC）</th>
-                    <th>操作</th>
+                    <th>@L["Common.DisplayName"]</th>
+                    <th>@L["Common.Description"]</th>
+                    <th>@L["Common.Status"]</th>
+                    <th>@L["Common.CreatedAt"]</th>
+                    <th>@L["Common.Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -39,16 +41,16 @@
                     <td><code>@tenant.Code</code></td>
                     <td>@tenant.DisplayName</td>
                     <td class="text-muted">@tenant.Description</td>
-                    <td><span class="badge @(tenant.IsEnabled ? "bg-success" : "bg-secondary")">@(tenant.IsEnabled ? "启用" : "禁用")</span></td>
+                    <td><span class="badge @(tenant.IsEnabled ? "bg-success" : "bg-secondary")">@(tenant.IsEnabled ? L["Common.Enabled"] : L["Common.Disabled"])</span></td>
                     <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
                     <td>
-                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditTenantPage", "Admin", new { tenantId = tenant.Id })">编辑</a>
+                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditTenantPage", "Admin", new { tenantId = tenant.Id })">@L["Common.Edit"]</a>
                     </td>
                 </tr>
             }
             @if (Model.Tenants.Count == 0)
             {
-                <tr><td colspan="6" class="text-center text-muted py-4">暂无租户</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4">@L["Tenants.Empty"]</td></tr>
             }
             </tbody>
         </table>

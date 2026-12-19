@@ -53,4 +53,90 @@
   <data name="Auth.SavePassword" xml:space="preserve"><value>保存新密码</value></data>
   <data name="Auth.Denied" xml:space="preserve"><value>无权访问</value></data>
   <data name="Auth.BackToLogin" xml:space="preserve"><value>返回登录页</value></data>
+  <data name="Overview.Title" xml:space="preserve"><value>认证服务概览</value></data>
+  <data name="Overview.LoginAs" xml:space="preserve"><value>当前登录：{0}（{1}） · 租户：{2}</value></data>
+  <data name="Overview.QuickLinks" xml:space="preserve"><value>快捷入口</value></data>
+  <data name="Tenants.Title" xml:space="preserve"><value>租户列表</value></data>
+  <data name="Tenants.Description" xml:space="preserve"><value>平台管理员可创建、启停租户；租户标识（Code）创建后不可修改。</value></data>
+  <data name="Tenants.New" xml:space="preserve"><value>新建租户</value></data>
+  <data name="Tenants.List" xml:space="preserve"><value>租户列表</value></data>
+  <data name="Tenants.Empty" xml:space="preserve"><value>暂无租户</value></data>
+  <data name="Common.DisplayName" xml:space="preserve"><value>展示名称</value></data>
+  <data name="Common.CreatedAt" xml:space="preserve"><value>创建时间（UTC）</value></data>
+  <data name="Common.Description" xml:space="preserve"><value>描述</value></data>
+  <data name="Common.BackToList" xml:space="preserve"><value>返回列表</value></data>
+  <data name="Common.SaveChanges" xml:space="preserve"><value>保存修改</value></data>
+  <data name="TenantForm.CreateTitle" xml:space="preserve"><value>新建租户</value></data>
+  <data name="TenantForm.EditTitle" xml:space="preserve"><value>编辑租户</value></data>
+  <data name="TenantForm.CreateHint" xml:space="preserve"><value>创建租户时同步创建初始租户管理员（tenant_admin，首次登录强制改密）。</value></data>
+  <data name="TenantForm.EditHint" xml:space="preserve"><value>修改租户展示信息与启用状态；租户标识不可修改。</value></data>
+  <data name="TenantForm.Info" xml:space="preserve"><value>租户信息</value></data>
+  <data name="TenantForm.CreateHeader" xml:space="preserve"><value>租户与初始管理员</value></data>
+  <data name="TenantForm.CodeLabel" xml:space="preserve"><value>租户标识（Code）*</value></data>
+  <data name="TenantForm.CodeHint" xml:space="preserve"><value>小写字母、数字与中划线，长度 2-63</value></data>
+  <data name="TenantForm.DisplayNameLabel" xml:space="preserve"><value>展示名称*</value></data>
+  <data name="TenantForm.EnableTenant" xml:space="preserve"><value>启用该租户</value></data>
+  <data name="TenantForm.InitialAdmin" xml:space="preserve"><value>初始租户管理员</value></data>
+  <data name="TenantForm.AdminUserName" xml:space="preserve"><value>管理员用户名*</value></data>
+  <data name="TenantForm.AdminPassword" xml:space="preserve"><value>初始密码*</value></data>
+  <data name="TenantForm.AdminDisplayName" xml:space="preserve"><value>管理员展示名称</value></data>
+  <data name="TenantForm.AdminEmail" xml:space="preserve"><value>管理员邮箱</value></data>
+  <data name="TenantForm.AdminPhone" xml:space="preserve"><value>管理员手机号</value></data>
+  <data name="TenantForm.ForceChange" xml:space="preserve"><value>首次登录强制修改密码</value></data>
+  <data name="TenantForm.CreateSubmit" xml:space="preserve"><value>创建租户及管理员</value></data>
+  <data name="Common.TargetTenant" xml:space="preserve"><value>目标租户</value></data>
+  <data name="Common.CurrentTenant" xml:space="preserve"><value>当前租户</value></data>
+  <data name="Common.Disable" xml:space="preserve"><value>禁用</value></data>
+  <data name="Audit.Description" xml:space="preserve"><value>查看登录、授权、租户与账号管理等操作记录。</value></data>
+  <data name="Audit.AllTenants" xml:space="preserve"><value>全部租户</value></data>
+  <data name="Audit.ActionPlaceholder" xml:space="preserve"><value>动作筛选，如 login.password.success</value></data>
+  <data name="Audit.Time" xml:space="preserve"><value>时间（UTC）</value></data>
+  <data name="Audit.Action" xml:space="preserve"><value>动作</value></data>
+  <data name="Audit.Actor" xml:space="preserve"><value>操作者</value></data>
+  <data name="Audit.Resource" xml:space="preserve"><value>资源</value></data>
+  <data name="Audit.Detail" xml:space="preserve"><value>详情</value></data>
+  <data name="Audit.Ip" xml:space="preserve"><value>IP</value></data>
+  <data name="Audit.Empty" xml:space="preserve"><value>暂无审计记录</value></data>
+  <data name="Keys.Title" xml:space="preserve"><value>租户密钥管理</value></data>
+  <data name="Keys.Description" xml:space="preserve"><value>每租户独立 issuer（/tenants/{code}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</value></data>
+  <data name="Keys.Rotation" xml:space="preserve"><value>密钥轮换</value></data>
+  <data name="Keys.GenerateSigning" xml:space="preserve"><value>生成并轮换签名密钥</value></data>
+  <data name="Keys.GenerateEncryption" xml:space="preserve"><value>生成并轮换加密密钥</value></data>
+  <data name="Keys.List" xml:space="preserve"><value>密钥列表</value></data>
+  <data name="Keys.Purpose" xml:space="preserve"><value>用途</value></data>
+  <data name="Keys.Algorithm" xml:space="preserve"><value>算法</value></data>
+  <data name="Keys.Validity" xml:space="preserve"><value>有效期（UTC）</value></data>
+  <data name="Keys.Thumbprint" xml:space="preserve"><value>指纹</value></data>
+  <data name="Keys.Signing" xml:space="preserve"><value>签名</value></data>
+  <data name="Keys.Encryption" xml:space="preserve"><value>加密</value></data>
+  <data name="Keys.SetActive" xml:space="preserve"><value>设为 Active</value></data>
+  <data name="Keys.ConfirmDelete" xml:space="preserve"><value>确认删除该密钥？</value></data>
+  <data name="Profile.Description" xml:space="preserve"><value>配置当前租户登录页与后台的品牌资料；图片直接存入数据库，支持 PNG、JPEG、WebP、ICO，不允许上传 SVG 或脚本内容。</value></data>
+  <data name="Profile.BrandSection" xml:space="preserve"><value>品牌资料配置</value></data>
+  <data name="Profile.BasicBrand" xml:space="preserve"><value>基础品牌</value></data>
+  <data name="Profile.BrandName" xml:space="preserve"><value>品牌名称</value></data>
+  <data name="Profile.BrandNameHint" xml:space="preserve"><value>留空时使用租户展示名（系统租户使用平台默认名）。</value></data>
+  <data name="Profile.PrimaryColor" xml:space="preserve"><value>主色</value></data>
+  <data name="Profile.BackgroundColor" xml:space="preserve"><value>背景色</value></data>
+  <data name="Profile.LoginTitle" xml:space="preserve"><value>登录页标题</value></data>
+  <data name="Profile.LoginSubtitle" xml:space="preserve"><value>登录页副标题</value></data>
+  <data name="Profile.CurrentLogo" xml:space="preserve"><value>当前 Logo</value></data>
+  <data name="Profile.LogoPreview" xml:space="preserve"><value>Logo 预览</value></data>
+  <data name="Profile.LogoHint" xml:space="preserve"><value>最大 512 KB，未选择新文件时保留当前 Logo。</value></data>
+  <data name="Profile.RemoveLogo" xml:space="preserve"><value>保存时移除当前 Logo</value></data>
+  <data name="Profile.CurrentFavicon" xml:space="preserve"><value>当前 Favicon</value></data>
+  <data name="Profile.FaviconHint" xml:space="preserve"><value>最大 128 KB，未选择新文件时保留当前 Favicon。</value></data>
+  <data name="Profile.RemoveFavicon" xml:space="preserve"><value>保存时移除当前 Favicon</value></data>
+  <data name="Profile.FooterSection" xml:space="preserve"><value>页脚与服务信息</value></data>
+  <data name="Profile.FooterText" xml:space="preserve"><value>页脚文案</value></data>
+  <data name="Profile.Save" xml:space="preserve"><value>保存租户资料</value></data>
+  <data name="Profile.Preview" xml:space="preserve"><value>登录页实时预览</value></data>
+  <data name="Profile.PreviewLoginPrefix" xml:space="preserve"><value>登录</value></data>
+  <data name="Profile.PreviewTenantPrefix" xml:space="preserve"><value>租户：</value></data>
+  <data name="Settings.Description" xml:space="preserve"><value>租户覆盖值优先于平台默认（system 租户）与内置默认值；空值提交表示删除覆盖。</value></data>
+  <data name="Settings.Overridden" xml:space="preserve"><value>已覆盖</value></data>
+  <data name="Settings.Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Settings.DefaultValue" xml:space="preserve"><value>默认值：{0}</value></data>
+  <data name="Settings.Range" xml:space="preserve"><value>；范围：{0} ~ {1}</value></data>
+  <data name="Settings.RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
 </root>

@@ -53,4 +53,90 @@
   <data name="Auth.SavePassword" xml:space="preserve"><value>Save new password</value></data>
   <data name="Auth.Denied" xml:space="preserve"><value>Access denied</value></data>
   <data name="Auth.BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
+  <data name="Overview.Title" xml:space="preserve"><value>Authentication service overview</value></data>
+  <data name="Overview.LoginAs" xml:space="preserve"><value>Signed in: {0} ({1}) · Tenant: {2}</value></data>
+  <data name="Overview.QuickLinks" xml:space="preserve"><value>Quick links</value></data>
+  <data name="Tenants.Title" xml:space="preserve"><value>Tenant list</value></data>
+  <data name="Tenants.Description" xml:space="preserve"><value>Platform administrators can create and enable or disable tenants; the tenant code cannot be changed after creation.</value></data>
+  <data name="Tenants.New" xml:space="preserve"><value>New tenant</value></data>
+  <data name="Tenants.List" xml:space="preserve"><value>Tenant list</value></data>
+  <data name="Tenants.Empty" xml:space="preserve"><value>No tenants</value></data>
+  <data name="Common.DisplayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="Common.CreatedAt" xml:space="preserve"><value>Created (UTC)</value></data>
+  <data name="Common.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Common.BackToList" xml:space="preserve"><value>Back to list</value></data>
+  <data name="Common.SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="TenantForm.CreateTitle" xml:space="preserve"><value>New tenant</value></data>
+  <data name="TenantForm.EditTitle" xml:space="preserve"><value>Edit tenant</value></data>
+  <data name="TenantForm.CreateHint" xml:space="preserve"><value>Creating a tenant also creates its initial administrator (tenant_admin, forced to change password at first sign-in).</value></data>
+  <data name="TenantForm.EditHint" xml:space="preserve"><value>Update the tenant display information and enabled state; the tenant code cannot be changed.</value></data>
+  <data name="TenantForm.Info" xml:space="preserve"><value>Tenant information</value></data>
+  <data name="TenantForm.CreateHeader" xml:space="preserve"><value>Tenant and initial administrator</value></data>
+  <data name="TenantForm.CodeLabel" xml:space="preserve"><value>Tenant code *</value></data>
+  <data name="TenantForm.CodeHint" xml:space="preserve"><value>Lowercase letters, digits and hyphens, length 2-63</value></data>
+  <data name="TenantForm.DisplayNameLabel" xml:space="preserve"><value>Display name *</value></data>
+  <data name="TenantForm.EnableTenant" xml:space="preserve"><value>Enable this tenant</value></data>
+  <data name="TenantForm.InitialAdmin" xml:space="preserve"><value>Initial tenant administrator</value></data>
+  <data name="TenantForm.AdminUserName" xml:space="preserve"><value>Administrator username *</value></data>
+  <data name="TenantForm.AdminPassword" xml:space="preserve"><value>Initial password *</value></data>
+  <data name="TenantForm.AdminDisplayName" xml:space="preserve"><value>Administrator display name</value></data>
+  <data name="TenantForm.AdminEmail" xml:space="preserve"><value>Administrator email</value></data>
+  <data name="TenantForm.AdminPhone" xml:space="preserve"><value>Administrator phone</value></data>
+  <data name="TenantForm.ForceChange" xml:space="preserve"><value>Require password change at first sign-in</value></data>
+  <data name="TenantForm.CreateSubmit" xml:space="preserve"><value>Create tenant and administrator</value></data>
+  <data name="Common.TargetTenant" xml:space="preserve"><value>Target tenant</value></data>
+  <data name="Common.CurrentTenant" xml:space="preserve"><value>Current tenant</value></data>
+  <data name="Common.Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Audit.Description" xml:space="preserve"><value>Review sign-in, authorization, tenant and account management records.</value></data>
+  <data name="Audit.AllTenants" xml:space="preserve"><value>All tenants</value></data>
+  <data name="Audit.ActionPlaceholder" xml:space="preserve"><value>Filter by action, e.g. login.password.success</value></data>
+  <data name="Audit.Time" xml:space="preserve"><value>Time (UTC)</value></data>
+  <data name="Audit.Action" xml:space="preserve"><value>Action</value></data>
+  <data name="Audit.Actor" xml:space="preserve"><value>Actor</value></data>
+  <data name="Audit.Resource" xml:space="preserve"><value>Resource</value></data>
+  <data name="Audit.Detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="Audit.Ip" xml:space="preserve"><value>IP</value></data>
+  <data name="Audit.Empty" xml:space="preserve"><value>No audit records</value></data>
+  <data name="Keys.Title" xml:space="preserve"><value>Tenant key management</value></data>
+  <data name="Keys.Description" xml:space="preserve"><value>Each tenant has its own issuer (/tenants/{code}) and signing/encryption keys; private keys are stored encrypted on the server and never returned to the browser.</value></data>
+  <data name="Keys.Rotation" xml:space="preserve"><value>Key rotation</value></data>
+  <data name="Keys.GenerateSigning" xml:space="preserve"><value>Generate and rotate signing key</value></data>
+  <data name="Keys.GenerateEncryption" xml:space="preserve"><value>Generate and rotate encryption key</value></data>
+  <data name="Keys.List" xml:space="preserve"><value>Key list</value></data>
+  <data name="Keys.Purpose" xml:space="preserve"><value>Purpose</value></data>
+  <data name="Keys.Algorithm" xml:space="preserve"><value>Algorithm</value></data>
+  <data name="Keys.Validity" xml:space="preserve"><value>Validity (UTC)</value></data>
+  <data name="Keys.Thumbprint" xml:space="preserve"><value>Thumbprint</value></data>
+  <data name="Keys.Signing" xml:space="preserve"><value>Signing</value></data>
+  <data name="Keys.Encryption" xml:space="preserve"><value>Encryption</value></data>
+  <data name="Keys.SetActive" xml:space="preserve"><value>Set active</value></data>
+  <data name="Keys.ConfirmDelete" xml:space="preserve"><value>Delete this key?</value></data>
+  <data name="Profile.Description" xml:space="preserve"><value>Configure branding for the current tenant's sign-in page and console. Images are stored in the database; PNG, JPEG, WebP and ICO are supported; SVG and script content are rejected.</value></data>
+  <data name="Profile.BrandSection" xml:space="preserve"><value>Brand configuration</value></data>
+  <data name="Profile.BasicBrand" xml:space="preserve"><value>Basic brand</value></data>
+  <data name="Profile.BrandName" xml:space="preserve"><value>Brand name</value></data>
+  <data name="Profile.BrandNameHint" xml:space="preserve"><value>Leave empty to use the tenant display name (the system tenant uses the platform default).</value></data>
+  <data name="Profile.PrimaryColor" xml:space="preserve"><value>Primary color</value></data>
+  <data name="Profile.BackgroundColor" xml:space="preserve"><value>Background color</value></data>
+  <data name="Profile.LoginTitle" xml:space="preserve"><value>Sign-in page title</value></data>
+  <data name="Profile.LoginSubtitle" xml:space="preserve"><value>Sign-in page subtitle</value></data>
+  <data name="Profile.CurrentLogo" xml:space="preserve"><value>Current logo</value></data>
+  <data name="Profile.LogoPreview" xml:space="preserve"><value>Logo preview</value></data>
+  <data name="Profile.LogoHint" xml:space="preserve"><value>Up to 512 KB; the current logo is kept when no new file is selected.</value></data>
+  <data name="Profile.RemoveLogo" xml:space="preserve"><value>Remove the current logo when saving</value></data>
+  <data name="Profile.CurrentFavicon" xml:space="preserve"><value>Current favicon</value></data>
+  <data name="Profile.FaviconHint" xml:space="preserve"><value>Up to 128 KB; the current favicon is kept when no new file is selected.</value></data>
+  <data name="Profile.RemoveFavicon" xml:space="preserve"><value>Remove the current favicon when saving</value></data>
+  <data name="Profile.FooterSection" xml:space="preserve"><value>Footer and support information</value></data>
+  <data name="Profile.FooterText" xml:space="preserve"><value>Footer text</value></data>
+  <data name="Profile.Save" xml:space="preserve"><value>Save tenant profile</value></data>
+  <data name="Profile.Preview" xml:space="preserve"><value>Live sign-in preview</value></data>
+  <data name="Profile.PreviewLoginPrefix" xml:space="preserve"><value>Sign in to</value></data>
+  <data name="Profile.PreviewTenantPrefix" xml:space="preserve"><value>Tenant:</value></data>
+  <data name="Settings.Description" xml:space="preserve"><value>Tenant overrides take precedence over platform defaults (system tenant) and built-in defaults; submit an empty value to remove an override.</value></data>
+  <data name="Settings.Overridden" xml:space="preserve"><value>Overridden</value></data>
+  <data name="Settings.Default" xml:space="preserve"><value>Default</value></data>
+  <data name="Settings.DefaultValue" xml:space="preserve"><value>Default: {0}</value></data>
+  <data name="Settings.Range" xml:space="preserve"><value> · Range: {0} ~ {1}</value></data>
+  <data name="Settings.RestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
 </root>
