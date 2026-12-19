@@ -119,6 +119,16 @@
   <data name="Profile.BrandName" xml:space="preserve"><value>Brand name</value></data>
   <data name="Profile.BrandNameHint" xml:space="preserve"><value>Leave empty to use the tenant display name (the system tenant uses the platform default).</value></data>
   <data name="Profile.PrimaryColor" xml:space="preserve"><value>Primary color</value></data>
+  <data name="Profile.ThemePreset" xml:space="preserve"><value>Theme preset</value></data>
+  <data name="Profile.PresetDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="Profile.PresetDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Profile.PresetMinimal" xml:space="preserve"><value>Minimal</value></data>
+  <data name="Profile.SurfaceColor" xml:space="preserve"><value>Surface color</value></data>
+  <data name="Profile.TextColor" xml:space="preserve"><value>Text color</value></data>
+  <data name="Profile.BorderRadius" xml:space="preserve"><value>Border radius (px)</value></data>
+  <data name="Profile.LoginLayout" xml:space="preserve"><value>Sign-in layout</value></data>
+  <data name="Profile.LayoutCard" xml:space="preserve"><value>Centered card</value></data>
+  <data name="Profile.LayoutSplit" xml:space="preserve"><value>Split (brand panel + form)</value></data>
   <data name="Profile.BackgroundColor" xml:space="preserve"><value>Background color</value></data>
   <data name="Profile.LoginTitle" xml:space="preserve"><value>Sign-in page title</value></data>
   <data name="Profile.LoginSubtitle" xml:space="preserve"><value>Sign-in page subtitle</value></data>

@@ -74,6 +74,33 @@
                         <input class="form-control form-control-color" id="BackgroundColor" name="BackgroundColor" type="color" value="@profile.BackgroundColor" />
                     </div>
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="ThemePreset">@L["Profile.ThemePreset"]</label>
+                    <select class="form-select" id="ThemePreset" name="ThemePreset">
+                        <option value="default" selected="@(profile.ThemePreset == "default")">@L["Profile.PresetDefault"]</option>
+                        <option value="dark" selected="@(profile.ThemePreset == "dark")">@L["Profile.PresetDark"]</option>
+                        <option value="minimal" selected="@(profile.ThemePreset == "minimal")">@L["Profile.PresetMinimal"]</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="SurfaceColor">@L["Profile.SurfaceColor"]</label>
+                    <input class="form-control form-control-color" id="SurfaceColor" name="SurfaceColor" type="color" value="@profile.SurfaceColor" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="TextColor">@L["Profile.TextColor"]</label>
+                    <input class="form-control form-control-color" id="TextColor" name="TextColor" type="color" value="@profile.TextColor" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="BorderRadius">@L["Profile.BorderRadius"]</label>
+                    <input class="form-control" id="BorderRadius" name="BorderRadius" type="number" min="0" max="24" value="@profile.BorderRadius" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="LoginLayout">@L["Profile.LoginLayout"]</label>
+                    <select class="form-select" id="LoginLayout" name="LoginLayout">
+                        <option value="card" selected="@(profile.LoginLayout == "card")">@L["Profile.LayoutCard"]</option>
+                        <option value="split" selected="@(profile.LoginLayout == "split")">@L["Profile.LayoutSplit"]</option>
+                    </select>
+                </div>
                 <div class="col-md-6">
                     <label class="form-label" for="LoginTitle">@L["Profile.LoginTitle"]</label>
                     <input class="form-control" id="LoginTitle" name="LoginTitle" value="@profile.LoginTitle" maxlength="200" placeholder="@loginTitleValue" />
@@ -156,7 +183,7 @@
 <div class="card">
     <div class="card-header"><h5><i class="fas fa-eye me-2"></i>@L["Profile.Preview"]</h5></div>
     <div class="card-body">
-        <div class="auth-preview-card" id="brandPreviewCard">
+        <div class="auth-preview-card" id="brandPreviewCard" style="background:var(--brand-surface);color:var(--brand-text);border-radius:calc(var(--brand-radius, 8px) * 1.5)">
             @if (profile.HasLogo)
             {
                 <img id="previewLogo" class="auth-preview-logo" src="@logoUrl" alt="Logo" />
@@ -201,6 +228,10 @@
     (function () {
         var primary = document.getElementById('PrimaryColor');
         var background = document.getElementById('BackgroundColor');
+        var surface = document.getElementById('SurfaceColor');
+        var textColor = document.getElementById('TextColor');
+        var borderRadius = document.getElementById('BorderRadius');
+        var themePreset = document.getElementById('ThemePreset');
         var brandName = document.getElementById('BrandName');
         var loginTitle = document.getElementById('LoginTitle');
         var loginSubtitle = document.getElementById('LoginSubtitle');
@@ -232,6 +263,25 @@
             document.documentElement.style.setProperty('--brand-primary', primary.value);
             document.documentElement.style.setProperty('--brand-primary-hover', darken(primary.value));
             document.documentElement.style.setProperty('--brand-bg', background.value);
+            if (surface) document.documentElement.style.setProperty('--brand-surface', surface.value);
+            if (textColor) document.documentElement.style.setProperty('--brand-text', textColor.value);
+            if (borderRadius) document.documentElement.style.setProperty('--brand-radius', (borderRadius.value || 0) + 'px');
+        }
+
+        var presets = {
+            'default': { primary: '#2563eb', background: '#f4f6fb', surface: '#ffffff', text: '#111827' },
+            'dark': { primary: '#60a5fa', background: '#0f172a', surface: '#1e293b', text: '#e5e7eb' },
+            'minimal': { primary: '#111827', background: '#ffffff', surface: '#ffffff', text: '#111827' }
+        };
+
+        function applyPreset() {
+            var preset = presets[themePreset.value];
+            if (!preset) return;
+            primary.value = preset.primary;
+            background.value = preset.background;
+            if (surface) surface.value = preset.surface;
+            if (textColor) textColor.value = preset.text;
+            applyColors();
         }
 
         function applyText() {
@@ -260,6 +310,10 @@
 
         primary.addEventListener('input', applyColors);
         background.addEventListener('input', applyColors);
+        if (surface) surface.addEventListener('input', applyColors);
+        if (textColor) textColor.addEventListener('input', applyColors);
+        if (borderRadius) borderRadius.addEventListener('input', applyColors);
+        if (themePreset) themePreset.addEventListener('change', applyPreset);
         [brandName, loginTitle, loginSubtitle, footerText].forEach(function (el) {
             el.addEventListener('input', applyText);
         });

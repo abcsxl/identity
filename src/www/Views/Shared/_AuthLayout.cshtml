@@ -26,24 +26,47 @@
             --brand-primary: @branding.PrimaryColor;
             --brand-primary-hover: @branding.PrimaryHoverColor;
             --brand-bg: @branding.BackgroundColor;
+            --brand-surface: @branding.SurfaceColor;
+            --brand-text: @branding.TextColor;
+            --brand-radius: @(branding.BorderRadius)px;
         }
     </style>
 </head>
-<body class="auth-body">
+<body class="auth-body @(string.Equals(branding.LoginLayout, "split", StringComparison.OrdinalIgnoreCase) ? "auth-layout-split" : "")">
     <div class="auth-container">
         <div class="d-flex justify-content-end mb-2">
             <partial name="_LanguageSwitcher" />
         </div>
         <div class="auth-card">
-            @if (branding.HasLogo)
+            @if (string.Equals(branding.LoginLayout, "split", StringComparison.OrdinalIgnoreCase))
             {
-                <img class="auth-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
+                <div class="auth-brand-panel">
+                    @if (branding.HasLogo)
+                    {
+                        <img class="auth-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
+                    }
+                    else
+                    {
+                        <div class="auth-logo-placeholder"><i class="fas fa-shield-halved"></i></div>
+                    }
+                    <h2>@branding.BrandName</h2>
+                </div>
+                <div class="auth-form-panel">
+                    @RenderBody()
+                </div>
             }
             else
             {
-                <div class="auth-logo-placeholder"><i class="fas fa-shield-halved"></i></div>
+                @if (branding.HasLogo)
+                {
+                    <img class="auth-logo" src="@branding.LogoUrl" alt="@branding.BrandName" />
+                }
+                else
+                {
+                    <div class="auth-logo-placeholder"><i class="fas fa-shield-halved"></i></div>
+                }
+                @RenderBody()
             }
-            @RenderBody()
         </div>
         @if (branding.HasFooter)
         {

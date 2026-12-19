@@ -716,6 +716,9 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
 
+                    b.Property<int>("BorderRadius")
+                        .HasColumnType("integer");
+
                     b.Property<string>("BrandName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -730,6 +733,10 @@ namespace abcsxl.identity.Infrastructure.Migrations
                     b.Property<string>("FooterText")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("LoginLayout")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("LoginSubtitle")
                         .HasMaxLength(300)
@@ -763,9 +770,21 @@ namespace abcsxl.identity.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("SurfaceColor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("TermsUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("TextColor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ThemePreset")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

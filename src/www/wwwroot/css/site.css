@@ -812,8 +812,9 @@ html.dark-theme .table-striped > tbody > tr:nth-of-type(odd) > td {
 }
 
 .auth-card {
-    background: var(--bg-card);
-    border-radius: 12px;
+    background: var(--brand-surface, var(--bg-card));
+    color: var(--brand-text, inherit);
+    border-radius: calc(var(--brand-radius, 8px) * 1.5);
     box-shadow: 0 8px 32px rgba(0, 0, 0, .25);
     padding: 40px 36px;
     text-align: center;
@@ -843,7 +844,7 @@ html.dark-theme .table-striped > tbody > tr:nth-of-type(odd) > td {
 .auth-card h1 {
     font-size: 23px;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--brand-text, var(--text-primary));
     margin: 0 0 8px;
 }
 
@@ -937,7 +938,63 @@ html.dark-theme .table-striped > tbody > tr:nth-of-type(odd) > td {
     }
 }
 
-/* �����л�������ͼ�꣬��ǰ���Ը��� */
+/* 结构化主题：租户令牌驱动卡片、按钮圆角与登录页布局 */
+.card {
+    border-radius: var(--brand-radius, .375rem);
+}
+
+.auth-layout-split .auth-container {
+    max-width: 860px;
+}
+
+.auth-layout-split .auth-card {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+}
+
+.auth-layout-split .auth-brand-panel {
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
+    color: #fff;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+}
+
+.auth-layout-split .auth-brand-panel .auth-logo {
+    margin: 0;
+}
+
+.auth-layout-split .auth-brand-panel .auth-logo-placeholder {
+    margin: 0;
+    background: rgba(255, 255, 255, .18);
+}
+
+.auth-layout-split .auth-brand-panel h2 {
+    font-size: 22px;
+    margin: 0;
+}
+
+.auth-layout-split .auth-form-panel {
+    padding: 40px 36px;
+    text-align: center;
+}
+
+@media (max-width: 767.98px) {
+    .auth-layout-split .auth-card {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-layout-split .auth-brand-panel {
+        display: none;
+    }
+}
+
+/* 语言切换：国旗图标，当前语言高亮 */
 .lang-switch {
     display: inline-flex;
     align-items: center;

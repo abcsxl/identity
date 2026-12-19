@@ -51,6 +51,21 @@ public class ProfileFormModel
     /// <summary>背景色。</summary>
     public string BackgroundColor { get; set; } = TenantProfileDefaults.BackgroundColor;
 
+    /// <summary>主题预设。</summary>
+    public string ThemePreset { get; set; } = TenantProfileDefaults.ThemePreset;
+
+    /// <summary>卡片色。</summary>
+    public string SurfaceColor { get; set; } = TenantProfileDefaults.SurfaceColor;
+
+    /// <summary>文字色。</summary>
+    public string TextColor { get; set; } = TenantProfileDefaults.TextColor;
+
+    /// <summary>控件圆角（像素）。</summary>
+    public int BorderRadius { get; set; } = TenantProfileDefaults.BorderRadius;
+
+    /// <summary>登录页布局。</summary>
+    public string LoginLayout { get; set; } = TenantProfileDefaults.LoginLayout;
+
     /// <summary>登录页标题。</summary>
     public string? LoginTitle { get; set; }
 

@@ -119,6 +119,16 @@
   <data name="Profile.BrandName" xml:space="preserve"><value>品牌名称</value></data>
   <data name="Profile.BrandNameHint" xml:space="preserve"><value>留空时使用租户展示名（系统租户使用平台默认名）。</value></data>
   <data name="Profile.PrimaryColor" xml:space="preserve"><value>主色</value></data>
+  <data name="Profile.ThemePreset" xml:space="preserve"><value>主题预设</value></data>
+  <data name="Profile.PresetDefault" xml:space="preserve"><value>默认</value></data>
+  <data name="Profile.PresetDark" xml:space="preserve"><value>深色</value></data>
+  <data name="Profile.PresetMinimal" xml:space="preserve"><value>极简</value></data>
+  <data name="Profile.SurfaceColor" xml:space="preserve"><value>卡片色</value></data>
+  <data name="Profile.TextColor" xml:space="preserve"><value>文字色</value></data>
+  <data name="Profile.BorderRadius" xml:space="preserve"><value>圆角（像素）</value></data>
+  <data name="Profile.LoginLayout" xml:space="preserve"><value>登录页布局</value></data>
+  <data name="Profile.LayoutCard" xml:space="preserve"><value>居中卡片</value></data>
+  <data name="Profile.LayoutSplit" xml:space="preserve"><value>左右分栏（品牌区 + 表单）</value></data>
   <data name="Profile.BackgroundColor" xml:space="preserve"><value>背景色</value></data>
   <data name="Profile.LoginTitle" xml:space="preserve"><value>登录页标题</value></data>
   <data name="Profile.LoginSubtitle" xml:space="preserve"><value>登录页副标题</value></data>
