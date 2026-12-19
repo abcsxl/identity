@@ -11,6 +11,13 @@ public class AdminTenantsViewModel
     /// <summary>租户列表。</summary>
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
 
+    /// <summary>当前页码。</summary>
+    public int Page { get; set; } = 1;
+    /// <summary>每页条数。</summary>
+    public int PageSize { get; set; } = 20;
+    /// <summary>总条数。</summary>
+    public int Total { get; set; }
+
     /// <summary>提示消息。</summary>
     public string? Message { get; set; }
 

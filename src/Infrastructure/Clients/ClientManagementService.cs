@@ -1,5 +1,6 @@
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -26,12 +27,22 @@ public sealed class ClientManagementService : IClientManagementService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TenantClientInfo>> ListAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<TenantClientInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var policies = await _dbContext.TenantClientPolicies
+        var (currentPage, size) = Paging.Normalize(page, pageSize);
+        var query = _dbContext.TenantClientPolicies
             .AsNoTracking()
-            .Where(x => x.TenantId == tenantId)
+            .Where(x => x.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var normalized = keyword.Trim().ToUpperInvariant();
+            query = query.Where(x => x.ClientId.ToUpper().Contains(normalized));
+        }
+        var total = await query.CountAsync(cancellationToken);
+        var policies = await query
             .OrderBy(x => x.ClientId)
+            .Skip((currentPage - 1) * size)
+            .Take(size)
             .ToListAsync(cancellationToken);
         var result = new List<TenantClientInfo>();
         foreach (var policy in policies)
@@ -43,7 +54,7 @@ public sealed class ClientManagementService : IClientManagementService
             await _applicationManager.PopulateAsync(descriptor, application, cancellationToken);
             result.Add(ToInfo(descriptor, policy));
         }
-        return result;
+        return new PagedResult<TenantClientInfo> { Items = result, Page = currentPage, PageSize = size, Total = total };
     }
 
     /// <inheritdoc />

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Scopes;
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -25,14 +26,24 @@ public sealed class ScopeManagementService : IScopeManagementService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TenantScopeInfo>> ListAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<TenantScopeInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var scopes = await _dbContext.TenantScopes
+        var (currentPage, size) = Paging.Normalize(page, pageSize);
+        var query = _dbContext.TenantScopes
             .AsNoTracking()
-            .Where(x => x.TenantId == tenantId)
+            .Where(x => x.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var normalized = keyword.Trim().ToUpperInvariant();
+            query = query.Where(x => x.Name.ToUpper().Contains(normalized) || x.DisplayName.ToUpper().Contains(normalized));
+        }
+        var total = await query.CountAsync(cancellationToken);
+        var scopes = await query
             .OrderBy(x => x.Name)
+            .Skip((currentPage - 1) * size)
+            .Take(size)
             .ToListAsync(cancellationToken);
-        return scopes.Select(ToInfo).ToList();
+        return new PagedResult<TenantScopeInfo> { Items = scopes.Select(ToInfo).ToList(), Page = currentPage, PageSize = size, Total = total };
     }
 
     /// <inheritdoc />

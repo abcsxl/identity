@@ -1,0 +1,84 @@
+@model AdminClientFormViewModel
+@{
+    var isEdit = Model.IsEdit && Model.Client is not null;
+    var client = Model.Client;
+    ViewData["Title"] = isEdit ? $"编辑客户端 {client!.ClientId}" : "新建客户端";
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-plug"></i>@ViewData["Title"]</h4>
+        <p>当前租户：@Model.TenantCode（@Model.TenantDisplayName）。密钥只在保存时写入，不再回显。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Clients", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>返回列表</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas @(isEdit ? "fa-edit" : "fa-plus") me-2"></i>客户端信息</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content("~/Admin/Clients/Save")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            @if (isEdit)
+            {
+                <input type="hidden" name="originalClientId" value="@client!.ClientId" />
+            }
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="clientId">ClientId*</label>
+                    <input class="form-control" id="clientId" name="clientId" value="@client?.ClientId" readonly="@isEdit" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">展示名称</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@client?.DisplayName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="clientType">客户端类型</label>
+                    <select class="form-select" id="clientType" name="clientType">
+                        <option value="confidential" selected="@(!isEdit || client!.ClientType != "public")">confidential（机密客户端）</option>
+                        <option value="public" selected="@(isEdit && client!.ClientType == "public")">public（公开客户端）</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="channel">渠道</label>
+                    <select class="form-select" id="channel" name="channel">
+                        <option value="public" selected="@(!isEdit || client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Public)">public（公开/移动端）</option>
+                        <option value="admin" selected="@(isEdit && client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Admin)">admin（管理后台）</option>
+                        <option value="service" selected="@(isEdit && client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Service)">service（服务端）</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="clientSecret">ClientSecret @(isEdit ? "（留空保持原值）" : "（机密客户端必填）")</label>
+                    <input class="form-control" id="clientSecret" name="clientSecret" type="password" autocomplete="new-password" />
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="allowBackendAccounts" name="allowBackendAccounts" value="true" checked="@(isEdit && client!.AllowBackendAccounts)" />
+                        <label class="form-check-label" for="allowBackendAccounts">允许后台账号登录</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="grantTypes">授权类型（逗号分隔）</label>
+                    <input class="form-control" id="grantTypes" name="grantTypes" value="@(isEdit ? string.Join(",", client!.AllowedGrantTypes) : "authorization_code,refresh_token")" placeholder="authorization_code,refresh_token,password,sms,social,client_credentials" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="scopes">允许的 Scope（逗号分隔）</label>
+                    <input class="form-control" id="scopes" name="scopes" value="@(isEdit ? string.Join(",", client!.Scopes) : "openid,profile")" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="redirectUris">回调地址（逗号分隔）</label>
+                    <input class="form-control" id="redirectUris" name="redirectUris" value="@(isEdit ? string.Join(",", client!.RedirectUris) : "")" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="postLogoutUris">登出回调地址（逗号分隔）</label>
+                    <input class="form-control" id="postLogoutUris" name="postLogoutUris" value="@(isEdit ? string.Join(",", client!.PostLogoutRedirectUris) : "")" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(isEdit ? "保存修改" : "创建客户端")</button>
+            </div>
+        </form>
+    </div>
+</div>

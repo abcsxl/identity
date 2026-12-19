@@ -6,7 +6,10 @@
 <section class="page-header">
     <div>
         <h4><i class="fas fa-building"></i>租户管理</h4>
-        <p>平台管理员可创建、启停租户。创建租户时同步创建该租户的初始管理员（tenant_admin，首次登录强制改密）；租户标识（Code）创建后不可修改。</p>
+        <p>平台管理员可创建、启停租户；租户标识（Code）创建后不可修改。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="@Url.Content("~/Admin/Tenants/Create")"><i class="fas fa-plus me-1"></i>新建租户</a>
     </div>
 </section>
 
@@ -16,71 +19,17 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-plus me-2"></i>新建租户</h5></div>
-    <div class="card-body">
-        <form method="post" action="@Url.Content("~/Admin/Tenants/Create")" class="form-narrow">
-            @Html.AntiForgeryToken()
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="code">租户标识（Code）*</label>
-                    <input class="form-control" id="code" name="code" placeholder="例如 demo" />
-                    <div class="field-hint">小写字母、数字与中划线，长度 2-63</div>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称*</label>
-                    <input class="form-control" id="displayName" name="displayName" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="description">描述</label>
-                    <input class="form-control" id="description" name="description" />
-                </div>
-            </div>
-
-            <h6 class="mt-4 mb-3 text-secondary">初始租户管理员</h6>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="adminUserName">管理员用户名*</label>
-                    <input class="form-control" id="adminUserName" name="adminUserName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="adminPassword">初始密码*</label>
-                    <input class="form-control" id="adminPassword" name="adminPassword" type="password" autocomplete="new-password" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="adminDisplayName">管理员展示名称</label>
-                    <input class="form-control" id="adminDisplayName" name="adminDisplayName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="adminEmail">管理员邮箱</label>
-                    <input class="form-control" id="adminEmail" name="adminEmail" type="email" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="adminPhoneNumber">管理员手机号</label>
-                    <input class="form-control" id="adminPhoneNumber" name="adminPhoneNumber" />
-                </div>
-                <div class="col-md-6 d-flex align-items-end">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="mustChangePassword" name="mustChangePassword" value="true" checked />
-                        <label class="form-check-label" for="mustChangePassword">首次登录强制修改密码</label>
-                    </div>
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-plus me-1"></i>创建租户及管理员</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="card">
     <div class="card-header"><h5><i class="fas fa-list me-2"></i>租户列表</h5></div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Code</th>
-                    <th>展示名称 / 描述 / 启停</th>
+                    <th>展示名称</th>
+                    <th>描述</th>
+                    <th>状态</th>
                     <th>创建时间（UTC）</th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -88,20 +37,21 @@
             {
                 <tr>
                     <td><code>@tenant.Code</code></td>
-                    <td>
-                        <form method="post" action="@Url.Content("~/Admin/Tenants/Update")" class="tenant-update-form">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="tenantId" value="@tenant.Id" />
-                            <input type="text" class="form-control form-control-sm" name="displayName" value="@tenant.DisplayName" />
-                            <input type="text" class="form-control form-control-sm" name="description" value="@tenant.Description" placeholder="描述" />
-                            <label class="inline-check"><input class="form-check-input me-1" type="checkbox" name="isEnabled" value="true" checked="@tenant.IsEnabled" /> 启用</label>
-                            <button type="submit" class="btn btn-sm btn-outline-primary">保存</button>
-                        </form>
-                    </td>
+                    <td>@tenant.DisplayName</td>
+                    <td class="text-muted">@tenant.Description</td>
+                    <td><span class="badge @(tenant.IsEnabled ? "bg-success" : "bg-secondary")">@(tenant.IsEnabled ? "启用" : "禁用")</span></td>
                     <td>@tenant.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditTenantPage", "Admin", new { tenantId = tenant.Id })">编辑</a>
+                    </td>
                 </tr>
+            }
+            @if (Model.Tenants.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">暂无租户</td></tr>
             }
             </tbody>
         </table>
     </div>
+    <partial name="_Pagination" model="@(new PaginationViewModel { Page = Model.Page, PageSize = Model.PageSize, Total = Model.Total, Action = "Tenants" })" />
 </div>

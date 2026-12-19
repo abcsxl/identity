@@ -25,6 +25,7 @@
         {
             <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
         }
+        <a class="btn btn-primary" href="@Url.Action("CreateUserPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-user-plus me-1"></i>新建用户</a>
     </div>
 </section>
 
@@ -32,57 +33,6 @@
 {
     <div class="alert alert-info" role="alert">@Model.Message</div>
 }
-
-<div class="card">
-    <div class="card-header"><h5><i class="fas fa-user-plus me-2"></i>新建用户</h5></div>
-    <div class="card-body">
-        <form method="post" action="@Url.Content("~/Admin/Users/Create")" class="form-narrow">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="tenantId" value="@Model.TenantId" />
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="userName">用户名*</label>
-                    <input class="form-control" id="userName" name="userName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="password">初始密码</label>
-                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" placeholder="留空 = 用户名（中文转全拼），并强制首登改密" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称</label>
-                    <input class="form-control" id="displayName" name="displayName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="email">邮箱</label>
-                    <input class="form-control" id="email" name="email" type="email" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="phoneNumber">手机号</label>
-                    <input class="form-control" id="phoneNumber" name="phoneNumber" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="role">角色（可选，如 tenant_admin）</label>
-                    <input class="form-control" id="role" name="role" />
-                </div>
-                <div class="col-12">
-                    <div class="d-flex flex-wrap gap-4">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="isBackendAccount" name="isBackendAccount" value="true" />
-                            <label class="form-check-label" for="isBackendAccount">后台账号</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="mustChangePassword" name="mustChangePassword" value="true" checked />
-                            <label class="form-check-label" for="mustChangePassword">首次登录强制修改密码</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus me-1"></i>创建用户</button>
-            </div>
-        </form>
-    </div>
-</div>
 
 <div class="card">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -150,4 +100,5 @@
             </tbody>
         </table>
     </div>
+    <partial name="_Pagination" model="@(new PaginationViewModel { Page = Model.Page, PageSize = Model.PageSize, Total = Model.Total, Action = "Users", RouteValues = new() { ["tenantId"] = Model.TenantId.ToString(), ["keyword"] = Model.Keyword } })" />
 </div>

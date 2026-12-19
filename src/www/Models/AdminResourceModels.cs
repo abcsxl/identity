@@ -20,6 +20,14 @@ public class AdminScopesViewModel
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
     /// <summary>Scope 列表。</summary>
     public IReadOnlyList<TenantScopeInfo> Scopes { get; set; } = Array.Empty<TenantScopeInfo>();
+    /// <summary>搜索关键字。</summary>
+    public string? Keyword { get; set; }
+    /// <summary>当前页码。</summary>
+    public int Page { get; set; } = 1;
+    /// <summary>每页条数。</summary>
+    public int PageSize { get; set; } = 20;
+    /// <summary>总条数。</summary>
+    public int Total { get; set; }
     /// <summary>提示信息。</summary>
     public string? Message { get; set; }
 }
@@ -39,10 +47,14 @@ public class AdminClientsViewModel
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
     /// <summary>客户端列表。</summary>
     public IReadOnlyList<TenantClientInfo> Clients { get; set; } = Array.Empty<TenantClientInfo>();
-    /// <summary>正在编辑的客户端（为空表示新建）。</summary>
-    public TenantClientInfo? EditClient { get; set; }
-    /// <summary>要编辑的 ClientId。</summary>
-    public string? EditClientId { get; set; }
+    /// <summary>搜索关键字。</summary>
+    public string? Keyword { get; set; }
+    /// <summary>当前页码。</summary>
+    public int Page { get; set; } = 1;
+    /// <summary>每页条数。</summary>
+    public int PageSize { get; set; } = 20;
+    /// <summary>总条数。</summary>
+    public int Total { get; set; }
     /// <summary>提示信息。</summary>
     public string? Message { get; set; }
 }
@@ -64,6 +76,12 @@ public class AdminUsersViewModel
     public IReadOnlyList<TenantUserInfo> Users { get; set; } = Array.Empty<TenantUserInfo>();
     /// <summary>搜索关键字。</summary>
     public string? Keyword { get; set; }
+    /// <summary>当前页码。</summary>
+    public int Page { get; set; } = 1;
+    /// <summary>每页条数。</summary>
+    public int PageSize { get; set; } = 20;
+    /// <summary>总条数。</summary>
+    public int Total { get; set; }
     /// <summary>提示信息。</summary>
     public string? Message { get; set; }
 }

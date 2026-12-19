@@ -1,3 +1,5 @@
+using abcsxl.identity.Application.Common;
+
 namespace abcsxl.identity.Application.Auth.Users;
 
 /// <summary>
@@ -107,8 +109,8 @@ public sealed class ServiceUserInfo
 /// </summary>
 public interface IUserManagementService
 {
-    /// <summary>查询租户用户（可按用户名/手机号/邮箱关键字过滤；默认排除软删除用户）。</summary>
-    Task<IReadOnlyList<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int take = 100, CancellationToken cancellationToken = default, bool includeDeleted = false);
+    /// <summary>分页查询租户用户（可按用户名/手机号/邮箱/展示名关键字过滤；默认排除软删除用户）。</summary>
+    Task<PagedResult<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default, bool includeDeleted = false);
 
     /// <summary>按用户主键查询租户用户，不存在返回 null。</summary>
     Task<TenantUserInfo?> FindByIdAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken = default);

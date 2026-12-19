@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Domain.Entities;
@@ -32,8 +33,9 @@ public sealed class UserManagementService : IUserManagementService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int take = 100, CancellationToken cancellationToken = default, bool includeDeleted = false)
+    public async Task<PagedResult<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default, bool includeDeleted = false)
     {
+        var (currentPage, size) = Paging.Normalize(page, pageSize);
         var query = _dbContext.Users.AsNoTracking().Where(x => x.TenantId == tenantId);
         if (!includeDeleted)
             query = query.Where(x => x.DeletedAt == null);
@@ -47,11 +49,15 @@ public sealed class UserManagementService : IUserManagementService
                 (x.Email != null && x.Email.Contains(normalizedKeyword)) ||
                 (x.DisplayName != null && x.DisplayName.Contains(normalizedKeyword)));
         }
-        var users = await query.OrderByDescending(x => x.CreatedAt).Take(Math.Clamp(take, 1, 200)).ToListAsync(cancellationToken);
+        var total = await query.CountAsync(cancellationToken);
+        var users = await query.OrderByDescending(x => x.CreatedAt)
+            .Skip((currentPage - 1) * size)
+            .Take(size)
+            .ToListAsync(cancellationToken);
         var result = new List<TenantUserInfo>();
         foreach (var user in users)
             result.Add(await ToInfoAsync(user));
-        return result;
+        return new PagedResult<TenantUserInfo> { Items = result, Page = currentPage, PageSize = size, Total = total };
     }
 
     /// <inheritdoc />

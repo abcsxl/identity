@@ -1,8 +1,6 @@
 @model AdminClientsViewModel
 @{
     ViewData["Title"] = "客户端管理";
-    var edit = Model.EditClient;
-    var isEdit = edit is not null;
 }
 
 <section class="page-header">
@@ -27,6 +25,7 @@
         {
             <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
         }
+        <a class="btn btn-primary" href="@Url.Action("CreateClientPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-plus me-1"></i>新建客户端</a>
     </div>
 </section>
 
@@ -36,79 +35,12 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas @(isEdit ? "fa-edit" : "fa-plus") me-2"></i>@(isEdit ? $"编辑客户端 {edit!.ClientId}" : "新建客户端")</h5></div>
-    <div class="card-body">
-        <form method="post" action="@Url.Content("~/Admin/Clients/Save")" class="form-narrow">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="tenantId" value="@Model.TenantId" />
-            @if (isEdit)
-            {
-                <input type="hidden" name="originalClientId" value="@edit!.ClientId" />
-            }
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="clientId">ClientId*</label>
-                    <input class="form-control" id="clientId" name="clientId" value="@(isEdit ? edit!.ClientId : "")" readonly="@isEdit" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称</label>
-                    <input class="form-control" id="displayName" name="displayName" value="@(isEdit ? edit!.DisplayName : "")" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="clientType">客户端类型</label>
-                    <select class="form-select" id="clientType" name="clientType">
-                        <option value="confidential" selected="@(!isEdit || edit!.ClientType != "public")">confidential（机密客户端）</option>
-                        <option value="public" selected="@(isEdit && edit!.ClientType == "public")">public（公开客户端）</option>
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="channel">渠道</label>
-                    <select class="form-select" id="channel" name="channel">
-                        <option value="public" selected="@(!isEdit || edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Public)">public（公开/移动端）</option>
-                        <option value="admin" selected="@(isEdit && edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Admin)">admin（管理后台）</option>
-                        <option value="service" selected="@(isEdit && edit!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Service)">service（服务端）</option>
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="clientSecret">ClientSecret @(isEdit ? "（留空保持原值）" : "（机密客户端必填）")</label>
-                    <input class="form-control" id="clientSecret" name="clientSecret" type="password" autocomplete="new-password" />
-                </div>
-                <div class="col-md-6 d-flex align-items-end">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" id="allowBackendAccounts" name="allowBackendAccounts" value="true" checked="@(isEdit && edit!.AllowBackendAccounts)" />
-                        <label class="form-check-label" for="allowBackendAccounts">允许后台账号登录</label>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="grantTypes">授权类型（逗号分隔）</label>
-                    <input class="form-control" id="grantTypes" name="grantTypes" value="@(isEdit ? string.Join(",", edit!.AllowedGrantTypes) : "authorization_code,refresh_token")" placeholder="authorization_code,refresh_token,password,sms,social,client_credentials" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="scopes">允许的 Scope（逗号分隔）</label>
-                    <input class="form-control" id="scopes" name="scopes" value="@(isEdit ? string.Join(",", edit!.Scopes) : "openid,profile")" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="redirectUris">回调地址（逗号分隔）</label>
-                    <input class="form-control" id="redirectUris" name="redirectUris" value="@(isEdit ? string.Join(",", edit!.RedirectUris) : "")" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="postLogoutUris">登出回调地址（逗号分隔）</label>
-                    <input class="form-control" id="postLogoutUris" name="postLogoutUris" value="@(isEdit ? string.Join(",", edit!.PostLogoutRedirectUris) : "")" />
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(isEdit ? "保存修改" : "创建客户端")</button>
-                @if (isEdit)
-                {
-                    <a class="btn btn-outline-secondary" href="@Url.Content("~/Admin/Clients")?tenantId=@Model.TenantId">取消编辑</a>
-                }
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="card">
     <div class="card-header"><h5><i class="fas fa-list me-2"></i>客户端列表</h5></div>
+    <form method="get" action="@Url.Content("~/Admin/Clients")" class="filter-bar">
+        <input type="hidden" name="tenantId" value="@Model.TenantId" />
+        <input type="text" class="form-control filter-search" name="keyword" value="@Model.Keyword" placeholder="ClientId" />
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>搜索</button>
+    </form>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
@@ -134,7 +66,7 @@
                     <td>@string.Join(", ", client.Scopes)</td>
                     <td>
                         <div class="inline-forms">
-                            <a class="btn btn-sm btn-outline-primary" href="@Url.Content("~/Admin/Clients")?tenantId=@Model.TenantId&clientId=@Uri.EscapeDataString(client.ClientId)">编辑</a>
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditClientPage", "Admin", new { tenantId = Model.TenantId, clientId = client.ClientId })">编辑</a>
                             <form method="post" action="@Url.Content("~/Admin/Clients/Delete")" onsubmit="return confirm('确认删除客户端 @client.ClientId？');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
@@ -152,4 +84,5 @@
             </tbody>
         </table>
     </div>
+    <partial name="_Pagination" model="@(new PaginationViewModel { Page = Model.Page, PageSize = Model.PageSize, Total = Model.Total, Action = "Clients", RouteValues = new() { ["tenantId"] = Model.TenantId.ToString(), ["keyword"] = Model.Keyword } })" />
 </div>

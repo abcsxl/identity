@@ -52,13 +52,14 @@ public static class AdminResourceEndpoints
 
     /// <summary>查询租户 Scope 列表。</summary>
     private static async Task<IResult> ListScopesAsync(
-        HttpContext httpContext, Guid? tenantId,
+        HttpContext httpContext, Guid? tenantId, string? keyword, int? page, int? pageSize,
         UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IScopeManagementService scopeService,
         CancellationToken cancellationToken)
     {
         var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
         if (error is not null) return error;
-        return Results.Ok(new { tenantId = targetTenantId, scopes = await scopeService.ListAsync(targetTenantId, cancellationToken) });
+        var result = await scopeService.ListAsync(targetTenantId, keyword, page ?? 1, pageSize ?? 200, cancellationToken);
+        return Results.Ok(new { tenantId = targetTenantId, scopes = result.Items, page = result.Page, pageSize = result.PageSize, total = result.Total });
     }
 
     /// <summary>创建租户 Scope。</summary>
@@ -114,13 +115,14 @@ public static class AdminResourceEndpoints
 
     /// <summary>查询租户客户端列表。</summary>
     private static async Task<IResult> ListClientsAsync(
-        HttpContext httpContext, Guid? tenantId,
+        HttpContext httpContext, Guid? tenantId, string? keyword, int? page, int? pageSize,
         UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IClientManagementService clientService,
         CancellationToken cancellationToken)
     {
         var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
         if (error is not null) return error;
-        return Results.Ok(new { tenantId = targetTenantId, clients = await clientService.ListAsync(targetTenantId, cancellationToken) });
+        var result = await clientService.ListAsync(targetTenantId, keyword, page ?? 1, pageSize ?? 200, cancellationToken);
+        return Results.Ok(new { tenantId = targetTenantId, clients = result.Items, page = result.Page, pageSize = result.PageSize, total = result.Total });
     }
 
     /// <summary>创建租户客户端。</summary>
@@ -176,13 +178,15 @@ public static class AdminResourceEndpoints
 
     /// <summary>查询租户用户列表。</summary>
     private static async Task<IResult> ListUsersAsync(
-        HttpContext httpContext, Guid? tenantId, string? keyword, bool? includeDeleted,
+        HttpContext httpContext, Guid? tenantId, string? keyword, bool? includeDeleted, int? page, int? pageSize,
         UserManager<ApplicationUser> userManager, IIdentityDirectory directory, IUserManagementService userService,
         CancellationToken cancellationToken)
     {
         var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
         if (error is not null) return error;
-        return Results.Ok(new { tenantId = targetTenantId, users = await userService.ListAsync(targetTenantId, keyword, 200, cancellationToken, includeDeleted ?? false) });
+        // 默认每页 200 条，保持既有调用方（一次取全量）的行为不变。
+        var result = await userService.ListAsync(targetTenantId, keyword, page ?? 1, pageSize ?? 200, cancellationToken, includeDeleted ?? false);
+        return Results.Ok(new { tenantId = targetTenantId, users = result.Items, page = result.Page, pageSize = result.PageSize, total = result.Total });
     }
 
     /// <summary>查询单个租户用户。</summary>

@@ -10,6 +10,7 @@ using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Application.Auth.TenantSettings;
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.www.Models;
@@ -171,9 +172,9 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Providers), new { tenantId = targetTenant.Id, scenarioKey });
     }
 
-    /// <summary>平台管理员租户管理页。</summary>
+    /// <summary>平台管理员租户管理页（分页）。</summary>
     [HttpGet]
-    public async Task<IActionResult> Tenants()
+    public async Task<IActionResult> Tenants(int page = 1, int pageSize = 20)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
@@ -181,13 +182,54 @@ public class AdminController : Controller
         if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
             return Forbid();
 
+        var (currentPage, size) = Paging.Normalize(page, pageSize);
+        var all = await _directory.GetTenantsAsync();
         var model = new AdminTenantsViewModel
         {
-            Tenants = await _directory.GetTenantsAsync(),
+            Tenants = all.OrderBy(x => x.CreatedAt).Skip((currentPage - 1) * size).Take(size).ToList(),
+            Page = currentPage,
+            PageSize = size,
+            Total = all.Count,
             Message = TempData["TenantMessage"] as string,
             UserName = user.UserName ?? string.Empty
         };
         return View(model);
+    }
+
+    /// <summary>新建租户表单页。</summary>
+    [HttpGet("Admin/Tenants/Create")]
+    public async Task<IActionResult> CreateTenantPage()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+            return Forbid();
+        return View("TenantForm", new AdminTenantFormViewModel { IsEdit = false });
+    }
+
+    /// <summary>编辑租户表单页。</summary>
+    [HttpGet("Admin/Tenants/Edit/{tenantId:guid}")]
+    public async Task<IActionResult> EditTenantPage(Guid tenantId)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+            return Forbid();
+        var tenants = await _directory.GetTenantsAsync();
+        var tenant = tenants.FirstOrDefault(x => x.Id == tenantId);
+        if (tenant is null)
+            return NotFound();
+        return View("TenantForm", new AdminTenantFormViewModel
+        {
+            IsEdit = true,
+            TenantId = tenant.Id,
+            Code = tenant.Code,
+            DisplayName = tenant.DisplayName,
+            Description = tenant.Description,
+            IsEnabled = tenant.IsEnabled
+        });
     }
 
     /// <summary>平台管理员创建租户表单（同时创建初始租户管理员）。</summary>
@@ -545,24 +587,70 @@ public class AdminController : Controller
         }
     }
 
-    /// <summary>租户 Scope 管理页。</summary>
+    /// <summary>租户 Scope 管理页（分页）。</summary>
     [HttpGet]
-    public async Task<IActionResult> Scopes(Guid? tenantId)
+    public async Task<IActionResult> Scopes(Guid? tenantId, string? keyword, int page = 1, int pageSize = 20)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
+        var paged = await _scopeManagementService.ListAsync(targetTenant!.Id, keyword, page, pageSize);
         var model = new AdminScopesViewModel
         {
-            TenantId = targetTenant!.Id,
+            TenantId = targetTenant.Id,
             TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,
-            Scopes = await _scopeManagementService.ListAsync(targetTenant.Id),
+            Scopes = paged.Items,
+            Keyword = keyword,
+            Page = paged.Page,
+            PageSize = paged.PageSize,
+            Total = paged.Total,
             Message = TempData["ScopeMessage"] as string
         };
         return View(model);
+    }
+
+    /// <summary>新建 Scope 表单页。</summary>
+    [HttpGet("Admin/Scopes/Create")]
+    public async Task<IActionResult> CreateScopePage(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        return View("ScopeForm", new AdminScopeFormViewModel
+        {
+            IsEdit = false,
+            TenantId = targetTenant!.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants
+        });
+    }
+
+    /// <summary>编辑 Scope 表单页。</summary>
+    [HttpGet("Admin/Scopes/Edit")]
+    public async Task<IActionResult> EditScopePage(Guid tenantId, string name)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        var paged = await _scopeManagementService.ListAsync(targetTenant!.Id, name, 1, Paging.MaxPageSize);
+        var scope = paged.Items.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (scope is null)
+            return NotFound();
+        return View("ScopeForm", new AdminScopeFormViewModel
+        {
+            IsEdit = true,
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Scope = scope
+        });
     }
 
     /// <summary>保存租户 Scope 表单（originalName 为空表示新建）。</summary>
@@ -618,14 +706,14 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Scopes), new { tenantId });
     }
 
-    /// <summary>租户客户端管理页。</summary>
+    /// <summary>租户客户端管理页（分页）。</summary>
     [HttpGet]
-    public async Task<IActionResult> Clients(Guid? tenantId, string? clientId)
+    public async Task<IActionResult> Clients(Guid? tenantId, string? keyword, int page = 1, int pageSize = 20)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
-        var clients = await _clientManagementService.ListAsync(targetTenant!.Id);
+        var paged = await _clientManagementService.ListAsync(targetTenant!.Id, keyword, page, pageSize);
         var model = new AdminClientsViewModel
         {
             TenantId = targetTenant.Id,
@@ -633,12 +721,55 @@ public class AdminController : Controller
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,
-            Clients = clients,
-            EditClientId = clientId,
-            EditClient = string.IsNullOrWhiteSpace(clientId) ? null : clients.FirstOrDefault(x => string.Equals(x.ClientId, clientId, StringComparison.OrdinalIgnoreCase)),
+            Clients = paged.Items,
+            Keyword = keyword,
+            Page = paged.Page,
+            PageSize = paged.PageSize,
+            Total = paged.Total,
             Message = TempData["ClientMessage"] as string
         };
         return View(model);
+    }
+
+    /// <summary>新建客户端表单页。</summary>
+    [HttpGet("Admin/Clients/Create")]
+    public async Task<IActionResult> CreateClientPage(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        return View("ClientForm", new AdminClientFormViewModel
+        {
+            IsEdit = false,
+            TenantId = targetTenant!.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants
+        });
+    }
+
+    /// <summary>编辑客户端表单页。</summary>
+    [HttpGet("Admin/Clients/Edit")]
+    public async Task<IActionResult> EditClientPage(Guid tenantId, string clientId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        var paged = await _clientManagementService.ListAsync(targetTenant!.Id, clientId, 1, Paging.MaxPageSize);
+        var client = paged.Items.FirstOrDefault(x => string.Equals(x.ClientId, clientId, StringComparison.OrdinalIgnoreCase));
+        if (client is null)
+            return NotFound();
+        return View("ClientForm", new AdminClientFormViewModel
+        {
+            IsEdit = true,
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Client = client
+        });
     }
 
     /// <summary>保存租户客户端表单（originalClientId 为空表示新建）。</summary>
@@ -717,25 +848,46 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Clients), new { tenantId });
     }
 
-    /// <summary>租户用户管理页。</summary>
+    /// <summary>租户用户管理页（分页）。</summary>
     [HttpGet]
-    public async Task<IActionResult> Users(Guid? tenantId, string? keyword)
+    public async Task<IActionResult> Users(Guid? tenantId, string? keyword, int page = 1, int pageSize = 20)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
+        var paged = await _userManagementService.ListAsync(targetTenant!.Id, keyword, page, pageSize);
         var model = new AdminUsersViewModel
+        {
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            Tenants = tenants,
+            Users = paged.Items,
+            Keyword = keyword,
+            Page = paged.Page,
+            PageSize = paged.PageSize,
+            Total = paged.Total,
+            Message = TempData["UserMessage"] as string
+        };
+        return View(model);
+    }
+
+    /// <summary>新建用户表单页。</summary>
+    [HttpGet("Admin/Users/Create")]
+    public async Task<IActionResult> CreateUserPage(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        return View("UserCreate", new AdminUserCreateViewModel
         {
             TenantId = targetTenant!.Id,
             TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
-            Tenants = tenants,
-            Users = await _userManagementService.ListAsync(targetTenant.Id, keyword, 100),
-            Keyword = keyword,
-            Message = TempData["UserMessage"] as string
-        };
-        return View(model);
+            Tenants = tenants
+        });
     }
 
     /// <summary>创建租户用户表单。</summary>
