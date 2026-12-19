@@ -31,6 +31,13 @@ if (!string.IsNullOrWhiteSpace(dataProtectionCertificatePath) && File.Exists(dat
     dataProtection.ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12FromFile(
         dataProtectionCertificatePath, builder.Configuration["DataProtection:CertificatePassword"]));
 }
+// 生产必须持久化密钥，否则每次重启都会让管理台会话失效且没有提示。
+if (!builder.Environment.IsDevelopment()
+    && string.IsNullOrWhiteSpace(dataProtectionKeysPath)
+    && string.IsNullOrWhiteSpace(dataProtectionCertificatePath))
+{
+    throw new InvalidOperationException("生产环境必须配置 DataProtection:KeysPath（或 CertificatePath），否则重启后管理台会话全部失效。");
+}
 
 // 界面文案本地化：英文为默认语言，简体中文按浏览器或用户切换生效。
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
@@ -61,6 +68,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new TenantBrandingFilter()));
 builder.Services.AddScoped<ITenantBrandingResolver, TenantBrandingResolver>();
+// 跨域：默认不开放；浏览器 SPA 直连时在 Cors:AllowedOrigins 配置白名单。
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+if (corsOrigins.Length > 0)
+{
+    builder.Services.AddCors(options =>
+        options.AddDefaultPolicy(policy => policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
+}
 // 覆盖 Identity 默认错误描述，让中文界面不再出现框架英文提示。
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IdentityErrorDescriber, LocalizedIdentityErrorDescriber>();
 builder.Services.AddAntiforgery(options =>
@@ -70,6 +84,8 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = "identity.antiforgery";
 });
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+// 登出通知后台投递（队列在 Infrastructure 注册，托管服务由宿主注册）。
+builder.Services.AddHostedService<abcsxl.identity.Infrastructure.Logout.LogoutNotificationWorker>();
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
 
 var app = builder.Build();
@@ -78,6 +94,7 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 // 语言解析在路由之前，登录页与管理页共用同一套文化设置。
 app.UseRequestLocalization();
+app.UseMiddleware<abcsxl.identity.www.Middleware.SecurityHeadersMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -101,6 +118,8 @@ app.UseStaticFiles();
 // 统一认证 JSON 登录接口在路由前改写为 OpenIddict 令牌端点自定义 grant 表单请求。
 app.UseMiddleware<AuthApiAdapterMiddleware>();
 app.UseRouting();
+if (corsOrigins.Length > 0)
+    app.UseCors();
 app.UseAuthentication();
 app.UseMiddleware<PasswordChangeGuardMiddleware>();
 app.UseAuthorization();

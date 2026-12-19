@@ -29,6 +29,7 @@ public class AccountController : Controller
     private readonly IStringLocalizer<SharedResource> _L;
     private readonly IUserSessionService _sessionService;
     private readonly ILogoutNotificationService _logoutNotifications;
+    private readonly ILogoutNotificationQueue _logoutQueue;
 
     /// <summary>构造函数。</summary>
     public AccountController(
@@ -40,7 +41,8 @@ public class AccountController : Controller
         ILogger<AccountController> logger,
         IStringLocalizer<SharedResource> localizer,
         IUserSessionService sessionService,
-        ILogoutNotificationService logoutNotifications)
+        ILogoutNotificationService logoutNotifications,
+        ILogoutNotificationQueue logoutQueue)
     {
         _directory = directory;
         _signInManager = signInManager;
@@ -51,6 +53,7 @@ public class AccountController : Controller
         _L = localizer;
         _sessionService = sessionService;
         _logoutNotifications = logoutNotifications;
+        _logoutQueue = logoutQueue;
     }
 
     /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
@@ -98,18 +101,46 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        // 锁定策略按租户设置执行（login.maxFailedAttempts / lockoutMinutes），
+        // 不再依赖 Identity 全局固定的 5 次/15 分钟。
+        var loginSettings = await _settingsService.GetNamespaceAsync(model.TenantId, "login");
+        var maxAttempts = int.TryParse(loginSettings.GetValueOrDefault("maxFailedAttempts"), out var configuredMax) && configuredMax > 0 ? configuredMax : 5;
+        var lockoutMinutes = int.TryParse(loginSettings.GetValueOrDefault("lockoutMinutes"), out var configuredMinutes) && configuredMinutes > 0 ? configuredMinutes : 15;
+        if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow)
+        {
+            model.ErrorMessage = _L["AuthError.AccountLocked"];
+            await FillTenantInfoAsync(model);
+            return View(model);
+        }
+
+        var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
         if (result.RequiresTwoFactor)
             return RedirectToAction(nameof(LoginWith2fa), new { returnUrl = model.ReturnUrl, rememberMe = model.RememberMe });
         if (!result.Succeeded)
         {
             _logger.LogWarning("登录失败: Code={Code}, UserName={UserName}", model.Code, model.UserName);
-            model.ErrorMessage = result.IsLockedOut ? _L["AuthError.AccountLocked"] : _L["AuthError.InvalidCredentials"];
+            user.AccessFailedCount++;
+            var locked = false;
+            if (user.AccessFailedCount >= maxAttempts)
+            {
+                user.AccessFailedCount = 0;
+                user.LockoutEnd = DateTimeOffset.UtcNow.AddMinutes(lockoutMinutes);
+                locked = true;
+            }
+            user.UpdatedAt = DateTime.UtcNow;
+            await _userManager.UpdateAsync(user);
+            model.ErrorMessage = locked ? _L["AuthError.AccountLocked"] : _L["AuthError.InvalidCredentials"];
             await FillTenantInfoAsync(model);
             return View(model);
         }
 
+        if (user.AccessFailedCount != 0 || user.LockoutEnd.HasValue)
+        {
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+        }
         user.LastLoginAt = DateTime.UtcNow;
+        user.UpdatedAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
 
         // 首次登录强制改密：管理员创建/重置密码的账号需先完成改密再进入后台。
@@ -427,7 +458,7 @@ public class AccountController : Controller
         IReadOnlyList<string> frontchannel = Array.Empty<string>();
         if (user is not null)
         {
-            await _logoutNotifications.NotifyBackchannelAsync(user.TenantId, user.Id);
+            _logoutQueue.Enqueue(user.TenantId, user.Id);
             frontchannel = await _logoutNotifications.GetFrontchannelUrisAsync(user.TenantId, user.Id);
         }
         await _signInManager.SignOutAsync();

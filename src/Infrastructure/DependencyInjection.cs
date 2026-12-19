@@ -96,6 +96,8 @@ public static class DependencyInjection
             // 固定根路径：租户登录页与 OIDC 登出端点可能位于不同路径（/tenants/{code}/...），
             // 不固定路径会导致签出时下发的删除 Cookie 路径与实际写入路径不一致，旧会话清不掉。
             options.Cookie.Path = "/";
+            // 管理台会话不宜过长：8 小时滑动过期，闲置自动失效。
+            options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
         });
 
@@ -177,11 +179,15 @@ public static class DependencyInjection
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
         services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
-        // 邮件通道：未配置真实 SMTP 时用日志模拟，接口固定，部署方按需切换。
-        if (string.Equals(configuration["Email:Delivery"], "Smtp", StringComparison.OrdinalIgnoreCase))
+        // 邮件通道：配置 Smtp 时真实发送；开发环境或显式 Log 时只写日志；
+        // 其余情况用不可用实现，避免生产静默把邮件正文写进日志。
+        var emailDelivery = configuration["Email:Delivery"];
+        if (string.Equals(emailDelivery, "Smtp", StringComparison.OrdinalIgnoreCase))
             services.AddScoped<IEmailSender, SmtpEmailSender>();
-        else
+        else if (string.Equals(emailDelivery, "Log", StringComparison.OrdinalIgnoreCase) || isDevelopment)
             services.AddScoped<IEmailSender, LogEmailSender>();
+        else
+            services.AddScoped<IEmailSender, UnavailableEmailSender>();
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();
@@ -192,6 +198,8 @@ public static class DependencyInjection
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<ILogoutNotificationService, LogoutNotificationService>();
         services.AddHttpClient(LogoutNotificationService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddSingleton<LogoutNotificationQueue>();
+        services.AddSingleton<ILogoutNotificationQueue>(sp => sp.GetRequiredService<LogoutNotificationQueue>());
         services.AddScoped<ITenantProfileService, TenantProfileService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();

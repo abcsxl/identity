@@ -17,8 +17,16 @@ public static class AdminApiEndpoints
             .AllowAnonymous();
 
         // 轻量运行指标：Prometheus 文本格式，供集群内抓取；不引入额外依赖。
-        group.MapGet("/metrics", () =>
+        // 配置 Metrics:Token 后要求 Authorization: Bearer <token>，避免公网匿名读取。
+        group.MapGet("/metrics", (HttpContext context, IConfiguration configuration) =>
         {
+            var requiredToken = configuration["Metrics:Token"];
+            if (!string.IsNullOrWhiteSpace(requiredToken))
+            {
+                var provided = context.Request.Headers.Authorization.ToString();
+                if (!string.Equals(provided, $"Bearer {requiredToken}", StringComparison.Ordinal))
+                    return Results.Unauthorized();
+            }
             using var process = System.Diagnostics.Process.GetCurrentProcess();
             var lines = new[]
             {

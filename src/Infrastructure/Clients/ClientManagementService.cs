@@ -5,6 +5,7 @@ using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore.Models;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -18,12 +19,14 @@ public sealed class ClientManagementService : IClientManagementService
 {
     private readonly IdentityDbContext _dbContext;
     private readonly IOpenIddictApplicationManager _applicationManager;
+    private readonly IHostEnvironment _environment;
 
     /// <summary>构造函数。</summary>
-    public ClientManagementService(IdentityDbContext dbContext, IOpenIddictApplicationManager applicationManager)
+    public ClientManagementService(IdentityDbContext dbContext, IOpenIddictApplicationManager applicationManager, IHostEnvironment environment)
     {
         _dbContext = dbContext;
         _applicationManager = applicationManager;
+        _environment = environment;
     }
 
     /// <inheritdoc />
@@ -240,8 +243,8 @@ public sealed class ClientManagementService : IClientManagementService
         return policy;
     }
 
-    /// <summary>校验可选的登出通知地址：必须为 http/https 绝对地址。</summary>
-    private static string? NormalizeOptionalUri(string? value, string fieldName)
+    /// <summary>校验可选的登出通知地址：必须为 http/https 绝对地址，且不得指向内网探测地址。</summary>
+    private string? NormalizeOptionalUri(string? value, string fieldName)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
@@ -249,6 +252,14 @@ public sealed class ClientManagementService : IClientManagementService
         if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             throw new AuthOperationException("INVALID_LOGOUT_URI", $"{fieldName}必须是 http/https 绝对地址。", 400);
+        // 阻止把登出通知当成内网探测器：云元数据与链路本地地址一律拒绝。
+        if (uri.Host is "169.254.169.254" or "metadata.google.internal"
+            || uri.Host.StartsWith("169.254.", StringComparison.Ordinal)
+            || uri.Host.StartsWith("fe80", StringComparison.OrdinalIgnoreCase))
+            throw new AuthOperationException("INVALID_LOGOUT_URI", $"{fieldName}不允许指向链路本地或元数据地址。", 400);
+        // 生产环境不允许回环地址，开发环境保留便于本机联调。
+        if (!_environment.IsDevelopment() && uri.IsLoopback)
+            throw new AuthOperationException("INVALID_LOGOUT_URI", $"{fieldName}在生产环境不允许指向回环地址。", 400);
         return trimmed;
     }
 
