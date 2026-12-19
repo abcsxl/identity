@@ -12,6 +12,11 @@
         SubjectType.IndividualBusiness => L["Providers.SubjectIndividualBusiness"],
         _ => subject.ToString()
     };
+    string T(string key, string fallback)
+    {
+        var value = L[key];
+        return value.ResourceNotFound ? fallback : value.Value;
+    }
 }
 
 <section class="page-header">
@@ -52,14 +57,14 @@
             @foreach (var group in Model.Scenarios.GroupBy(x => new { x.ProviderKey, x.ProviderDisplayName }))
             {
                 <div class="provider-group">
-                    <div class="provider-group-title">@group.Key.ProviderDisplayName</div>
+                    <div class="provider-group-title">@T($"Provider.{group.Key.ProviderKey}.Name", group.Key.ProviderDisplayName)</div>
                     <div class="provider-scenario-list">
                         @foreach (var scenario in group)
                         {
                             var active = Model.SelectedScenario is not null && Model.SelectedScenario.ScenarioKey == scenario.ScenarioKey;
                             <a class="scenario-tab @(active ? "active" : "") @(scenario.IsAvailable ? "" : "disabled-tab")"
                                href="@Url.Content("~/Admin/Providers")?tenantId=@Model.TenantId&scenarioKey=@scenario.ScenarioKey">
-                                @scenario.ScenarioDisplayName
+                                @T($"ProviderScenario.{scenario.ScenarioKey}.Name", scenario.ScenarioDisplayName)
                                 @if (!scenario.IsAvailable)
                                 {
                                     <span class="badge bg-secondary">@L["Providers.Later"]</span>
@@ -80,8 +85,8 @@
     <div class="card">
         <div class="card-header d-flex flex-wrap align-items-start justify-content-between gap-2">
             <div>
-                <h5>@scenario.ScenarioDisplayName <span class="text-muted small fw-normal">@scenario.ScenarioKey</span></h5>
-                <p class="text-muted small mb-0 mt-1">@scenario.Description</p>
+                <h5>@T($"ProviderScenario.{scenario.ScenarioKey}.Name", scenario.ScenarioDisplayName) <span class="text-muted small fw-normal">@scenario.ScenarioKey</span></h5>
+                <p class="text-muted small mb-0 mt-1">@T($"ProviderScenario.{scenario.ScenarioKey}.Description", scenario.Description)</p>
             </div>
             <div class="badges">
                 @if (!scenario.IsAvailable)
@@ -114,9 +119,9 @@
                         @foreach (var capability in scenario.Capabilities)
                         {
                             <tr>
-                                <td>@capability.DisplayName</td>
+                                <td>@T($"ProviderCapability.{scenario.ScenarioKey}.{capability.Key}.Name", capability.DisplayName)</td>
                                 <td>@string.Join(" / ", capability.SupportedSubjectTypes.Select(SubjectLabel))</td>
-                                <td class="text-muted small">@capability.Description</td>
+                                <td class="text-muted small">@T($"ProviderCapability.{scenario.ScenarioKey}.{capability.Key}.Description", capability.Description)</td>
                             </tr>
                         }
                         </tbody>
@@ -149,8 +154,8 @@
                     @foreach (var field in scenario.ConfigFields.Where(x => !x.IsSecret))
                     {
                         <div class="mb-3">
-                            <label class="form-label" for="pub_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
-                            <input class="form-control" id="pub_@field.Key" name="PublicConfig[@field.Key]" value="@PublicValue(field.Key)" placeholder="@field.Placeholder" />
+                            <label class="form-label" for="pub_@field.Key">@T($"ProviderField.{field.Key}.Name", field.DisplayName) @(field.IsRequired ? "*" : "")</label>
+                            <input class="form-control" id="pub_@field.Key" name="PublicConfig[@field.Key]" value="@PublicValue(field.Key)" placeholder="@T($"ProviderField.{field.Key}.Placeholder", field.Placeholder ?? string.Empty)" />
                             @if (!string.IsNullOrWhiteSpace(field.Description))
                             {
                                 <div class="field-hint">@field.Description</div>
@@ -161,8 +166,8 @@
                     @foreach (var field in scenario.ConfigFields.Where(x => x.IsSecret))
                     {
                         <div class="mb-3">
-                            <label class="form-label" for="sec_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
-                            <input class="form-control" id="sec_@field.Key" type="password" name="SecretConfig[@field.Key]" value="" placeholder="@(SecretConfigured(field.Key) ? L["Providers.SecretConfiguredPlaceholder"] : field.Placeholder)" autocomplete="new-password" />
+                            <label class="form-label" for="sec_@field.Key">@T($"ProviderField.{field.Key}.Name", field.DisplayName) @(field.IsRequired ? "*" : "")</label>
+                            <input class="form-control" id="sec_@field.Key" type="password" name="SecretConfig[@field.Key]" value="" placeholder="@(SecretConfigured(field.Key) ? L["Providers.SecretConfiguredPlaceholder"] : T($"ProviderField.{field.Key}.Placeholder", field.Placeholder ?? string.Empty))" autocomplete="new-password" />
                             <div class="field-hint">
                                 @L["Providers.SecretStatus"] @(SecretConfigured(field.Key) ? L["Providers.SecretConfigured"] : L["Providers.SecretNotConfigured"])
                                 @if (SecretConfigured(field.Key))

@@ -303,4 +303,70 @@
   <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>同一手机号每日发送验证码上限</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>允许的登录方式</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>允许的登录方式列表（password,sms,social）</value></data>
+  <data name="Provider.wechat.Name" xml:space="preserve"><value>微信</value></data>
+  <data name="Provider.douyin.Name" xml:space="preserve"><value>抖音</value></data>
+  <data name="Provider.alipay.Name" xml:space="preserve"><value>支付宝</value></data>
+  <data name="Provider.phone.Name" xml:space="preserve"><value>手机号</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Name" xml:space="preserve"><value>微信小程序</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Description" xml:space="preserve"><value>小程序 wx.login 静默登录（jscode2session 换取 openid/unionid）。</value></data>
+  <data name="ProviderScenario.wechat-app.Name" xml:space="preserve"><value>微信 App</value></data>
+  <data name="ProviderScenario.wechat-app.Description" xml:space="preserve"><value>开放平台移动应用 OpenSDK 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.wechat-mp.Name" xml:space="preserve"><value>微信 H5（公众号）</value></data>
+  <data name="ProviderScenario.wechat-mp.Description" xml:space="preserve"><value>已认证服务号网页授权（后续扩展）。</value></data>
+  <data name="ProviderScenario.wechat-web.Name" xml:space="preserve"><value>微信网站扫码</value></data>
+  <data name="ProviderScenario.wechat-web.Description" xml:space="preserve"><value>开放平台网站应用扫码登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Name" xml:space="preserve"><value>抖音小程序</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Description" xml:space="preserve"><value>小程序 tt.login 静默登录（v2/jscode2session 换取 openid/unionid）。</value></data>
+  <data name="ProviderScenario.douyin-app.Name" xml:space="preserve"><value>抖音 App</value></data>
+  <data name="ProviderScenario.douyin-app.Description" xml:space="preserve"><value>抖音开放平台 App 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.douyin-h5.Name" xml:space="preserve"><value>抖音 H5</value></data>
+  <data name="ProviderScenario.douyin-h5.Description" xml:space="preserve"><value>抖音开放平台 H5 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Name" xml:space="preserve"><value>支付宝小程序</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Description" xml:space="preserve"><value>小程序 my.getAuthCode 静默登录（alipay.system.oauth.token 换取身份）。</value></data>
+  <data name="ProviderScenario.alipay-app.Name" xml:space="preserve"><value>支付宝 App</value></data>
+  <data name="ProviderScenario.alipay-app.Description" xml:space="preserve"><value>支付宝 App 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.alipay-h5.Name" xml:space="preserve"><value>支付宝 H5</value></data>
+  <data name="ProviderScenario.alipay-h5.Description" xml:space="preserve"><value>支付宝开放平台 H5 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.sms-code.Name" xml:space="preserve"><value>手机号验证码</value></data>
+  <data name="ProviderScenario.sms-code.Description" xml:space="preserve"><value>手机号 + 短信验证码登录/注册；短信通道由部署配置或租户通道配置决定。</value></data>
+  <data name="ProviderScenario.phone-password.Name" xml:space="preserve"><value>手机号密码</value></data>
+  <data name="ProviderScenario.phone-password.Description" xml:space="preserve"><value>手机号 + 密码登录。</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Description" xml:space="preserve"><value>wx.login code 换取 openid</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号快速验证</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Description" xml:space="preserve"><value>需企业主体并完成微信认证</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Description" xml:space="preserve"><value>需开放平台移动应用及开发者资质认证</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Name" xml:space="preserve"><value>公众号网页登录</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Description" xml:space="preserve"><value>需已认证服务号</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Name" xml:space="preserve"><value>网站扫码登录</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Description" xml:space="preserve"><value>需开放平台网站应用</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Description" xml:space="preserve"><value>tt.login code 换取 openid</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号授权</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Description" xml:space="preserve"><value>以平台当期主体规则为准</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Name" xml:space="preserve"><value>H5 授权登录</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Description" xml:space="preserve"><value>my.getAuthCode 换取 openid</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号授权</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Description" xml:space="preserve"><value>以平台当期主体规则为准</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Name" xml:space="preserve"><value>H5 授权登录</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Name" xml:space="preserve"><value>验证码登录</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Description" xml:space="preserve"><value>所有主体可用</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Name" xml:space="preserve"><value>密码登录</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Description" xml:space="preserve"><value>所有主体可用</value></data>
+  <data name="ProviderField.appId.Name" xml:space="preserve"><value>AppID</value></data>
+  <data name="ProviderField.appSecret.Name" xml:space="preserve"><value>AppSecret</value></data>
+  <data name="ProviderField.appSecret.Placeholder" xml:space="preserve"><value>微信小程序 AppSecret</value></data>
+  <data name="ProviderField.universalLink.Name" xml:space="preserve"><value>Universal Link</value></data>
+  <data name="ProviderField.redirectUri.Name" xml:space="preserve"><value>回调地址</value></data>
+  <data name="ProviderField.appPrivateKey.Name" xml:space="preserve"><value>应用私钥</value></data>
+  <data name="ProviderField.appPrivateKey.Placeholder" xml:space="preserve"><value>PKCS8/PKCS1 PEM 或 Base64</value></data>
+  <data name="ProviderField.alipayPublicKey.Name" xml:space="preserve"><value>支付宝公钥</value></data>
 </root>

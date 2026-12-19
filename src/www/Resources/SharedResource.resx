@@ -302,4 +302,70 @@
   <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>Maximum codes sent to one phone per day</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>Allowed sign-in methods</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>Allowed sign-in methods (password,sms,social)</value></data>
+  <data name="Provider.wechat.Name" xml:space="preserve"><value>WeChat</value></data>
+  <data name="Provider.douyin.Name" xml:space="preserve"><value>Douyin</value></data>
+  <data name="Provider.alipay.Name" xml:space="preserve"><value>Alipay</value></data>
+  <data name="Provider.phone.Name" xml:space="preserve"><value>Phone</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Name" xml:space="preserve"><value>WeChat Mini Program</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Description" xml:space="preserve"><value>Silent sign-in with the mini program wx.login (jscode2session exchanges openid/unionid).</value></data>
+  <data name="ProviderScenario.wechat-app.Name" xml:space="preserve"><value>WeChat App</value></data>
+  <data name="ProviderScenario.wechat-app.Description" xml:space="preserve"><value>OpenSDK sign-in for mobile apps on the open platform (future extension).</value></data>
+  <data name="ProviderScenario.wechat-mp.Name" xml:space="preserve"><value>WeChat H5 (official account)</value></data>
+  <data name="ProviderScenario.wechat-mp.Description" xml:space="preserve"><value>Web authorization for a verified service account (future extension).</value></data>
+  <data name="ProviderScenario.wechat-web.Name" xml:space="preserve"><value>WeChat website QR</value></data>
+  <data name="ProviderScenario.wechat-web.Description" xml:space="preserve"><value>QR sign-in for website apps on the open platform (future extension).</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Name" xml:space="preserve"><value>Douyin Mini Program</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Description" xml:space="preserve"><value>Silent sign-in with the mini program tt.login (v2/jscode2session exchanges openid/unionid).</value></data>
+  <data name="ProviderScenario.douyin-app.Name" xml:space="preserve"><value>Douyin App</value></data>
+  <data name="ProviderScenario.douyin-app.Description" xml:space="preserve"><value>App authorization on the Douyin open platform (future extension).</value></data>
+  <data name="ProviderScenario.douyin-h5.Name" xml:space="preserve"><value>Douyin H5</value></data>
+  <data name="ProviderScenario.douyin-h5.Description" xml:space="preserve"><value>H5 authorization on the Douyin open platform (future extension).</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Name" xml:space="preserve"><value>Alipay Mini Program</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Description" xml:space="preserve"><value>Silent sign-in with the mini program my.getAuthCode (alipay.system.oauth.token exchanges identity).</value></data>
+  <data name="ProviderScenario.alipay-app.Name" xml:space="preserve"><value>Alipay App</value></data>
+  <data name="ProviderScenario.alipay-app.Description" xml:space="preserve"><value>Alipay App authorization (future extension).</value></data>
+  <data name="ProviderScenario.alipay-h5.Name" xml:space="preserve"><value>Alipay H5</value></data>
+  <data name="ProviderScenario.alipay-h5.Description" xml:space="preserve"><value>H5 authorization on the Alipay open platform (future extension).</value></data>
+  <data name="ProviderScenario.sms-code.Name" xml:space="preserve"><value>Phone code</value></data>
+  <data name="ProviderScenario.sms-code.Description" xml:space="preserve"><value>Sign in or register with a phone number and SMS code; the SMS channel is configured by the deployment or tenant.</value></data>
+  <data name="ProviderScenario.phone-password.Name" xml:space="preserve"><value>Phone password</value></data>
+  <data name="ProviderScenario.phone-password.Description" xml:space="preserve"><value>Sign in with a phone number and password.</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Name" xml:space="preserve"><value>Silent sign-in</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Description" xml:space="preserve"><value>Exchange the wx.login code for openid</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Name" xml:space="preserve"><value>Phone number verification</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Description" xml:space="preserve"><value>Requires an enterprise subject and WeChat verification</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Name" xml:space="preserve"><value>App sign-in</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Description" xml:space="preserve"><value>Requires a mobile app on the open platform and developer qualification</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Name" xml:space="preserve"><value>Official account web sign-in</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Description" xml:space="preserve"><value>Requires a verified service account</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Name" xml:space="preserve"><value>Website QR sign-in</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Description" xml:space="preserve"><value>Requires a website app on the open platform</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Name" xml:space="preserve"><value>Silent sign-in</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Description" xml:space="preserve"><value>Exchange the tt.login code for openid</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Name" xml:space="preserve"><value>Phone number authorization</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Name" xml:space="preserve"><value>App sign-in</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Name" xml:space="preserve"><value>H5 sign-in</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Name" xml:space="preserve"><value>Silent sign-in</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Description" xml:space="preserve"><value>Exchange my.getAuthCode for openid</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Name" xml:space="preserve"><value>Phone number authorization</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Name" xml:space="preserve"><value>App sign-in</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Name" xml:space="preserve"><value>H5 sign-in</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Description" xml:space="preserve"><value>Subject to the platform's current rules</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Name" xml:space="preserve"><value>Code sign-in</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Description" xml:space="preserve"><value>Available to all subjects</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Name" xml:space="preserve"><value>Password sign-in</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Description" xml:space="preserve"><value>Available to all subjects</value></data>
+  <data name="ProviderField.appId.Name" xml:space="preserve"><value>AppID</value></data>
+  <data name="ProviderField.appSecret.Name" xml:space="preserve"><value>AppSecret</value></data>
+  <data name="ProviderField.appSecret.Placeholder" xml:space="preserve"><value>WeChat mini program AppSecret</value></data>
+  <data name="ProviderField.universalLink.Name" xml:space="preserve"><value>Universal Link</value></data>
+  <data name="ProviderField.redirectUri.Name" xml:space="preserve"><value>Redirect URI</value></data>
+  <data name="ProviderField.appPrivateKey.Name" xml:space="preserve"><value>Application private key</value></data>
+  <data name="ProviderField.appPrivateKey.Placeholder" xml:space="preserve"><value>PKCS8/PKCS1 PEM or Base64</value></data>
+  <data name="ProviderField.alipayPublicKey.Name" xml:space="preserve"><value>Alipay public key</value></data>
 </root>
