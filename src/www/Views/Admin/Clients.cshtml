@@ -1,18 +1,20 @@
 @model AdminClientsViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "客户端管理";
+    ViewData["Title"] = L["Nav.Clients"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-plug"></i>客户端管理</h4>
-        <p>管理租户下接入客户端：渠道（public/admin/service）、授权类型、Scope、回调与密钥；密钥只在保存时写入，不再回显。</p>
+        <h4><i class="fas fa-plug"></i>@L["Nav.Clients"]</h4>
+        <p>@L["Clients.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Clients")" class="tenant-selector">
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -23,9 +25,9 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
-        <a class="btn btn-primary" href="@Url.Action("CreateClientPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-plus me-1"></i>新建客户端</a>
+        <a class="btn btn-primary" href="@Url.Action("CreateClientPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-plus me-1"></i>@L["Clients.New"]</a>
     </div>
 </section>
 
@@ -35,23 +37,23 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-list me-2"></i>客户端列表</h5></div>
+    <div class="card-header"><h5><i class="fas fa-list me-2"></i>@L["Clients.List"]</h5></div>
     <form method="get" action="@Url.Content("~/Admin/Clients")" class="filter-bar">
         <input type="hidden" name="tenantId" value="@Model.TenantId" />
-        <input type="text" class="form-control filter-search" name="keyword" value="@Model.Keyword" placeholder="ClientId" />
-        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>搜索</button>
+        <input type="text" class="form-control filter-search" name="keyword" value="@Model.Keyword" placeholder="@L["Clients.SearchPlaceholder"]" />
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>@L["Common.Search"]</button>
     </form>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>ClientId</th>
-                    <th>展示名称</th>
-                    <th>类型 / 渠道</th>
-                    <th>后台账号</th>
-                    <th>授权类型</th>
-                    <th>Scope</th>
-                    <th>操作</th>
+                    <th>@L["Common.DisplayName"]</th>
+                    <th>@L["Clients.ColumnTypeChannel"]</th>
+                    <th>@L["Clients.BackendAccount"]</th>
+                    <th>@L["Clients.GrantTypes"]</th>
+                    <th>@L["Clients.ColumnScopes"]</th>
+                    <th>@L["Common.Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -61,17 +63,17 @@
                     <td><code>@client.ClientId</code></td>
                     <td>@client.DisplayName</td>
                     <td>@client.ClientType / @client.Channel</td>
-                    <td>@(client.AllowBackendAccounts ? "允许" : "禁止")</td>
+                    <td>@(client.AllowBackendAccounts ? L["Clients.BackendAllowed"] : L["Clients.BackendForbidden"])</td>
                     <td>@string.Join(", ", client.AllowedGrantTypes)</td>
                     <td>@string.Join(", ", client.Scopes)</td>
                     <td>
                         <div class="inline-forms">
-                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditClientPage", "Admin", new { tenantId = Model.TenantId, clientId = client.ClientId })">编辑</a>
-                            <form method="post" action="@Url.Content("~/Admin/Clients/Delete")" onsubmit="return confirm('确认删除客户端 @client.ClientId？');">
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditClientPage", "Admin", new { tenantId = Model.TenantId, clientId = client.ClientId })">@L["Common.Edit"]</a>
+                            <form method="post" action="@Url.Content("~/Admin/Clients/Delete")" onsubmit="return confirm('@L["Clients.ConfirmDelete"]');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="clientId" value="@client.ClientId" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger">@L["Common.Delete"]</button>
                             </form>
                         </div>
                     </td>
@@ -79,7 +81,7 @@
             }
             @if (Model.Clients.Count == 0)
             {
-                <tr><td colspan="7" class="text-center text-muted py-4">暂无客户端</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">@L["Clients.Empty"]</td></tr>
             }
             </tbody>
         </table>

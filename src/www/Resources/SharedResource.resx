@@ -139,4 +139,124 @@
   <data name="Settings.DefaultValue" xml:space="preserve"><value>Default: {0}</value></data>
   <data name="Settings.Range" xml:space="preserve"><value> · Range: {0} ~ {1}</value></data>
   <data name="Settings.RestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="Common.Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Common.Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Users.Description" xml:space="preserve"><value>Create users, reset passwords, enable or disable and unlock accounts within the tenant. Disabling an account also rotates its security stamp, invalidating old refresh tokens.</value></data>
+  <data name="Users.New" xml:space="preserve"><value>New user</value></data>
+  <data name="Users.List" xml:space="preserve"><value>User list</value></data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve"><value>Username / phone / email / display name</value></data>
+  <data name="Users.ColumnUser" xml:space="preserve"><value>Username / display name</value></data>
+  <data name="Users.ColumnPhone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Users.ColumnRoles" xml:space="preserve"><value>Roles / flags</value></data>
+  <data name="Users.BackendAccount" xml:space="preserve"><value>Backend account</value></data>
+  <data name="Users.MustChangePassword" xml:space="preserve"><value>Must change password</value></data>
+  <data name="Users.Locked" xml:space="preserve"><value>Locked</value></data>
+  <data name="Users.ResetToDefault" xml:space="preserve"><value>Reset to default password</value></data>
+  <data name="Users.Empty" xml:space="preserve"><value>No users</value></data>
+  <data name="Users.CreateHint" xml:space="preserve"><value>Leave the initial password empty to use the default password (username, Chinese converted to full pinyin) and force a password change at first sign-in.</value></data>
+  <data name="Users.Info" xml:space="preserve"><value>User information</value></data>
+  <data name="Users.UserName" xml:space="preserve"><value>Username *</value></data>
+  <data name="Users.InitialPassword" xml:space="preserve"><value>Initial password</value></data>
+  <data name="Users.InitialPasswordPlaceholder" xml:space="preserve"><value>Empty = username (Chinese to pinyin), forced change at first sign-in</value></data>
+  <data name="Users.DisplayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="Users.Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Users.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Users.Role" xml:space="preserve"><value>Role (optional, e.g. tenant_admin)</value></data>
+  <data name="Users.RolePlaceholder" xml:space="preserve"><value>tenant_admin</value></data>
+  <data name="Users.ForceChange" xml:space="preserve"><value>Require password change at first sign-in</value></data>
+  <data name="Users.CreateSubmit" xml:space="preserve"><value>Create user</value></data>
+  <data name="Users.EditTitle" xml:space="preserve"><value>Edit user</value></data>
+  <data name="Users.EditHint" xml:space="preserve"><value>Update display name, email and phone; use the list for password and enabled state actions.</value></data>
+  <data name="Users.UserNameReadonlyHint" xml:space="preserve"><value>The username is the sign-in identifier and cannot be changed yet</value></data>
+  <data name="Users.PhoneHint" xml:space="preserve"><value>Empty clears the value; non-empty is normalized to E.164 and must be unique in the tenant</value></data>
+  <data name="Clients.Description" xml:space="preserve"><value>Manage clients connected to the tenant: channel (public/admin/service), grant types, scopes, redirect URIs and secrets. Secrets are only written on save and never shown again.</value></data>
+  <data name="Clients.New" xml:space="preserve"><value>New client</value></data>
+  <data name="Clients.List" xml:space="preserve"><value>Client list</value></data>
+  <data name="Clients.SearchPlaceholder" xml:space="preserve"><value>ClientId</value></data>
+  <data name="Clients.ColumnTypeChannel" xml:space="preserve"><value>Type / channel</value></data>
+  <data name="Clients.BackendAccount" xml:space="preserve"><value>Backend accounts</value></data>
+  <data name="Clients.GrantTypes" xml:space="preserve"><value>Grant types</value></data>
+  <data name="Clients.ColumnScopes" xml:space="preserve"><value>Scopes</value></data>
+  <data name="Clients.BackendAllowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Clients.BackendForbidden" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Clients.ConfirmDelete" xml:space="preserve"><value>Delete this client?</value></data>
+  <data name="Clients.Empty" xml:space="preserve"><value>No clients</value></data>
+  <data name="Clients.CreateTitle" xml:space="preserve"><value>New client</value></data>
+  <data name="Clients.EditTitle" xml:space="preserve"><value>Edit client {0}</value></data>
+  <data name="Clients.SecretHint" xml:space="preserve"><value>Secrets are only written on save and never shown again.</value></data>
+  <data name="Clients.Info" xml:space="preserve"><value>Client information</value></data>
+  <data name="Clients.ClientType" xml:space="preserve"><value>Client type</value></data>
+  <data name="Clients.ClientTypeConfidential" xml:space="preserve"><value>confidential (server-side client)</value></data>
+  <data name="Clients.ClientTypePublic" xml:space="preserve"><value>public (browser/mobile client)</value></data>
+  <data name="Clients.Channel" xml:space="preserve"><value>Channel</value></data>
+  <data name="Clients.ChannelPublic" xml:space="preserve"><value>public (browser/mobile)</value></data>
+  <data name="Clients.ChannelAdmin" xml:space="preserve"><value>admin (management console)</value></data>
+  <data name="Clients.ChannelService" xml:space="preserve"><value>service (machine-to-machine)</value></data>
+  <data name="Clients.SecretEditHint" xml:space="preserve"><value>(leave empty to keep the current value)</value></data>
+  <data name="Clients.SecretCreateHint" xml:space="preserve"><value>(required for confidential clients)</value></data>
+  <data name="Clients.AllowBackendAccounts" xml:space="preserve"><value>Allow backend accounts</value></data>
+  <data name="Clients.Scopes" xml:space="preserve"><value>Allowed scopes (comma separated)</value></data>
+  <data name="Clients.RedirectUris" xml:space="preserve"><value>Redirect URIs (comma separated)</value></data>
+  <data name="Clients.PostLogoutUris" xml:space="preserve"><value>Post-logout redirect URIs (comma separated)</value></data>
+  <data name="Clients.CreateSubmit" xml:space="preserve"><value>Create client</value></data>
+  <data name="Scopes.Description" xml:space="preserve"><value>A scope declares a permission name and its audiences (resources); requested scopes are written into the token audience.</value></data>
+  <data name="Scopes.New" xml:space="preserve"><value>New scope</value></data>
+  <data name="Scopes.List" xml:space="preserve"><value>Scope list</value></data>
+  <data name="Scopes.SearchPlaceholder" xml:space="preserve"><value>Scope name / display name</value></data>
+  <data name="Scopes.ColumnNameDesc" xml:space="preserve"><value>Display name / description</value></data>
+  <data name="Scopes.ColumnAudiences" xml:space="preserve"><value>Audiences</value></data>
+  <data name="Scopes.ConfirmDelete" xml:space="preserve"><value>Delete this scope?</value></data>
+  <data name="Scopes.Empty" xml:space="preserve"><value>No scopes</value></data>
+  <data name="Scopes.CreateTitle" xml:space="preserve"><value>New scope</value></data>
+  <data name="Scopes.EditTitle" xml:space="preserve"><value>Edit scope</value></data>
+  <data name="Scopes.FormHint" xml:space="preserve"><value>The scope name cannot be changed after creation.</value></data>
+  <data name="Scopes.Info" xml:space="preserve"><value>Scope information</value></data>
+  <data name="Scopes.NameLabel" xml:space="preserve"><value>Scope name *</value></data>
+  <data name="Scopes.NamePlaceholder" xml:space="preserve"><value>e.g. api:internal</value></data>
+  <data name="Scopes.AudiencesLabel" xml:space="preserve"><value>Audiences *</value></data>
+  <data name="Scopes.AudiencesPlaceholder" xml:space="preserve"><value>Comma separated, e.g. api-audience,another-audience</value></data>
+  <data name="Scopes.CreateSubmit" xml:space="preserve"><value>Create scope</value></data>
+  <data name="Providers.Title" xml:space="preserve"><value>Third-party sign-in provider configuration</value></data>
+  <data name="Providers.Description" xml:space="preserve"><value>Configure per provider and scenario. Secret fields are stored encrypted and never returned in plain text.</value></data>
+  <data name="Providers.Scenarios" xml:space="preserve"><value>Sign-in scenarios</value></data>
+  <data name="Providers.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Providers.NotImplemented" xml:space="preserve"><value>Not implemented in this version</value></data>
+  <data name="Providers.EnabledBadge" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Providers.DisabledBadge" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Providers.NotConfigured" xml:space="preserve"><value>Not configured</value></data>
+  <data name="Providers.CapabilityMatrix" xml:space="preserve"><value>Capability matrix</value></data>
+  <data name="Providers.Capability" xml:space="preserve"><value>Capability</value></data>
+  <data name="Providers.SupportedSubjects" xml:space="preserve"><value>Supported subjects</value></data>
+  <data name="Providers.CapabilityDesc" xml:space="preserve"><value>Notes</value></data>
+  <data name="Providers.SubjectPersonal" xml:space="preserve"><value>Personal</value></data>
+  <data name="Providers.SubjectEnterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="Providers.SubjectIndividualBusiness" xml:space="preserve"><value>Individual business</value></data>
+  <data name="Providers.EnableScenario" xml:space="preserve"><value>Enable this sign-in scenario</value></data>
+  <data name="Providers.SubjectType" xml:space="preserve"><value>Platform application subject type</value></data>
+  <data name="Providers.SecretConfiguredPlaceholder" xml:space="preserve"><value>Configured; leave empty to keep</value></data>
+  <data name="Providers.SecretStatus" xml:space="preserve"><value>Status:</value></data>
+  <data name="Providers.SecretConfigured" xml:space="preserve"><value>Configured (encrypted)</value></data>
+  <data name="Providers.SecretNotConfigured" xml:space="preserve"><value>Not configured</value></data>
+  <data name="Providers.ClearSecret" xml:space="preserve"><value>Clear this secret</value></data>
+  <data name="Providers.Save" xml:space="preserve"><value>Save configuration</value></data>
+  <data name="Providers.Test" xml:space="preserve"><value>Test configuration</value></data>
+  <data name="Providers.UnavailableHint" xml:space="preserve"><value>The provider interface and metadata for this scenario are reserved; it is not implemented in this version and cannot be enabled or saved yet.</value></data>
+  <data name="Pagination.Summary" xml:space="preserve"><value>Total {0}, page {1} / {2}</value></data>
+  <data name="Pagination.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Pagination.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="AccountProfile.Description" xml:space="preserve"><value>Basic information about the signed-in account and its tenant; use Change password to update the password.</value></data>
+  <data name="AccountProfile.EditCard" xml:space="preserve"><value>Edit profile</value></data>
+  <data name="AccountProfile.AvatarUrl" xml:space="preserve"><value>Avatar URL</value></data>
+  <data name="AccountProfile.Save" xml:space="preserve"><value>Save profile</value></data>
+  <data name="AccountProfile.PhoneEmailHint" xml:space="preserve"><value>Changing phone or email requires a verification flow and is not available on this page yet.</value></data>
+  <data name="AccountProfile.Info" xml:space="preserve"><value>Account information</value></data>
+  <data name="AccountProfile.Tenant" xml:space="preserve"><value>Tenant</value></data>
+  <data name="AccountProfile.Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="AccountProfile.AccountType" xml:space="preserve"><value>Account type</value></data>
+  <data name="AccountProfile.BackendAccount" xml:space="preserve"><value>Backend account</value></data>
+  <data name="AccountProfile.NormalAccount" xml:space="preserve"><value>Regular account</value></data>
+  <data name="AccountProfile.PasswordStatus" xml:space="preserve"><value>Password status</value></data>
+  <data name="AccountProfile.MustChangePassword" xml:space="preserve"><value>Password change required</value></data>
+  <data name="AccountProfile.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="AccountProfile.LastLogin" xml:space="preserve"><value>Last sign-in (UTC)</value></data>
 </root>

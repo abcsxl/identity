@@ -65,7 +65,7 @@
                             @L["Settings.DefaultValue", definition.DefaultValue]
                             @if (definition.MinValue.HasValue || definition.MaxValue.HasValue)
                             {
-                                <span>@L["Settings.Range", definition.MinValue, definition.MaxValue]</span>
+                                <span>@L["Settings.Range", definition.MinValue?.ToString() ?? "-", definition.MaxValue?.ToString() ?? "-"]</span>
                             }
                         </div>
                     </div>

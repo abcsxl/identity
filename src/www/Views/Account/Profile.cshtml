@@ -1,20 +1,22 @@
 @model AccountProfileViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "我的账号";
+    ViewData["Title"] = L["Nav.MyAccount"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-user-circle"></i>我的账号</h4>
-        <p>当前登录账号的基本信息与所属租户；密码修改请走「修改密码」。</p>
+        <h4><i class="fas fa-user-circle"></i>@L["Nav.MyAccount"]</h4>
+        <p>@L["AccountProfile.Description"]</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" href="@Url.Content("~/Account/ChangePassword")"><i class="fas fa-key me-1"></i>修改密码</a>
+        <a class="btn btn-primary" href="@Url.Content("~/Account/ChangePassword")"><i class="fas fa-key me-1"></i>@L["Nav.ChangePassword"]</a>
     </div>
 </section>
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>编辑资料</h5></div>
+    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>@L["AccountProfile.EditCard"]</h5></div>
     <div class="card-body">
         @if (!string.IsNullOrWhiteSpace(Model.Message))
         {
@@ -24,43 +26,43 @@
             @Html.AntiForgeryToken()
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称</label>
+                    <label class="form-label" for="displayName">@L["Users.DisplayName"]</label>
                     <input class="form-control" id="displayName" name="displayName" value="@Model.DisplayName" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="avatarUrl">头像地址</label>
+                    <label class="form-label" for="avatarUrl">@L["AccountProfile.AvatarUrl"]</label>
                     <input class="form-control" id="avatarUrl" name="avatarUrl" placeholder="https://" />
                 </div>
             </div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>保存资料</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["AccountProfile.Save"]</button>
             </div>
         </form>
-        <p class="text-muted small mb-0 mt-3">手机号与邮箱变更需走验证流程，暂不在本页开放。</p>
+        <p class="text-muted small mb-0 mt-3">@L["AccountProfile.PhoneEmailHint"]</p>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>账号信息</h5></div>
+    <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>@L["AccountProfile.Info"]</h5></div>
     <div class="card-body">
         <dl class="row mb-0">
-            <dt class="col-sm-3">用户名</dt>
+            <dt class="col-sm-3">@L["Auth.UserName"]</dt>
             <dd class="col-sm-9">@Model.UserName</dd>
-            <dt class="col-sm-3">展示名称</dt>
+            <dt class="col-sm-3">@L["Users.DisplayName"]</dt>
             <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.DisplayName) ? "—" : Model.DisplayName)</dd>
-            <dt class="col-sm-3">邮箱</dt>
+            <dt class="col-sm-3">@L["Users.Email"]</dt>
             <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</dd>
-            <dt class="col-sm-3">手机号</dt>
+            <dt class="col-sm-3">@L["Users.Phone"]</dt>
             <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
-            <dt class="col-sm-3">所属租户</dt>
+            <dt class="col-sm-3">@L["AccountProfile.Tenant"]</dt>
             <dd class="col-sm-9">@Model.TenantCode（@Model.TenantDisplayName）</dd>
-            <dt class="col-sm-3">角色</dt>
+            <dt class="col-sm-3">@L["AccountProfile.Roles"]</dt>
             <dd class="col-sm-9">@(Model.Roles.Count == 0 ? "—" : string.Join(", ", Model.Roles))</dd>
-            <dt class="col-sm-3">账号类型</dt>
-            <dd class="col-sm-9">@(Model.IsBackendAccount ? "后台账号" : "普通账号")</dd>
-            <dt class="col-sm-3">密码状态</dt>
-            <dd class="col-sm-9">@(Model.MustChangePassword ? "需要修改密码" : "正常")</dd>
-            <dt class="col-sm-3">最近登录（UTC）</dt>
+            <dt class="col-sm-3">@L["AccountProfile.AccountType"]</dt>
+            <dd class="col-sm-9">@(Model.IsBackendAccount ? L["AccountProfile.BackendAccount"] : L["AccountProfile.NormalAccount"])</dd>
+            <dt class="col-sm-3">@L["AccountProfile.PasswordStatus"]</dt>
+            <dd class="col-sm-9">@(Model.MustChangePassword ? L["AccountProfile.MustChangePassword"] : L["AccountProfile.Normal"])</dd>
+            <dt class="col-sm-3">@L["AccountProfile.LastLogin"]</dt>
             <dd class="col-sm-9">@(Model.LastLoginAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
         </dl>
     </div>

@@ -1,20 +1,22 @@
 @model AdminScopeFormViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = Model.IsEdit ? "编辑 Scope" : "新建 Scope";
+    ViewData["Title"] = Model.IsEdit ? L["Scopes.EditTitle"] : L["Scopes.CreateTitle"];
 }
 
 <section class="page-header">
     <div>
         <h4><i class="fas fa-key"></i>@ViewData["Title"]</h4>
-        <p>当前租户：@Model.TenantCode（@Model.TenantDisplayName）。Scope 名称创建后不可修改。</p>
+        <p>@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）. @L["Scopes.FormHint"]</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-outline-secondary" href="@Url.Action("Scopes", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>返回列表</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Scopes", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
     </div>
 </section>
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>Scope 信息</h5></div>
+    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>@L["Scopes.Info"]</h5></div>
     <div class="card-body">
         <form method="post" action="@Url.Content("~/Admin/Scopes/Save")" class="form-narrow">
             @Html.AntiForgeryToken()
@@ -25,30 +27,30 @@
             }
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label" for="name">Scope 名称*</label>
-                    <input class="form-control" id="name" name="name" value="@Model.Scope?.Name" readonly="@Model.IsEdit" placeholder="例如 api:internal" />
+                    <label class="form-label" for="name">@L["Scopes.NameLabel"]</label>
+                    <input class="form-control" id="name" name="name" value="@Model.Scope?.Name" readonly="@Model.IsEdit" placeholder="@L["Scopes.NamePlaceholder"]" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称</label>
+                    <label class="form-label" for="displayName">@L["Common.DisplayName"]</label>
                     <input class="form-control" id="displayName" name="displayName" value="@Model.Scope?.DisplayName" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="description">描述</label>
+                    <label class="form-label" for="description">@L["Common.Description"]</label>
                     <input class="form-control" id="description" name="description" value="@Model.Scope?.Description" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="audiences">受众（Audience）*</label>
-                    <input class="form-control" id="audiences" name="audiences" value="@string.Join(",", Model.Scope?.Audiences ?? Array.Empty<string>())" placeholder="多个用逗号分隔，例如 api-audience,another-audience" />
+                    <label class="form-label" for="audiences">@L["Scopes.AudiencesLabel"]</label>
+                    <input class="form-control" id="audiences" name="audiences" value="@string.Join(",", Model.Scope?.Audiences ?? Array.Empty<string>())" placeholder="@L["Scopes.AudiencesPlaceholder"]" />
                 </div>
                 <div class="col-12">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="isEnabled" name="isEnabled" value="true" checked="@(Model.Scope?.IsEnabled ?? true)" />
-                        <label class="form-check-label" for="isEnabled">启用</label>
+                        <label class="form-check-label" for="isEnabled">@L["Common.Enabled"]</label>
                     </div>
                 </div>
             </div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(Model.IsEdit ? "保存修改" : "创建 Scope")</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(Model.IsEdit ? L["Common.SaveChanges"] : L["Scopes.CreateSubmit"])</button>
             </div>
         </form>
     </div>

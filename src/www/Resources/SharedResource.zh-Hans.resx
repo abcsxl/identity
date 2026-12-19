@@ -139,4 +139,124 @@
   <data name="Settings.DefaultValue" xml:space="preserve"><value>默认值：{0}</value></data>
   <data name="Settings.Range" xml:space="preserve"><value>；范围：{0} ~ {1}</value></data>
   <data name="Settings.RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="Common.Enable" xml:space="preserve"><value>启用</value></data>
+  <data name="Common.Unlock" xml:space="preserve"><value>解锁</value></data>
+  <data name="Users.Description" xml:space="preserve"><value>租户内用户创建、重置密码、启停与解锁；账号被禁用时同时刷新安全戳，旧刷新令牌失效。</value></data>
+  <data name="Users.New" xml:space="preserve"><value>新建用户</value></data>
+  <data name="Users.List" xml:space="preserve"><value>用户列表</value></data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve"><value>用户名 / 手机号 / 邮箱 / 展示名</value></data>
+  <data name="Users.ColumnUser" xml:space="preserve"><value>用户名 / 展示名</value></data>
+  <data name="Users.ColumnPhone" xml:space="preserve"><value>手机号</value></data>
+  <data name="Users.ColumnRoles" xml:space="preserve"><value>角色 / 标记</value></data>
+  <data name="Users.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="Users.MustChangePassword" xml:space="preserve"><value>需改密</value></data>
+  <data name="Users.Locked" xml:space="preserve"><value>锁定中</value></data>
+  <data name="Users.ResetToDefault" xml:space="preserve"><value>重置为默认密码</value></data>
+  <data name="Users.Empty" xml:space="preserve"><value>暂无用户</value></data>
+  <data name="Users.CreateHint" xml:space="preserve"><value>初始密码留空时使用默认密码（用户名，中文转全拼），并强制首次登录改密。</value></data>
+  <data name="Users.Info" xml:space="preserve"><value>用户信息</value></data>
+  <data name="Users.UserName" xml:space="preserve"><value>用户名*</value></data>
+  <data name="Users.InitialPassword" xml:space="preserve"><value>初始密码</value></data>
+  <data name="Users.InitialPasswordPlaceholder" xml:space="preserve"><value>留空 = 用户名（中文转全拼），并强制首登改密</value></data>
+  <data name="Users.DisplayName" xml:space="preserve"><value>展示名称</value></data>
+  <data name="Users.Email" xml:space="preserve"><value>邮箱</value></data>
+  <data name="Users.Phone" xml:space="preserve"><value>手机号</value></data>
+  <data name="Users.Role" xml:space="preserve"><value>角色（可选，如 tenant_admin）</value></data>
+  <data name="Users.RolePlaceholder" xml:space="preserve"><value>tenant_admin</value></data>
+  <data name="Users.ForceChange" xml:space="preserve"><value>首次登录强制修改密码</value></data>
+  <data name="Users.CreateSubmit" xml:space="preserve"><value>创建用户</value></data>
+  <data name="Users.EditTitle" xml:space="preserve"><value>编辑用户</value></data>
+  <data name="Users.EditHint" xml:space="preserve"><value>修改展示名、邮箱与手机号；密码与启停状态请在列表中操作。</value></data>
+  <data name="Users.UserNameReadonlyHint" xml:space="preserve"><value>用户名作为登录标识，暂不支持修改</value></data>
+  <data name="Users.PhoneHint" xml:space="preserve"><value>留空表示清空；非空时按 E.164 归一化并校验租户内唯一</value></data>
+  <data name="Clients.Description" xml:space="preserve"><value>管理租户下接入客户端：渠道（public/admin/service）、授权类型、Scope、回调与密钥；密钥只在保存时写入，不再回显。</value></data>
+  <data name="Clients.New" xml:space="preserve"><value>新建客户端</value></data>
+  <data name="Clients.List" xml:space="preserve"><value>客户端列表</value></data>
+  <data name="Clients.SearchPlaceholder" xml:space="preserve"><value>ClientId</value></data>
+  <data name="Clients.ColumnTypeChannel" xml:space="preserve"><value>类型 / 渠道</value></data>
+  <data name="Clients.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="Clients.GrantTypes" xml:space="preserve"><value>授权类型</value></data>
+  <data name="Clients.ColumnScopes" xml:space="preserve"><value>Scope</value></data>
+  <data name="Clients.BackendAllowed" xml:space="preserve"><value>允许</value></data>
+  <data name="Clients.BackendForbidden" xml:space="preserve"><value>禁止</value></data>
+  <data name="Clients.ConfirmDelete" xml:space="preserve"><value>确认删除该客户端？</value></data>
+  <data name="Clients.Empty" xml:space="preserve"><value>暂无客户端</value></data>
+  <data name="Clients.CreateTitle" xml:space="preserve"><value>新建客户端</value></data>
+  <data name="Clients.EditTitle" xml:space="preserve"><value>编辑客户端 {0}</value></data>
+  <data name="Clients.SecretHint" xml:space="preserve"><value>密钥只在保存时写入，不再回显。</value></data>
+  <data name="Clients.Info" xml:space="preserve"><value>客户端信息</value></data>
+  <data name="Clients.ClientType" xml:space="preserve"><value>客户端类型</value></data>
+  <data name="Clients.ClientTypeConfidential" xml:space="preserve"><value>confidential（机密客户端）</value></data>
+  <data name="Clients.ClientTypePublic" xml:space="preserve"><value>public（公开客户端）</value></data>
+  <data name="Clients.Channel" xml:space="preserve"><value>渠道</value></data>
+  <data name="Clients.ChannelPublic" xml:space="preserve"><value>public（公开/移动端）</value></data>
+  <data name="Clients.ChannelAdmin" xml:space="preserve"><value>admin（管理后台）</value></data>
+  <data name="Clients.ChannelService" xml:space="preserve"><value>service（服务端）</value></data>
+  <data name="Clients.SecretEditHint" xml:space="preserve"><value>（留空保持原值）</value></data>
+  <data name="Clients.SecretCreateHint" xml:space="preserve"><value>（机密客户端必填）</value></data>
+  <data name="Clients.AllowBackendAccounts" xml:space="preserve"><value>允许后台账号登录</value></data>
+  <data name="Clients.Scopes" xml:space="preserve"><value>允许的 Scope（逗号分隔）</value></data>
+  <data name="Clients.RedirectUris" xml:space="preserve"><value>回调地址（逗号分隔）</value></data>
+  <data name="Clients.PostLogoutUris" xml:space="preserve"><value>登出回调地址（逗号分隔）</value></data>
+  <data name="Clients.CreateSubmit" xml:space="preserve"><value>创建客户端</value></data>
+  <data name="Scopes.Description" xml:space="preserve"><value>Scope 声明可申请的权限名称及对应的受众（Audience/资源）；令牌签发时按请求的 Scope 写入 aud。</value></data>
+  <data name="Scopes.New" xml:space="preserve"><value>新建 Scope</value></data>
+  <data name="Scopes.List" xml:space="preserve"><value>Scope 列表</value></data>
+  <data name="Scopes.SearchPlaceholder" xml:space="preserve"><value>Scope 名称 / 展示名称</value></data>
+  <data name="Scopes.ColumnNameDesc" xml:space="preserve"><value>展示名称 / 描述</value></data>
+  <data name="Scopes.ColumnAudiences" xml:space="preserve"><value>受众</value></data>
+  <data name="Scopes.ConfirmDelete" xml:space="preserve"><value>确认删除该 Scope？</value></data>
+  <data name="Scopes.Empty" xml:space="preserve"><value>暂无 Scope 定义</value></data>
+  <data name="Scopes.CreateTitle" xml:space="preserve"><value>新建 Scope</value></data>
+  <data name="Scopes.EditTitle" xml:space="preserve"><value>编辑 Scope</value></data>
+  <data name="Scopes.FormHint" xml:space="preserve"><value>Scope 名称创建后不可修改。</value></data>
+  <data name="Scopes.Info" xml:space="preserve"><value>Scope 信息</value></data>
+  <data name="Scopes.NameLabel" xml:space="preserve"><value>Scope 名称*</value></data>
+  <data name="Scopes.NamePlaceholder" xml:space="preserve"><value>例如 api:internal</value></data>
+  <data name="Scopes.AudiencesLabel" xml:space="preserve"><value>受众（Audience）*</value></data>
+  <data name="Scopes.AudiencesPlaceholder" xml:space="preserve"><value>多个用逗号分隔，例如 api-audience,another-audience</value></data>
+  <data name="Scopes.CreateSubmit" xml:space="preserve"><value>创建 Scope</value></data>
+  <data name="Providers.Title" xml:space="preserve"><value>第三方登录 Provider 配置</value></data>
+  <data name="Providers.Description" xml:space="preserve"><value>按 Provider → 场景独立配置。Secret 字段加密存储，读取不回显明文。</value></data>
+  <data name="Providers.Scenarios" xml:space="preserve"><value>登录场景</value></data>
+  <data name="Providers.Later" xml:space="preserve"><value>后续</value></data>
+  <data name="Providers.NotImplemented" xml:space="preserve"><value>当前版本未实现</value></data>
+  <data name="Providers.EnabledBadge" xml:space="preserve"><value>已启用</value></data>
+  <data name="Providers.DisabledBadge" xml:space="preserve"><value>已停用</value></data>
+  <data name="Providers.NotConfigured" xml:space="preserve"><value>未配置</value></data>
+  <data name="Providers.CapabilityMatrix" xml:space="preserve"><value>能力矩阵</value></data>
+  <data name="Providers.Capability" xml:space="preserve"><value>能力</value></data>
+  <data name="Providers.SupportedSubjects" xml:space="preserve"><value>支持主体</value></data>
+  <data name="Providers.CapabilityDesc" xml:space="preserve"><value>说明</value></data>
+  <data name="Providers.SubjectPersonal" xml:space="preserve"><value>个人主体</value></data>
+  <data name="Providers.SubjectEnterprise" xml:space="preserve"><value>企业主体</value></data>
+  <data name="Providers.SubjectIndividualBusiness" xml:space="preserve"><value>个体工商户</value></data>
+  <data name="Providers.EnableScenario" xml:space="preserve"><value>启用该登录场景</value></data>
+  <data name="Providers.SubjectType" xml:space="preserve"><value>平台应用主体类型</value></data>
+  <data name="Providers.SecretConfiguredPlaceholder" xml:space="preserve"><value>已配置，留空表示不修改</value></data>
+  <data name="Providers.SecretStatus" xml:space="preserve"><value>状态：</value></data>
+  <data name="Providers.SecretConfigured" xml:space="preserve"><value>已配置（加密存储）</value></data>
+  <data name="Providers.SecretNotConfigured" xml:space="preserve"><value>未配置</value></data>
+  <data name="Providers.ClearSecret" xml:space="preserve"><value>清除该 Secret</value></data>
+  <data name="Providers.Save" xml:space="preserve"><value>保存配置</value></data>
+  <data name="Providers.Test" xml:space="preserve"><value>测试配置</value></data>
+  <data name="Providers.UnavailableHint" xml:space="preserve"><value>该场景的 Provider 接口与元数据已预留，当前版本尚未实现，暂不支持启用与保存。</value></data>
+  <data name="Pagination.Summary" xml:space="preserve"><value>共 {0} 条，第 {1} / {2} 页</value></data>
+  <data name="Pagination.Previous" xml:space="preserve"><value>上一页</value></data>
+  <data name="Pagination.Next" xml:space="preserve"><value>下一页</value></data>
+  <data name="AccountProfile.Description" xml:space="preserve"><value>当前登录账号的基本信息与所属租户；密码修改请走「修改密码」。</value></data>
+  <data name="AccountProfile.EditCard" xml:space="preserve"><value>编辑资料</value></data>
+  <data name="AccountProfile.AvatarUrl" xml:space="preserve"><value>头像地址</value></data>
+  <data name="AccountProfile.Save" xml:space="preserve"><value>保存资料</value></data>
+  <data name="AccountProfile.PhoneEmailHint" xml:space="preserve"><value>手机号与邮箱变更需走验证流程，暂不在本页开放。</value></data>
+  <data name="AccountProfile.Info" xml:space="preserve"><value>账号信息</value></data>
+  <data name="AccountProfile.Tenant" xml:space="preserve"><value>所属租户</value></data>
+  <data name="AccountProfile.Roles" xml:space="preserve"><value>角色</value></data>
+  <data name="AccountProfile.AccountType" xml:space="preserve"><value>账号类型</value></data>
+  <data name="AccountProfile.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="AccountProfile.NormalAccount" xml:space="preserve"><value>普通账号</value></data>
+  <data name="AccountProfile.PasswordStatus" xml:space="preserve"><value>密码状态</value></data>
+  <data name="AccountProfile.MustChangePassword" xml:space="preserve"><value>需要修改密码</value></data>
+  <data name="AccountProfile.Normal" xml:space="preserve"><value>正常</value></data>
+  <data name="AccountProfile.LastLogin" xml:space="preserve"><value>最近登录（UTC）</value></data>
 </root>

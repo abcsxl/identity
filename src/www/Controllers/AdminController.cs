@@ -632,7 +632,7 @@ public class AdminController : Controller
 
     /// <summary>编辑 Scope 表单页。</summary>
     [HttpGet("Admin/Scopes/Edit")]
-    public async Task<IActionResult> EditScopePage(Guid tenantId, string name)
+    public async Task<IActionResult> EditScopePage(Guid? tenantId, string name)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
@@ -751,7 +751,7 @@ public class AdminController : Controller
 
     /// <summary>编辑客户端表单页。</summary>
     [HttpGet("Admin/Clients/Edit")]
-    public async Task<IActionResult> EditClientPage(Guid tenantId, string clientId)
+    public async Task<IActionResult> EditClientPage(Guid? tenantId, string clientId)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
@@ -892,7 +892,7 @@ public class AdminController : Controller
 
     /// <summary>编辑用户资料表单页。</summary>
     [HttpGet("Admin/Users/Edit/{userId:guid}")]
-    public async Task<IActionResult> EditUserPage(Guid tenantId, Guid userId)
+    public async Task<IActionResult> EditUserPage(Guid? tenantId, Guid userId)
     {
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
