@@ -63,7 +63,12 @@ builder.Services.AddControllersWithViews(options => options.Filters.Add(new Tena
 builder.Services.AddScoped<ITenantBrandingResolver, TenantBrandingResolver>();
 // 覆盖 Identity 默认错误描述，让中文界面不再出现框架英文提示。
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IdentityErrorDescriber, LocalizedIdentityErrorDescriber>();
-builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    // 显式命名 Cookie，避免与其他接入方/旧版本的默认 Cookie 同名互相覆盖。
+    options.Cookie.Name = "identity.antiforgery";
+});
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.SectionName));
 
