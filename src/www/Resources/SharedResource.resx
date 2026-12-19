@@ -447,7 +447,6 @@
   <data name="Mfa.RecoveryRegenerated" xml:space="preserve"><value>Recovery codes regenerated.</value></data>
   <data name="Mfa.RecoveryCodesTitle" xml:space="preserve"><value>Recovery codes (shown once)</value></data>
   <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>Store them safely; each code can be used once if you lose the authenticator.</value></data>
-  <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>Store them safely; each code can be used once if you lose the authenticator.</value></data>
   <data name="Sessions.Title" xml:space="preserve"><value>Active sessions</value></data>
   <data name="Sessions.Empty" xml:space="preserve"><value>No active sessions.</value></data>
   <data name="Sessions.Client" xml:space="preserve"><value>Client</value></data>

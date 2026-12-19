@@ -447,7 +447,6 @@
   <data name="Mfa.RecoveryRegenerated" xml:space="preserve"><value>恢复码已重新生成。</value></data>
   <data name="Mfa.RecoveryCodesTitle" xml:space="preserve"><value>恢复码（只显示一次）</value></data>
   <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>请妥善保存，每个只能使用一次。</value></data>
-  <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>请妥善保存，每个只能使用一次。</value></data>
   <data name="Sessions.Title" xml:space="preserve"><value>登录会话</value></data>
   <data name="Sessions.Empty" xml:space="preserve"><value>暂无有效会话。</value></data>
   <data name="Sessions.Client" xml:space="preserve"><value>客户端</value></data>
