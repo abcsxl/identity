@@ -16,6 +16,30 @@ public static class AdminApiEndpoints
         group.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
             .AllowAnonymous();
 
+        // 轻量运行指标：Prometheus 文本格式，供集群内抓取；不引入额外依赖。
+        group.MapGet("/metrics", () =>
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            var lines = new[]
+            {
+                "# TYPE identity_uptime_seconds gauge",
+                $"identity_uptime_seconds {Environment.TickCount64 / 1000}",
+                "# TYPE identity_working_set_bytes gauge",
+                $"identity_working_set_bytes {process.WorkingSet64}",
+                "# TYPE identity_gc_heap_bytes gauge",
+                $"identity_gc_heap_bytes {GC.GetTotalMemory(false)}",
+                "# TYPE identity_thread_pool_threads gauge",
+                $"identity_thread_pool_threads {ThreadPool.ThreadCount}",
+                "# TYPE identity_gen0_collections counter",
+                $"identity_gen0_collections {GC.CollectionCount(0)}",
+                "# TYPE identity_gen1_collections counter",
+                $"identity_gen1_collections {GC.CollectionCount(1)}",
+                "# TYPE identity_gen2_collections counter",
+                $"identity_gen2_collections {GC.CollectionCount(2)}"
+            };
+            return Results.Text(string.Join('\n', lines) + "\n", "text/plain; version=0.0.4");
+        }).AllowAnonymous();
+
         group.MapGet("/api/admin/tenants", async (IIdentityDirectory directory, CancellationToken cancellationToken) =>
         {
             var tenants = await directory.GetTenantsAsync(cancellationToken);

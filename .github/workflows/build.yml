@@ -25,4 +25,4 @@ jobs:
         run: dotnet build identity.slnx --no-restore
 
       - name: Test
-        run: dotnet test identity.slnx --no-build --verbosity normal || true
+        run: dotnet test identity.slnx --no-build --verbosity normal

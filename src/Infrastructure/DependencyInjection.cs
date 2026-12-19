@@ -3,6 +3,7 @@ using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Auth.Email;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Phone;
@@ -16,6 +17,7 @@ using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
 using abcsxl.identity.Infrastructure.Clients;
+using abcsxl.identity.Infrastructure.Email;
 using abcsxl.identity.Infrastructure.ExternalAuth;
 using abcsxl.identity.Infrastructure.Keys;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -171,6 +173,11 @@ public static class DependencyInjection
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
         services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
+        // 邮件通道：未配置真实 SMTP 时用日志模拟，接口固定，部署方按需切换。
+        if (string.Equals(configuration["Email:Delivery"], "Smtp", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddScoped<IEmailSender, LogEmailSender>();
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();

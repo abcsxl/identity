@@ -369,4 +369,57 @@
   <data name="ProviderField.appPrivateKey.Name" xml:space="preserve"><value>应用私钥</value></data>
   <data name="ProviderField.appPrivateKey.Placeholder" xml:space="preserve"><value>PKCS8/PKCS1 PEM 或 Base64</value></data>
   <data name="ProviderField.alipayPublicKey.Name" xml:space="preserve"><value>支付宝公钥</value></data>
+  <data name="Error.INVALID_CREDENTIALS" xml:space="preserve"><value>用户名或密码错误。</value></data>
+  <data name="Error.ACCOUNT_LOCKED" xml:space="preserve"><value>账号已锁定，请稍后重试。</value></data>
+  <data name="Error.ACCOUNT_DISABLED" xml:space="preserve"><value>账号已被禁用。</value></data>
+  <data name="Error.ACCOUNT_MERGED" xml:space="preserve"><value>账号已合并，请重新登录。</value></data>
+  <data name="Error.PASSWORD_CHANGE_REQUIRED" xml:space="preserve"><value>首次登录需先修改密码。</value></data>
+  <data name="Error.LOGIN_METHOD_NOT_ALLOWED" xml:space="preserve"><value>当前租户未允许该登录方式。</value></data>
+  <data name="Error.PHONE_INVALID" xml:space="preserve"><value>手机号格式无效。</value></data>
+  <data name="Error.PHONE_OCCUPIED" xml:space="preserve"><value>手机号已被占用。</value></data>
+  <data name="Error.SMS_RATE_LIMITED" xml:space="preserve"><value>验证码发送过于频繁，请稍后再试。</value></data>
+  <data name="Error.SMS_INVALID" xml:space="preserve"><value>验证码无效或已过期。</value></data>
+  <data name="Error.USER_EXISTS" xml:space="preserve"><value>用户名已存在。</value></data>
+  <data name="Error.USER_NOT_FOUND" xml:space="preserve"><value>用户不存在。</value></data>
+  <data name="Error.INVALID_USERNAME" xml:space="preserve"><value>用户名无效。</value></data>
+  <data name="Error.INVALID_PASSWORD" xml:space="preserve"><value>密码不符合要求。</value></data>
+  <data name="Error.SCOPE_EXISTS" xml:space="preserve"><value>Scope 已存在。</value></data>
+  <data name="Error.SCOPE_AUDIENCE_REQUIRED" xml:space="preserve"><value>至少需要配置一个受众。</value></data>
+  <data name="Error.PROVIDER_NOT_FOUND" xml:space="preserve"><value>登录场景不存在。</value></data>
+  <data name="Error.PROVIDER_CAPABILITY_UNSUPPORTED" xml:space="preserve"><value>该登录场景当前版本尚未支持。</value></data>
+  <data name="Error.CLIENT_CHANNEL_FORBIDDEN" xml:space="preserve"><value>该客户端渠道不允许此操作。</value></data>
+  <data name="Error.BACKEND_ACCOUNT_FORBIDDEN" xml:space="preserve"><value>后台账号不能通过该入口登录。</value></data>
+  <data name="Error.INVALID_CLIENT" xml:space="preserve"><value>客户端无效。</value></data>
+  <data name="Error.TENANT_NOT_FOUND" xml:space="preserve"><value>租户不存在。</value></data>
+  <data name="Common.ErrorSeparator" xml:space="preserve"><value>；</value></data>
+  <data name="Msg.TenantCreated" xml:space="preserve"><value>租户 {0} 已创建，初始管理员 {1} 已创建。</value></data>
+  <data name="Msg.UserCreatedDefault" xml:space="preserve"><value>用户 {0} 已创建，初始密码：{1}（首次登录须修改）。</value></data>
+  <data name="Msg.UserCreated" xml:space="preserve"><value>用户 {0} 已创建。</value></data>
+  <data name="Msg.TenantUpdated" xml:space="preserve"><value>租户 {0} 已更新。</value></data>
+  <data name="Msg.ProfileSaved" xml:space="preserve"><value>租户资料已保存。</value></data>
+  <data name="Msg.SettingsSaved" xml:space="preserve"><value>设置已保存。</value></data>
+  <data name="Msg.SettingsReset" xml:space="preserve"><value>{0} 已恢复默认。</value></data>
+  <data name="Msg.InvalidKeyPurpose" xml:space="preserve"><value>无效的密钥用途。</value></data>
+  <data name="Msg.KeyGenerated" xml:space="preserve"><value>已生成并启用新密钥：{0}（{1}）。</value></data>
+  <data name="Msg.ScopeCreated" xml:space="preserve"><value>Scope {0} 已创建。</value></data>
+  <data name="Msg.ScopeUpdated" xml:space="preserve"><value>Scope {0} 已更新。</value></data>
+  <data name="Msg.ScopeDeleted" xml:space="preserve"><value>Scope {0} 已删除。</value></data>
+  <data name="Msg.ClientCreated" xml:space="preserve"><value>客户端 {0} 已创建。</value></data>
+  <data name="Msg.ClientUpdated" xml:space="preserve"><value>客户端 {0} 已更新。</value></data>
+  <data name="Msg.ClientDeleted" xml:space="preserve"><value>客户端 {0} 已删除。</value></data>
+  <data name="Msg.UserUpdated" xml:space="preserve"><value>用户 {0} 资料已更新。</value></data>
+  <data name="Msg.UserNotFound" xml:space="preserve"><value>用户不存在。</value></data>
+  <data name="Msg.PasswordReset" xml:space="preserve"><value>已重置为默认密码：{0}（首次登录须修改）。</value></data>
+  <data name="Msg.UserEnabled" xml:space="preserve"><value>用户已启用。</value></data>
+  <data name="Msg.UserDisabled" xml:space="preserve"><value>用户已禁用。</value></data>
+  <data name="Msg.UserUnlocked" xml:space="preserve"><value>用户已解锁。</value></data>
+  <data name="Msg.AccountProfileUpdated" xml:space="preserve"><value>资料已更新。</value></data>
+  <data name="AuthError.UserPasswordRequired" xml:space="preserve"><value>用户名或密码不能为空。</value></data>
+  <data name="AuthError.InvalidCredentials" xml:space="preserve"><value>用户名或密码错误。</value></data>
+  <data name="AuthError.AccountLocked" xml:space="preserve"><value>账号已锁定，请稍后重试。</value></data>
+  <data name="AuthError.UpdateFailed" xml:space="preserve"><value>更新失败：{0}</value></data>
+  <data name="AuthError.CurrentNewRequired" xml:space="preserve"><value>当前密码与新密码不能为空。</value></data>
+  <data name="AuthError.PasswordMismatch" xml:space="preserve"><value>两次输入的新密码不一致。</value></data>
+  <data name="AuthError.ChangePasswordFailed" xml:space="preserve"><value>修改密码失败：{0}</value></data>
+  <data name="AuthError.TenantNotFound" xml:space="preserve"><value>未找到登录入口对应的租户。</value></data>
 </root>

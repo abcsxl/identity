@@ -18,6 +18,7 @@ using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace abcsxl.identity.www.Controllers;
 
@@ -40,6 +41,7 @@ public class AdminController : Controller
     private readonly IClientManagementService _clientManagementService;
     private readonly IScopeManagementService _scopeManagementService;
     private readonly IUserManagementService _userManagementService;
+    private readonly IStringLocalizer<SharedResource> _L;
 
     /// <summary>构造函数。</summary>
     public AdminController(
@@ -55,7 +57,8 @@ public class AdminController : Controller
         ITenantSettingSchemaRegistry schemaRegistry,
         IClientManagementService clientManagementService,
         IScopeManagementService scopeManagementService,
-        IUserManagementService userManagementService)
+        IUserManagementService userManagementService,
+        IStringLocalizer<SharedResource> localizer)
     {
         _directory = directory;
         _userManager = userManager;
@@ -70,6 +73,7 @@ public class AdminController : Controller
         _clientManagementService = clientManagementService;
         _scopeManagementService = scopeManagementService;
         _userManagementService = userManagementService;
+        _L = localizer;
     }
 
     /// <summary>管理后台首页。</summary>
@@ -268,11 +272,11 @@ public class AdminController : Controller
             var tenant = result.Tenant;
             await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.create", "tenant", tenant.Id.ToString(),
                 $"创建租户 {tenant.Code} 并创建初始租户管理员 {result.AdminUserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["TenantMessage"] = $"租户 {tenant.Code} 已创建，初始管理员 {result.AdminUserName} 已创建。";
+            TempData["TenantMessage"] = _L["Msg.TenantCreated", tenant.Code, result.AdminUserName].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["TenantMessage"] = ex.Message;
+            TempData["TenantMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Tenants));
     }
@@ -292,11 +296,11 @@ public class AdminController : Controller
             var tenant = await _tenantManagementService.UpdateAsync(tenantId, displayName ?? string.Empty, description, isEnabled);
             await _auditLogService.WriteAsync(tenant.Id, user.Id, user.UserName, "tenant.update", "tenant", tenant.Id.ToString(),
                 $"更新租户 {tenant.Code}，启用={tenant.IsEnabled}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["TenantMessage"] = $"租户 {tenant.Code} 已更新。";
+            TempData["TenantMessage"] = _L["Msg.TenantUpdated", tenant.Code].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["TenantMessage"] = ex.Message;
+            TempData["TenantMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Tenants));
     }
@@ -358,11 +362,11 @@ public class AdminController : Controller
             await _tenantProfileService.UpdateAsync(targetTenant!.Id, request);
             await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "tenant.profile.update", "tenant_profile", targetTenant.Id.ToString(),
                 "更新租户品牌资料", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["ProfileMessage"] = "租户资料已保存。";
+            TempData["ProfileMessage"] = _L["Msg.ProfileSaved"].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["ProfileError"] = ex.Message;
+            TempData["ProfileError"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Profile), new { tenantId = targetTenant!.Id });
     }
@@ -439,11 +443,11 @@ public class AdminController : Controller
                 await _auditLogService.WriteAsync(targetTenant!.Id, user?.Id, user?.UserName, "tenant.setting.update", "tenant_setting", ns,
                     $"更新配置命名空间 {ns}", HttpContext.Connection.RemoteIpAddress?.ToString());
             }
-            TempData["SettingsMessage"] = "设置已保存。";
+            TempData["SettingsMessage"] = _L["Msg.SettingsSaved"].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["SettingsMessage"] = ex.Message;
+            TempData["SettingsMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
     }
@@ -461,11 +465,11 @@ public class AdminController : Controller
             await _settingsService.DeleteNamespaceAsync(targetTenant!.Id, @namespace);
             await _auditLogService.WriteAsync(targetTenant!.Id, user?.Id, user?.UserName, "tenant.setting.reset", "tenant_setting", @namespace,
                 $"重置配置命名空间 {@namespace}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["SettingsMessage"] = $"{@namespace} 已恢复默认。";
+            TempData["SettingsMessage"] = _L["Msg.SettingsReset", @namespace].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["SettingsMessage"] = ex.Message;
+            TempData["SettingsMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
     }
@@ -484,7 +488,7 @@ public class AdminController : Controller
         }
         catch (AuthOperationException ex)
         {
-            TempData["KeyMessage"] = ex.Message;
+            TempData["KeyMessage"] = LocalizedErrorText.From(_L, ex);
             keys = Array.Empty<TenantKeyInfo>();
         }
         var model = new AdminKeysViewModel
@@ -510,17 +514,17 @@ public class AdminController : Controller
             return error;
         if (!Enum.TryParse<TenantKeyPurpose>(purpose, true, out var parsedPurpose))
         {
-            TempData["KeyMessage"] = "无效的密钥用途。";
+            TempData["KeyMessage"] = _L["Msg.InvalidKeyPurpose"].Value;
             return RedirectToAction(nameof(Keys), new { tenantId = targetTenant!.Id });
         }
         try
         {
             var key = await _tenantKeyService.GenerateAsync(targetTenant!.Id, parsedPurpose, user?.Id, user?.UserName, HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["KeyMessage"] = $"已生成并启用新密钥：{key.Kid}（{key.Purpose}）。";
+            TempData["KeyMessage"] = _L["Msg.KeyGenerated", key.Kid, key.Purpose].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["KeyMessage"] = ex.Message;
+            TempData["KeyMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Keys), new { tenantId = targetTenant!.Id });
     }
@@ -583,7 +587,7 @@ public class AdminController : Controller
         }
         catch (AuthOperationException ex)
         {
-            TempData["KeyMessage"] = ex.Message;
+            TempData["KeyMessage"] = LocalizedErrorText.From(_L, ex);
         }
     }
 
@@ -669,18 +673,18 @@ public class AdminController : Controller
             {
                 var created = await _scopeManagementService.CreateAsync(tenantId, request);
                 await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "scope.create", "scope", created.Name, $"创建 Scope {created.Name}", HttpContext.Connection.RemoteIpAddress?.ToString());
-                TempData["ScopeMessage"] = $"Scope {created.Name} 已创建。";
+                TempData["ScopeMessage"] = _L["Msg.ScopeCreated", created.Name].Value;
             }
             else
             {
                 var updated = await _scopeManagementService.UpdateAsync(tenantId, originalName, request);
                 await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "scope.update", "scope", updated.Name, $"更新 Scope {updated.Name}", HttpContext.Connection.RemoteIpAddress?.ToString());
-                TempData["ScopeMessage"] = $"Scope {updated.Name} 已更新。";
+                TempData["ScopeMessage"] = _L["Msg.ScopeUpdated", updated.Name].Value;
             }
         }
         catch (AuthOperationException ex)
         {
-            TempData["ScopeMessage"] = ex.Message;
+            TempData["ScopeMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Scopes), new { tenantId });
     }
@@ -697,11 +701,11 @@ public class AdminController : Controller
         {
             await _scopeManagementService.DeleteAsync(tenantId, name);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "scope.delete", "scope", name, $"删除 Scope {name}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["ScopeMessage"] = $"Scope {name} 已删除。";
+            TempData["ScopeMessage"] = _L["Msg.ScopeDeleted", name].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["ScopeMessage"] = ex.Message;
+            TempData["ScopeMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Scopes), new { tenantId });
     }
@@ -811,18 +815,18 @@ public class AdminController : Controller
             {
                 var created = await _clientManagementService.CreateAsync(tenantId, request);
                 await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "client.create", "client", created.ClientId, $"创建客户端 {created.ClientId}", HttpContext.Connection.RemoteIpAddress?.ToString());
-                TempData["ClientMessage"] = $"客户端 {created.ClientId} 已创建。";
+                TempData["ClientMessage"] = _L["Msg.ClientCreated", created.ClientId].Value;
             }
             else
             {
                 var updated = await _clientManagementService.UpdateAsync(tenantId, originalClientId, request);
                 await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "client.update", "client", updated.ClientId, $"更新客户端 {updated.ClientId}", HttpContext.Connection.RemoteIpAddress?.ToString());
-                TempData["ClientMessage"] = $"客户端 {updated.ClientId} 已更新。";
+                TempData["ClientMessage"] = _L["Msg.ClientUpdated", updated.ClientId].Value;
             }
         }
         catch (AuthOperationException ex)
         {
-            TempData["ClientMessage"] = ex.Message;
+            TempData["ClientMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Clients), new { tenantId });
     }
@@ -839,11 +843,11 @@ public class AdminController : Controller
         {
             await _clientManagementService.DeleteAsync(tenantId, clientId);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "client.delete", "client", clientId, $"删除客户端 {clientId}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["ClientMessage"] = $"客户端 {clientId} 已删除。";
+            TempData["ClientMessage"] = _L["Msg.ClientDeleted", clientId].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["ClientMessage"] = ex.Message;
+            TempData["ClientMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Clients), new { tenantId });
     }
@@ -928,11 +932,11 @@ public class AdminController : Controller
                 PhoneNumber = phoneNumber
             });
             await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "user.update", "user", userId.ToString(), $"更新用户 {updated.UserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = $"用户 {updated.UserName} 资料已更新。";
+            TempData["UserMessage"] = _L["Msg.UserUpdated", updated.UserName].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["UserMessage"] = ex.Message;
+            TempData["UserMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Users), new { tenantId });
     }
@@ -968,12 +972,12 @@ public class AdminController : Controller
             });
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.create", "user", created.Id.ToString(), $"创建用户 {created.UserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
             TempData["UserMessage"] = string.IsNullOrWhiteSpace(password)
-                ? $"用户 {created.UserName} 已创建，初始密码：{effectivePassword}（首次登录须修改）。"
-                : $"用户 {created.UserName} 已创建。";
+                ? _L["Msg.UserCreatedDefault", created.UserName, effectivePassword].Value
+                : _L["Msg.UserCreated", created.UserName].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["UserMessage"] = ex.Message;
+            TempData["UserMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Users), new { tenantId });
     }
@@ -991,17 +995,17 @@ public class AdminController : Controller
             var target = await _userManagementService.FindByIdAsync(tenantId, userId);
             if (target is null)
             {
-                TempData["UserMessage"] = "用户不存在。";
+                TempData["UserMessage"] = _L["Msg.UserNotFound"].Value;
                 return RedirectToAction(nameof(Users), new { tenantId });
             }
             var defaultPassword = DefaultPassword.FromUserName(target.UserName);
             await _userManagementService.ResetPasswordAsync(tenantId, userId, defaultPassword, true);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.reset_password", "user", userId.ToString(), "重置用户为默认密码", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = $"已重置为默认密码：{defaultPassword}（首次登录须修改）。";
+            TempData["UserMessage"] = _L["Msg.PasswordReset", defaultPassword].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["UserMessage"] = ex.Message;
+            TempData["UserMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Users), new { tenantId });
     }
@@ -1018,11 +1022,11 @@ public class AdminController : Controller
         {
             await _userManagementService.SetEnabledAsync(tenantId, userId, enabled);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, enabled ? "user.enable" : "user.disable", "user", userId.ToString(), enabled ? "启用用户" : "禁用用户", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = enabled ? "用户已启用。" : "用户已禁用。";
+            TempData["UserMessage"] = enabled ? _L["Msg.UserEnabled"].Value : _L["Msg.UserDisabled"].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["UserMessage"] = ex.Message;
+            TempData["UserMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Users), new { tenantId });
     }
@@ -1039,11 +1043,11 @@ public class AdminController : Controller
         {
             await _userManagementService.UnlockAsync(tenantId, userId);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.unlock", "user", userId.ToString(), "解锁用户", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = "用户已解锁。";
+            TempData["UserMessage"] = _L["Msg.UserUnlocked"].Value;
         }
         catch (AuthOperationException ex)
         {
-            TempData["UserMessage"] = ex.Message;
+            TempData["UserMessage"] = LocalizedErrorText.From(_L, ex);
         }
         return RedirectToAction(nameof(Users), new { tenantId });
     }

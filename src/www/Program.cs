@@ -4,13 +4,33 @@ using abcsxl.identity.Infrastructure;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.www.Api;
 using abcsxl.identity.www.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// DataProtection：密钥持久化后，Pod 重启不会让管理台会话 Cookie 全部失效。
+// 生产部署必须把 KeysPath 指到持久卷；CertificatePath 可选，用于加密静态密钥文件。
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("abcsxl.identity");
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    var keysDirectory = new DirectoryInfo(dataProtectionKeysPath);
+    if (!keysDirectory.Exists)
+        keysDirectory.Create();
+    dataProtection.PersistKeysToFileSystem(keysDirectory);
+}
+var dataProtectionCertificatePath = builder.Configuration["DataProtection:CertificatePath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionCertificatePath) && File.Exists(dataProtectionCertificatePath))
+{
+    dataProtection.ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+        dataProtectionCertificatePath, builder.Configuration["DataProtection:CertificatePassword"]));
+}
 
 // 界面文案本地化：英文为默认语言，简体中文按浏览器或用户切换生效。
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");

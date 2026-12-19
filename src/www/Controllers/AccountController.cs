@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Localization;
 
 namespace abcsxl.identity.www.Controllers;
 
@@ -23,6 +24,7 @@ public class AccountController : Controller
     private readonly ITenantSettingsService _settingsService;
     private readonly ITenantBrandingResolver _brandingResolver;
     private readonly ILogger<AccountController> _logger;
+    private readonly IStringLocalizer<SharedResource> _L;
 
     /// <summary>构造函数。</summary>
     public AccountController(
@@ -31,7 +33,8 @@ public class AccountController : Controller
         UserManager<ApplicationUser> userManager,
         ITenantSettingsService settingsService,
         ITenantBrandingResolver brandingResolver,
-        ILogger<AccountController> logger)
+        ILogger<AccountController> logger,
+        IStringLocalizer<SharedResource> localizer)
     {
         _directory = directory;
         _signInManager = signInManager;
@@ -39,6 +42,7 @@ public class AccountController : Controller
         _settingsService = settingsService;
         _brandingResolver = brandingResolver;
         _logger = logger;
+        _L = localizer;
     }
 
     /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
@@ -73,7 +77,7 @@ public class AccountController : Controller
     {
         if (model.TenantId == Guid.Empty || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Password))
         {
-            model.ErrorMessage = "用户名或密码不能为空。";
+            model.ErrorMessage = _L["AuthError.UserPasswordRequired"];
             await FillTenantInfoAsync(model);
             return View(model);
         }
@@ -81,7 +85,7 @@ public class AccountController : Controller
         var user = await _directory.FindUserByNameAsync(model.TenantId, model.UserName.Trim());
         if (user is null || !user.IsEnabled)
         {
-            model.ErrorMessage = "用户名或密码错误。";
+            model.ErrorMessage = _L["AuthError.InvalidCredentials"];
             await FillTenantInfoAsync(model);
             return View(model);
         }
@@ -90,7 +94,7 @@ public class AccountController : Controller
         if (!result.Succeeded)
         {
             _logger.LogWarning("登录失败: Code={Code}, UserName={UserName}", model.Code, model.UserName);
-            model.ErrorMessage = result.IsLockedOut ? "账号已锁定，请稍后重试。" : "用户名或密码错误。";
+            model.ErrorMessage = result.IsLockedOut ? _L["AuthError.AccountLocked"] : _L["AuthError.InvalidCredentials"];
             await FillTenantInfoAsync(model);
             return View(model);
         }
@@ -152,8 +156,8 @@ public class AccountController : Controller
         user.UpdatedAt = DateTime.UtcNow;
         var result = await _userManager.UpdateAsync(user);
         TempData["ProfileMessage"] = result.Succeeded
-            ? "资料已更新。"
-            : "更新失败：" + string.Join("；", result.Errors.Select(x => x.Description));
+            ? _L["Msg.AccountProfileUpdated"].Value
+            : _L["AuthError.UpdateFailed", string.Join(_L["Common.ErrorSeparator"], result.Errors.Select(x => x.Description))].Value;
         return RedirectToAction(nameof(Profile));
     }
 
@@ -187,19 +191,19 @@ public class AccountController : Controller
 
         if (string.IsNullOrWhiteSpace(model.CurrentPassword) || string.IsNullOrWhiteSpace(model.NewPassword))
         {
-            model.ErrorMessage = "当前密码与新密码不能为空。";
+            model.ErrorMessage = _L["AuthError.CurrentNewRequired"];
             return View(model);
         }
         if (!string.Equals(model.NewPassword, model.ConfirmPassword, StringComparison.Ordinal))
         {
-            model.ErrorMessage = "两次输入的新密码不一致。";
+            model.ErrorMessage = _L["AuthError.PasswordMismatch"];
             return View(model);
         }
 
         var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
         if (!result.Succeeded)
         {
-            model.ErrorMessage = "修改密码失败：" + string.Join("；", result.Errors.Select(x => x.Description));
+            model.ErrorMessage = _L["AuthError.ChangePasswordFailed", string.Join(_L["Common.ErrorSeparator"], result.Errors.Select(x => x.Description))];
             return View(model);
         }
 
@@ -249,7 +253,7 @@ public class AccountController : Controller
         var tenant = await ResolveTenantAsync(returnUrl);
         if (tenant is null)
         {
-            model.ErrorMessage = "未找到登录入口对应的租户。";
+            model.ErrorMessage = _L["AuthError.TenantNotFound"];
             return model;
         }
 
