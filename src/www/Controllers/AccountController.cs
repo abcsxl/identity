@@ -6,6 +6,7 @@ using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -38,6 +39,23 @@ public class AccountController : Controller
         _settingsService = settingsService;
         _brandingResolver = brandingResolver;
         _logger = logger;
+    }
+
+    /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult SetCulture(string culture, string? returnUrl)
+    {
+        if (culture is "en" or "zh-Hans")
+        {
+            Response.Cookies.Append(
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+                new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, Path = "/" });
+        }
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+        return RedirectToAction(nameof(Login));
     }
 
     /// <summary>展示登录页；OIDC 授权请求会带 returnUrl 按客户端解析租户。</summary>

@@ -5,10 +5,28 @@ using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.www.Api;
 using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 界面文案本地化：英文为默认语言，简体中文按浏览器或用户切换生效。
+builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    var supported = new[] { new CultureInfo("en"), new CultureInfo("zh-Hans") };
+    options.DefaultRequestCulture = new RequestCulture("en");
+    options.SupportedCultures = supported;
+    options.SupportedUICultures = supported;
+    options.RequestCultureProviders = new List<IRequestCultureProvider>
+    {
+        new QueryStringRequestCultureProvider(),
+        new CookieRequestCultureProvider(),
+        new AcceptLanguageHeaderRequestCultureProvider()
+    };
+});
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -31,6 +49,8 @@ var app = builder.Build();
 
 // 改动说明：必须放在最前面，先按反向代理头还原外部 scheme/host，后续中间件才能生成 https 外部地址。
 app.UseForwardedHeaders();
+// 语言解析在路由之前，登录页与管理页共用同一套文化设置。
+app.UseRequestLocalization();
 
 using (var scope = app.Services.CreateScope())
 {

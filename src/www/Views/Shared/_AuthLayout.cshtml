@@ -1,9 +1,11 @@
 @using abcsxl.identity.www.Services
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
     var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
 }
 <!DOCTYPE html>
-<html lang="zh-CN" data-bs-theme="light">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -29,6 +31,14 @@
 </head>
 <body class="auth-body">
     <div class="auth-container">
+        @{
+            var cultureReturnUrl = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
+        }
+        <div class="d-flex justify-content-end gap-2 mb-2 small">
+            <a href="@Url.Action("SetCulture", "Account", new { culture = "zh-Hans", returnUrl = cultureReturnUrl })" class="text-decoration-none">中文</a>
+            <span class="text-muted">/</span>
+            <a href="@Url.Action("SetCulture", "Account", new { culture = "en", returnUrl = cultureReturnUrl })" class="text-decoration-none">EN</a>
+        </div>
         <div class="auth-card">
             @if (branding.HasLogo)
             {
@@ -50,23 +60,23 @@
                 <p class="auth-footer-links">
                     @if (!string.IsNullOrWhiteSpace(branding.SupportEmail))
                     {
-                        <span>客服邮箱：<a href="mailto:@branding.SupportEmail">@branding.SupportEmail</a></span>
+                        <span>@L["Footer.SupportEmail"]：<a href="mailto:@branding.SupportEmail">@branding.SupportEmail</a></span>
                     }
                     @if (!string.IsNullOrWhiteSpace(branding.SupportPhone))
                     {
-                        <span>客服电话：<a href="tel:@branding.SupportPhone">@branding.SupportPhone</a></span>
+                        <span>@L["Footer.SupportPhone"]：<a href="tel:@branding.SupportPhone">@branding.SupportPhone</a></span>
                     }
                     @if (!string.IsNullOrWhiteSpace(branding.WebsiteUrl))
                     {
-                        <a href="@branding.WebsiteUrl" target="_blank" rel="noopener noreferrer">官网</a>
+                        <a href="@branding.WebsiteUrl" target="_blank" rel="noopener noreferrer">@L["Footer.Website"]</a>
                     }
                     @if (!string.IsNullOrWhiteSpace(branding.TermsUrl))
                     {
-                        <a href="@branding.TermsUrl" target="_blank" rel="noopener noreferrer">服务条款</a>
+                        <a href="@branding.TermsUrl" target="_blank" rel="noopener noreferrer">@L["Footer.Terms"]</a>
                     }
                     @if (!string.IsNullOrWhiteSpace(branding.PrivacyUrl))
                     {
-                        <a href="@branding.PrivacyUrl" target="_blank" rel="noopener noreferrer">隐私政策</a>
+                        <a href="@branding.PrivacyUrl" target="_blank" rel="noopener noreferrer">@L["Footer.Privacy"]</a>
                     }
                 </p>
             </footer>

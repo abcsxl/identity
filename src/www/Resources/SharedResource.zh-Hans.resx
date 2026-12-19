@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.Chinese" xml:space="preserve"><value>简体中文</value></data>
+  <data name="Common.Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="Common.Create" xml:space="preserve"><value>新建</value></data>
+  <data name="Common.Edit" xml:space="preserve"><value>编辑</value></data>
+  <data name="Common.Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Common.Back" xml:space="preserve"><value>返回</value></data>
+  <data name="Common.Actions" xml:space="preserve"><value>操作</value></data>
+  <data name="Common.Status" xml:space="preserve"><value>状态</value></data>
+  <data name="Common.Enabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Common.Disabled" xml:space="preserve"><value>禁用</value></data>
+  <data name="Nav.Workbench" xml:space="preserve"><value>工作台</value></data>
+  <data name="Nav.Overview" xml:space="preserve"><value>概览</value></data>
+  <data name="Nav.TenantConfig" xml:space="preserve"><value>租户配置</value></data>
+  <data name="Nav.Tenants" xml:space="preserve"><value>租户管理</value></data>
+  <data name="Nav.TenantProfile" xml:space="preserve"><value>租户资料</value></data>
+  <data name="Nav.TenantSettings" xml:space="preserve"><value>租户设置</value></data>
+  <data name="Nav.AuthConfig" xml:space="preserve"><value>认证配置</value></data>
+  <data name="Nav.Clients" xml:space="preserve"><value>客户端</value></data>
+  <data name="Nav.Scopes" xml:space="preserve"><value>Scope</value></data>
+  <data name="Nav.Providers" xml:space="preserve"><value>Provider 配置</value></data>
+  <data name="Nav.Keys" xml:space="preserve"><value>密钥管理</value></data>
+  <data name="Nav.AccountSecurity" xml:space="preserve"><value>账号与安全</value></data>
+  <data name="Nav.Users" xml:space="preserve"><value>用户</value></data>
+  <data name="Nav.Audit" xml:space="preserve"><value>审计日志</value></data>
+  <data name="Nav.MyAccount" xml:space="preserve"><value>我的账号</value></data>
+  <data name="Nav.ChangePassword" xml:space="preserve"><value>修改密码</value></data>
+  <data name="Nav.SignOut" xml:space="preserve"><value>退出登录</value></data>
+  <data name="Auth.Login" xml:space="preserve"><value>登录</value></data>
+  <data name="Auth.UserName" xml:space="preserve"><value>用户名</value></data>
+  <data name="Auth.Password" xml:space="preserve"><value>密码</value></data>
+  <data name="Auth.RememberMe" xml:space="preserve"><value>记住我</value></data>
+  <data name="Auth.ChangePassword" xml:space="preserve"><value>修改密码</value></data>
+  <data name="Auth.ChangePasswordRequired" xml:space="preserve"><value>当前账号需要先修改初始密码才能继续使用。</value></data>
+  <data name="Auth.ChangePasswordSubtitle" xml:space="preserve"><value>请设置新的登录密码。</value></data>
+  <data name="Auth.DeniedSubtitle" xml:space="preserve"><value>当前账号没有访问该页面的权限。</value></data>
+  <data name="Footer.SupportEmail" xml:space="preserve"><value>客服邮箱</value></data>
+  <data name="Footer.SupportPhone" xml:space="preserve"><value>客服电话</value></data>
+  <data name="Footer.Website" xml:space="preserve"><value>官网</value></data>
+  <data name="Footer.Terms" xml:space="preserve"><value>服务条款</value></data>
+  <data name="Footer.Privacy" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="Auth.CurrentPassword" xml:space="preserve"><value>当前密码</value></data>
+  <data name="Auth.NewPassword" xml:space="preserve"><value>新密码</value></data>
+  <data name="Auth.ConfirmPassword" xml:space="preserve"><value>确认新密码</value></data>
+  <data name="Auth.SavePassword" xml:space="preserve"><value>保存新密码</value></data>
+  <data name="Auth.Denied" xml:space="preserve"><value>无权访问</value></data>
+  <data name="Auth.BackToLogin" xml:space="preserve"><value>返回登录页</value></data>
+</root>
