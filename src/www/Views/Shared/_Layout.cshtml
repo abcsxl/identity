@@ -149,6 +149,17 @@
                         <li class="dropdown-header">@User.Identity?.Name</li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>
+                            <a class="dropdown-item" href="@Url.Content("~/Account/Profile")">
+                                <i class="fas fa-user-circle"></i><span>我的账号</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="@Url.Content("~/Account/ChangePassword")">
+                                <i class="fas fa-key"></i><span>修改密码</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
                             <form method="post" action="@Url.Content("~/Account/Logout")" class="m-0">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="dropdown-item text-danger">

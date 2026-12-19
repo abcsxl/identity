@@ -45,8 +45,8 @@
                     <input class="form-control" id="userName" name="userName" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="password">初始密码*</label>
-                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" />
+                    <label class="form-label" for="password">初始密码</label>
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" placeholder="留空 = 用户名（中文转全拼），并强制首登改密" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="displayName">展示名称</label>
@@ -124,9 +124,7 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="userId" value="@user.Id" />
-                                <input type="password" class="form-control form-control-sm" name="newPassword" placeholder="新密码" autocomplete="new-password" />
-                                <label class="inline-check"><input class="form-check-input me-1" type="checkbox" name="mustChangePassword" value="true" checked /> 需改密</label>
-                                <button type="submit" class="btn btn-sm btn-outline-primary">重置密码</button>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">重置为默认密码</button>
                             </form>
                             <form method="post" action="@Url.Content("~/Admin/Users/SetEnabled")">
                                 @Html.AntiForgeryToken()

@@ -93,6 +93,32 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Admin");
     }
 
+    /// <summary>当前登录账号信息页（只读）。</summary>
+    [HttpGet]
+    [Authorize(AuthenticationSchemes = "Identity.Application")]
+    public async Task<IActionResult> Profile()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+            return Challenge();
+        var tenants = await _directory.GetTenantsAsync();
+        var tenant = tenants.FirstOrDefault(x => x.Id == user.TenantId);
+        var roles = await _userManager.GetRolesAsync(user);
+        return View(new AccountProfileViewModel
+        {
+            UserName = user.UserName ?? string.Empty,
+            DisplayName = user.DisplayName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            TenantCode = tenant?.Code ?? string.Empty,
+            TenantDisplayName = tenant?.DisplayName ?? string.Empty,
+            Roles = roles.ToList(),
+            IsBackendAccount = user.IsBackendAccount,
+            MustChangePassword = user.MustChangePassword,
+            LastLoginAt = user.LastLoginAt
+        });
+    }
+
     /// <summary>展示修改密码页（登录后访问）。</summary>
     [HttpGet]
     [Authorize(AuthenticationSchemes = "Identity.Application")]

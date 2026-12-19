@@ -1,0 +1,40 @@
+@model AccountProfileViewModel
+@{
+    ViewData["Title"] = "我的账号";
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-circle"></i>我的账号</h4>
+        <p>当前登录账号的基本信息与所属租户；密码修改请走「修改密码」。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="@Url.Content("~/Account/ChangePassword")"><i class="fas fa-key me-1"></i>修改密码</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>账号信息</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">用户名</dt>
+            <dd class="col-sm-9">@Model.UserName</dd>
+            <dt class="col-sm-3">展示名称</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.DisplayName) ? "—" : Model.DisplayName)</dd>
+            <dt class="col-sm-3">邮箱</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</dd>
+            <dt class="col-sm-3">手机号</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+            <dt class="col-sm-3">所属租户</dt>
+            <dd class="col-sm-9">@Model.TenantCode（@Model.TenantDisplayName）</dd>
+            <dt class="col-sm-3">角色</dt>
+            <dd class="col-sm-9">@(Model.Roles.Count == 0 ? "—" : string.Join(", ", Model.Roles))</dd>
+            <dt class="col-sm-3">账号类型</dt>
+            <dd class="col-sm-9">@(Model.IsBackendAccount ? "后台账号" : "普通账号")</dd>
+            <dt class="col-sm-3">密码状态</dt>
+            <dd class="col-sm-9">@(Model.MustChangePassword ? "需要修改密码" : "正常")</dd>
+            <dt class="col-sm-3">最近登录（UTC）</dt>
+            <dd class="col-sm-9">@(Model.LastLoginAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
+        </dl>
+    </div>
+</div>

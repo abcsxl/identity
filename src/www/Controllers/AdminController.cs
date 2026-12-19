@@ -13,6 +13,7 @@ using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.www.Models;
+using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -747,19 +748,29 @@ public class AdminController : Controller
             return error;
         try
         {
+            // 改动说明：密码留空时使用默认密码（用户名原样，中文转全拼），并强制首次登录改密。
+            var effectivePassword = password;
+            var forceChange = mustChangePassword;
+            if (string.IsNullOrWhiteSpace(effectivePassword))
+            {
+                effectivePassword = DefaultPassword.FromUserName(userName);
+                forceChange = true;
+            }
             var created = await _userManagementService.CreateAsync(tenantId, new CreateTenantUserRequest
             {
                 UserName = userName,
-                Password = password,
+                Password = effectivePassword,
                 DisplayName = displayName,
                 Email = email,
                 PhoneNumber = phoneNumber,
                 Role = role,
                 IsBackendAccount = isBackendAccount,
-                MustChangePassword = mustChangePassword
+                MustChangePassword = forceChange
             });
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.create", "user", created.Id.ToString(), $"创建用户 {created.UserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = $"用户 {created.UserName} 已创建。";
+            TempData["UserMessage"] = string.IsNullOrWhiteSpace(password)
+                ? $"用户 {created.UserName} 已创建，初始密码：{effectivePassword}（首次登录须修改）。"
+                : $"用户 {created.UserName} 已创建。";
         }
         catch (AuthOperationException ex)
         {
@@ -768,19 +779,26 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users), new { tenantId });
     }
 
-    /// <summary>管理员重置用户密码表单。</summary>
+    /// <summary>管理员把用户密码重置为默认密码（用户名，中文转全拼），并强制首次登录改密。</summary>
     [HttpPost("Admin/Users/ResetPassword")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetUserPassword(Guid tenantId, Guid userId, string? newPassword, bool mustChangePassword)
+    public async Task<IActionResult> ResetUserPassword(Guid tenantId, Guid userId)
     {
         var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
         try
         {
-            await _userManagementService.ResetPasswordAsync(tenantId, userId, newPassword ?? string.Empty, mustChangePassword);
-            await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.reset_password", "user", userId.ToString(), "重置用户密码", HttpContext.Connection.RemoteIpAddress?.ToString());
-            TempData["UserMessage"] = "密码已重置。";
+            var target = await _userManagementService.FindByIdAsync(tenantId, userId);
+            if (target is null)
+            {
+                TempData["UserMessage"] = "用户不存在。";
+                return RedirectToAction(nameof(Users), new { tenantId });
+            }
+            var defaultPassword = DefaultPassword.FromUserName(target.UserName);
+            await _userManagementService.ResetPasswordAsync(tenantId, userId, defaultPassword, true);
+            await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.reset_password", "user", userId.ToString(), "重置用户为默认密码", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["UserMessage"] = $"已重置为默认密码：{defaultPassword}（首次登录须修改）。";
         }
         catch (AuthOperationException ex)
         {
