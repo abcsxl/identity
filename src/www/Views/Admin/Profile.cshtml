@@ -1,6 +1,8 @@
 @model AdminProfileViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "租户资料";
+    ViewData["Title"] = L["Nav.TenantProfile"];
     var profile = Model.Profile;
     var version = profile.UpdatedAt?.Ticks ?? 0L;
     var logoUrl = $"/tenants/{Uri.EscapeDataString(Model.TenantCode)}/branding/logo?v={version}";
@@ -8,20 +10,20 @@
     var brandNameValue = string.IsNullOrWhiteSpace(profile.BrandName)
         ? (Model.TenantCode == "system" ? "Open IdentityServer" : Model.TenantDisplayName)
         : profile.BrandName;
-    var loginTitleValue = string.IsNullOrWhiteSpace(profile.LoginTitle) ? $"登录 {brandNameValue}" : profile.LoginTitle;
-    var loginSubtitleValue = string.IsNullOrWhiteSpace(profile.LoginSubtitle) ? $"租户：{Model.TenantCode}" : profile.LoginSubtitle;
+    var loginTitleValue = string.IsNullOrWhiteSpace(profile.LoginTitle) ? $"{L["Profile.PreviewLoginPrefix"]} {brandNameValue}" : profile.LoginTitle;
+    var loginSubtitleValue = string.IsNullOrWhiteSpace(profile.LoginSubtitle) ? $"{L["Profile.PreviewTenantPrefix"]} {Model.TenantCode}" : profile.LoginSubtitle;
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-palette"></i>租户资料</h4>
-        <p>配置当前租户登录页与后台的品牌资料；图片直接存入数据库，支持 PNG、JPEG、WebP、ICO，不允许上传 SVG 或脚本内容。</p>
+        <h4><i class="fas fa-palette"></i>@L["Nav.TenantProfile"]</h4>
+        <p>@L["Profile.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Profile")" class="tenant-selector">
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -32,7 +34,7 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
     </div>
 </section>
@@ -47,37 +49,64 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-pen-to-square me-2"></i>品牌资料配置</h5></div>
+    <div class="card-header"><h5><i class="fas fa-pen-to-square me-2"></i>@L["Profile.BrandSection"]</h5></div>
     <div class="card-body">
         <form method="post" action="@Url.Content("~/Admin/Profile/Save")" enctype="multipart/form-data" class="form-wide" id="profileForm">
             @Html.AntiForgeryToken()
             <input type="hidden" name="TenantId" value="@Model.TenantId" />
 
-            <h6 class="text-secondary mb-3">基础品牌</h6>
+            <h6 class="text-secondary mb-3">@L["Profile.BasicBrand"]</h6>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label" for="BrandName">品牌名称</label>
+                    <label class="form-label" for="BrandName">@L["Profile.BrandName"]</label>
                     <input class="form-control" id="BrandName" name="BrandName" value="@profile.BrandName" maxlength="100" placeholder="@brandNameValue" />
-                    <div class="field-hint">留空时使用租户展示名（系统租户使用平台默认名）。</div>
+                    <div class="field-hint">@L["Profile.BrandNameHint"]</div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="PrimaryColor">主色</label>
+                    <label class="form-label" for="PrimaryColor">@L["Profile.PrimaryColor"]</label>
                     <div>
                         <input class="form-control form-control-color" id="PrimaryColor" name="PrimaryColor" type="color" value="@profile.PrimaryColor" />
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="BackgroundColor">背景色</label>
+                    <label class="form-label" for="BackgroundColor">@L["Profile.BackgroundColor"]</label>
                     <div>
                         <input class="form-control form-control-color" id="BackgroundColor" name="BackgroundColor" type="color" value="@profile.BackgroundColor" />
                     </div>
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="ThemePreset">@L["Profile.ThemePreset"]</label>
+                    <select class="form-select" id="ThemePreset" name="ThemePreset">
+                        <option value="default" selected="@(profile.ThemePreset == "default")">@L["Profile.PresetDefault"]</option>
+                        <option value="dark" selected="@(profile.ThemePreset == "dark")">@L["Profile.PresetDark"]</option>
+                        <option value="minimal" selected="@(profile.ThemePreset == "minimal")">@L["Profile.PresetMinimal"]</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="SurfaceColor">@L["Profile.SurfaceColor"]</label>
+                    <input class="form-control form-control-color" id="SurfaceColor" name="SurfaceColor" type="color" value="@profile.SurfaceColor" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="TextColor">@L["Profile.TextColor"]</label>
+                    <input class="form-control form-control-color" id="TextColor" name="TextColor" type="color" value="@profile.TextColor" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="BorderRadius">@L["Profile.BorderRadius"]</label>
+                    <input class="form-control" id="BorderRadius" name="BorderRadius" type="number" min="0" max="24" value="@profile.BorderRadius" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="LoginLayout">@L["Profile.LoginLayout"]</label>
+                    <select class="form-select" id="LoginLayout" name="LoginLayout">
+                        <option value="card" selected="@(profile.LoginLayout == "card")">@L["Profile.LayoutCard"]</option>
+                        <option value="split" selected="@(profile.LoginLayout == "split")">@L["Profile.LayoutSplit"]</option>
+                    </select>
+                </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="LoginTitle">登录页标题</label>
+                    <label class="form-label" for="LoginTitle">@L["Profile.LoginTitle"]</label>
                     <input class="form-control" id="LoginTitle" name="LoginTitle" value="@profile.LoginTitle" maxlength="200" placeholder="@loginTitleValue" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="LoginSubtitle">登录页副标题</label>
+                    <label class="form-label" for="LoginSubtitle">@L["Profile.LoginSubtitle"]</label>
                     <input class="form-control" id="LoginSubtitle" name="LoginSubtitle" value="@profile.LoginSubtitle" maxlength="300" placeholder="@loginSubtitleValue" />
                 </div>
                 <div class="col-12">
@@ -85,18 +114,18 @@
                     <div class="profile-asset-row">
                         @if (profile.HasLogo)
                         {
-                            <img id="logoPreview" class="profile-asset-preview" src="@logoUrl" alt="当前 Logo" />
+                            <img id="logoPreview" class="profile-asset-preview" src="@logoUrl" alt="@L["Profile.CurrentLogo"]" />
                         }
                         else
                         {
-                            <img id="logoPreview" class="profile-asset-preview" style="display:none" alt="Logo 预览" />
+                            <img id="logoPreview" class="profile-asset-preview" style="display:none" alt="@L["Profile.LogoPreview"]" />
                         }
                         <input class="form-control" id="LogoFile" name="LogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" />
                     </div>
-                    <div class="field-hint">最大 512 KB，未选择新文件时保留当前 Logo。</div>
+                    <div class="field-hint">@L["Profile.LogoHint"]</div>
                     @if (profile.HasLogo)
                     {
-                        <label class="inline-check mt-1"><input class="form-check-input me-1" type="checkbox" name="RemoveLogo" value="true" /> 保存时移除当前 Logo</label>
+                        <label class="inline-check mt-1"><input class="form-check-input me-1" type="checkbox" name="RemoveLogo" value="true" /> @L["Profile.RemoveLogo"]</label>
                     }
                 </div>
                 <div class="col-12">
@@ -104,57 +133,57 @@
                     <div class="profile-asset-row">
                         @if (profile.HasFavicon)
                         {
-                            <img id="faviconPreview" class="profile-asset-preview" src="@faviconUrl" alt="当前 Favicon" />
+                            <img id="faviconPreview" class="profile-asset-preview" src="@faviconUrl" alt="@L["Profile.CurrentFavicon"]" />
                         }
                         <input class="form-control" id="FaviconFile" name="FaviconFile" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" />
                     </div>
-                    <div class="field-hint">最大 128 KB，未选择新文件时保留当前 Favicon。</div>
+                    <div class="field-hint">@L["Profile.FaviconHint"]</div>
                     @if (profile.HasFavicon)
                     {
-                        <label class="inline-check mt-1"><input class="form-check-input me-1" type="checkbox" name="RemoveFavicon" value="true" /> 保存时移除当前 Favicon</label>
+                        <label class="inline-check mt-1"><input class="form-check-input me-1" type="checkbox" name="RemoveFavicon" value="true" /> @L["Profile.RemoveFavicon"]</label>
                     }
                 </div>
             </div>
 
-            <h6 class="text-secondary mt-4 mb-3">页脚与服务信息</h6>
+            <h6 class="text-secondary mt-4 mb-3">@L["Profile.FooterSection"]</h6>
             <div class="row g-3">
                 <div class="col-12">
-                    <label class="form-label" for="FooterText">页脚文案</label>
+                    <label class="form-label" for="FooterText">@L["Profile.FooterText"]</label>
                     <input class="form-control" id="FooterText" name="FooterText" value="@profile.FooterText" maxlength="500" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="SupportEmail">客服邮箱</label>
+                    <label class="form-label" for="SupportEmail">@L["Footer.SupportEmail"]</label>
                     <input class="form-control" id="SupportEmail" name="SupportEmail" type="email" value="@profile.SupportEmail" maxlength="200" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="SupportPhone">客服电话</label>
+                    <label class="form-label" for="SupportPhone">@L["Footer.SupportPhone"]</label>
                     <input class="form-control" id="SupportPhone" name="SupportPhone" value="@profile.SupportPhone" maxlength="50" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="WebsiteUrl">官网地址</label>
+                    <label class="form-label" for="WebsiteUrl">@L["Footer.Website"]</label>
                     <input class="form-control" id="WebsiteUrl" name="WebsiteUrl" value="@profile.WebsiteUrl" maxlength="500" placeholder="https://" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="TermsUrl">服务条款链接</label>
+                    <label class="form-label" for="TermsUrl">@L["Footer.Terms"]</label>
                     <input class="form-control" id="TermsUrl" name="TermsUrl" value="@profile.TermsUrl" maxlength="500" placeholder="https://" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="PrivacyUrl">隐私政策链接</label>
+                    <label class="form-label" for="PrivacyUrl">@L["Footer.Privacy"]</label>
                     <input class="form-control" id="PrivacyUrl" name="PrivacyUrl" value="@profile.PrivacyUrl" maxlength="500" placeholder="https://" />
                 </div>
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>保存租户资料</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Profile.Save"]</button>
             </div>
         </form>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-eye me-2"></i>登录页实时预览</h5></div>
+    <div class="card-header"><h5><i class="fas fa-eye me-2"></i>@L["Profile.Preview"]</h5></div>
     <div class="card-body">
-        <div class="auth-preview-card" id="brandPreviewCard">
+        <div class="auth-preview-card" id="brandPreviewCard" style="background:var(--brand-surface);color:var(--brand-text);border-radius:calc(var(--brand-radius, 8px) * 1.5)">
             @if (profile.HasLogo)
             {
                 <img id="previewLogo" class="auth-preview-logo" src="@logoUrl" alt="Logo" />
@@ -165,29 +194,29 @@
             }
             <h5 id="previewTitle">@loginTitleValue</h5>
             <p class="text-muted small" id="previewSubtitle">@loginSubtitleValue</p>
-            <button type="button" class="btn btn-primary w-100" id="previewButton" style="background:var(--brand-primary);border-color:var(--brand-primary)">登录</button>
+            <button type="button" class="btn btn-primary w-100" id="previewButton" style="background:var(--brand-primary);border-color:var(--brand-primary)">@L["Auth.Login"]</button>
             <div class="auth-preview-footer" id="previewFooter">
                 <p id="previewFooterText" style="@(string.IsNullOrWhiteSpace(profile.FooterText) ? "display:none" : "")">@profile.FooterText</p>
                 <p class="auth-footer-links">
                     @if (!string.IsNullOrWhiteSpace(profile.SupportEmail))
                     {
-                        <span>客服邮箱：@profile.SupportEmail</span>
+                        <span>@L["Footer.SupportEmail"]: @profile.SupportEmail</span>
                     }
                     @if (!string.IsNullOrWhiteSpace(profile.SupportPhone))
                     {
-                        <span>客服电话：@profile.SupportPhone</span>
+                        <span>@L["Footer.SupportPhone"]: @profile.SupportPhone</span>
                     }
                     @if (!string.IsNullOrWhiteSpace(profile.WebsiteUrl))
                     {
-                        <span>官网</span>
+                        <span>@L["Footer.Website"]</span>
                     }
                     @if (!string.IsNullOrWhiteSpace(profile.TermsUrl))
                     {
-                        <span>服务条款</span>
+                        <span>@L["Footer.Terms"]</span>
                     }
                     @if (!string.IsNullOrWhiteSpace(profile.PrivacyUrl))
                     {
-                        <span>隐私政策</span>
+                        <span>@L["Footer.Privacy"]</span>
                     }
                 </p>
             </div>
@@ -199,6 +228,10 @@
     (function () {
         var primary = document.getElementById('PrimaryColor');
         var background = document.getElementById('BackgroundColor');
+        var surface = document.getElementById('SurfaceColor');
+        var textColor = document.getElementById('TextColor');
+        var borderRadius = document.getElementById('BorderRadius');
+        var themePreset = document.getElementById('ThemePreset');
         var brandName = document.getElementById('BrandName');
         var loginTitle = document.getElementById('LoginTitle');
         var loginSubtitle = document.getElementById('LoginSubtitle');
@@ -215,6 +248,8 @@
         var defaultLoginTitle = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(loginTitleValue));
         var defaultLoginSubtitle = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(loginSubtitleValue));
         var tenantCode = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TenantCode));
+        var loginPrefix = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Profile.PreviewLoginPrefix"].Value));
+        var tenantPrefix = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Profile.PreviewTenantPrefix"].Value));
 
         function darken(hex) {
             if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return hex;
@@ -228,12 +263,31 @@
             document.documentElement.style.setProperty('--brand-primary', primary.value);
             document.documentElement.style.setProperty('--brand-primary-hover', darken(primary.value));
             document.documentElement.style.setProperty('--brand-bg', background.value);
+            if (surface) document.documentElement.style.setProperty('--brand-surface', surface.value);
+            if (textColor) document.documentElement.style.setProperty('--brand-text', textColor.value);
+            if (borderRadius) document.documentElement.style.setProperty('--brand-radius', (borderRadius.value || 0) + 'px');
+        }
+
+        var presets = {
+            'default': { primary: '#2563eb', background: '#f4f6fb', surface: '#ffffff', text: '#111827' },
+            'dark': { primary: '#60a5fa', background: '#0f172a', surface: '#1e293b', text: '#e5e7eb' },
+            'minimal': { primary: '#111827', background: '#ffffff', surface: '#ffffff', text: '#111827' }
+        };
+
+        function applyPreset() {
+            var preset = presets[themePreset.value];
+            if (!preset) return;
+            primary.value = preset.primary;
+            background.value = preset.background;
+            if (surface) surface.value = preset.surface;
+            if (textColor) textColor.value = preset.text;
+            applyColors();
         }
 
         function applyText() {
             var brand = brandName.value.trim() || defaultBrandName;
-            previewTitle.textContent = loginTitle.value.trim() || ('登录 ' + brand);
-            previewSubtitle.textContent = loginSubtitle.value.trim() || ('租户：' + tenantCode);
+            previewTitle.textContent = loginTitle.value.trim() || (loginPrefix + ' ' + brand);
+            previewSubtitle.textContent = loginSubtitle.value.trim() || (tenantPrefix + ' ' + tenantCode);
             var footer = footerText.value.trim();
             previewFooterText.textContent = footer;
             previewFooterText.style.display = footer ? '' : 'none';
@@ -256,6 +310,10 @@
 
         primary.addEventListener('input', applyColors);
         background.addEventListener('input', applyColors);
+        if (surface) surface.addEventListener('input', applyColors);
+        if (textColor) textColor.addEventListener('input', applyColors);
+        if (borderRadius) borderRadius.addEventListener('input', applyColors);
+        if (themePreset) themePreset.addEventListener('change', applyPreset);
         [brandName, loginTitle, loginSubtitle, footerText].forEach(function (el) {
             el.addEventListener('input', applyText);
         });

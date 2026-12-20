@@ -1,0 +1,36 @@
+@model PaginationViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Math.Max(1, Model.TotalPages), Model.Page + 2);
+    string UrlFor(int target)
+    {
+        var values = new RouteValueDictionary(Model.RouteValues)
+        {
+            ["page"] = target,
+            ["pageSize"] = Model.PageSize
+        };
+        return Url.Action(Model.Action, "Admin", values) ?? "#";
+    }
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination-bar d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2" aria-label="pagination">
+        <span class="text-muted small">@L["Pagination.Summary", Model.Total, Model.Page, Model.TotalPages]</span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@UrlFor(Math.Max(1, Model.Page - 1))">@L["Pagination.Previous"]</a>
+            </li>
+            @for (var p = start; p <= end; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@UrlFor(p)">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@UrlFor(Math.Min(Model.TotalPages, Model.Page + 1))">@L["Pagination.Next"]</a>
+            </li>
+        </ul>
+    </nav>
+}

@@ -32,10 +32,25 @@ public class TenantBrandingViewModel
     /// <summary>背景色（#RRGGBB）。</summary>
     public string BackgroundColor { get; set; } = TenantProfileDefaults.BackgroundColor;
 
-    /// <summary>登录页标题。</summary>
-    public string LoginTitle { get; set; } = "登录";
+    /// <summary>卡片/面板背景色（#RRGGBB）。</summary>
+    public string SurfaceColor { get; set; } = TenantProfileDefaults.SurfaceColor;
 
-    /// <summary>登录页副标题。</summary>
+    /// <summary>正文文字色（#RRGGBB）。</summary>
+    public string TextColor { get; set; } = TenantProfileDefaults.TextColor;
+
+    /// <summary>控件圆角（像素）。</summary>
+    public int BorderRadius { get; set; } = TenantProfileDefaults.BorderRadius;
+
+    /// <summary>登录页布局（card/split）。</summary>
+    public string LoginLayout { get; set; } = TenantProfileDefaults.LoginLayout;
+
+    /// <summary>主题预设。</summary>
+    public string ThemePreset { get; set; } = TenantProfileDefaults.ThemePreset;
+
+    /// <summary>登录页标题（空表示由界面按语言生成默认标题）。</summary>
+    public string LoginTitle { get; set; } = string.Empty;
+
+    /// <summary>登录页副标题（空表示由界面按语言生成默认副标题）。</summary>
     public string LoginSubtitle { get; set; } = string.Empty;
 
     /// <summary>页脚文案。</summary>
@@ -85,9 +100,7 @@ public class TenantBrandingViewModel
             BrandName = brandName,
             PrimaryColor = TenantProfileDefaults.PrimaryColor,
             PrimaryHoverColor = Darken(TenantProfileDefaults.PrimaryColor),
-            BackgroundColor = TenantProfileDefaults.BackgroundColor,
-            LoginTitle = $"登录 {brandName}",
-            LoginSubtitle = $"租户：{tenantCode}"
+            BackgroundColor = TenantProfileDefaults.BackgroundColor
         };
     }
 
@@ -98,12 +111,8 @@ public class TenantBrandingViewModel
         var brandName = !string.IsNullOrWhiteSpace(profile.BrandName)
             ? profile.BrandName.Trim()
             : (isSystem ? TenantProfileDefaults.PlatformBrandName : tenant.DisplayName);
-        var loginTitle = !string.IsNullOrWhiteSpace(profile.LoginTitle)
-            ? profile.LoginTitle.Trim()
-            : $"登录 {brandName}";
-        var loginSubtitle = !string.IsNullOrWhiteSpace(profile.LoginSubtitle)
-            ? profile.LoginSubtitle.Trim()
-            : $"租户：{tenant.Code}";
+        var loginTitle = profile.LoginTitle?.Trim() ?? string.Empty;
+        var loginSubtitle = profile.LoginSubtitle?.Trim() ?? string.Empty;
         var version = profile.UpdatedAt?.Ticks ?? 0L;
         var code = Uri.EscapeDataString(tenant.Code);
         var primary = string.IsNullOrWhiteSpace(profile.PrimaryColor) ? TenantProfileDefaults.PrimaryColor : profile.PrimaryColor;
@@ -117,6 +126,11 @@ public class TenantBrandingViewModel
             PrimaryColor = primary,
             PrimaryHoverColor = Darken(primary),
             BackgroundColor = background,
+            SurfaceColor = string.IsNullOrWhiteSpace(profile.SurfaceColor) ? TenantProfileDefaults.SurfaceColor : profile.SurfaceColor,
+            TextColor = string.IsNullOrWhiteSpace(profile.TextColor) ? TenantProfileDefaults.TextColor : profile.TextColor,
+            BorderRadius = profile.BorderRadius,
+            LoginLayout = string.IsNullOrWhiteSpace(profile.LoginLayout) ? TenantProfileDefaults.LoginLayout : profile.LoginLayout,
+            ThemePreset = string.IsNullOrWhiteSpace(profile.ThemePreset) ? TenantProfileDefaults.ThemePreset : profile.ThemePreset,
             LoginTitle = loginTitle,
             LoginSubtitle = loginSubtitle,
             FooterText = profile.FooterText,

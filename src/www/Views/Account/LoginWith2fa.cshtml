@@ -1,0 +1,24 @@
+@model TwoFactorViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = L["LoginWith2fa.Title"];
+}
+
+<h1>@L["LoginWith2fa.Title"]</h1>
+<p class="auth-subtitle">@L["LoginWith2fa.Hint"]</p>
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger text-start" role="alert">@Model.ErrorMessage</div>
+}
+<form method="post" class="text-start">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="ReturnUrl" />
+    <input type="hidden" asp-for="RememberMe" />
+    <div class="mb-4">
+        <label class="form-label" asp-for="Code">@L["Mfa.CodeLabel"]</label>
+        <input class="form-control" asp-for="Code" autocomplete="one-time-code" inputmode="numeric" />
+    </div>
+    <button type="submit" class="btn btn-primary w-100">@L["Mfa.Verify"]</button>
+</form>

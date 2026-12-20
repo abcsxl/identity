@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.Chinese" xml:space="preserve"><value>简体中文</value></data>
+  <data name="Common.Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="Common.Create" xml:space="preserve"><value>新建</value></data>
+  <data name="Common.Edit" xml:space="preserve"><value>编辑</value></data>
+  <data name="Common.Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Common.Back" xml:space="preserve"><value>返回</value></data>
+  <data name="Common.Actions" xml:space="preserve"><value>操作</value></data>
+  <data name="Common.Status" xml:space="preserve"><value>状态</value></data>
+  <data name="Common.Enabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Common.Disabled" xml:space="preserve"><value>禁用</value></data>
+  <data name="Nav.Workbench" xml:space="preserve"><value>工作台</value></data>
+  <data name="Nav.Overview" xml:space="preserve"><value>概览</value></data>
+  <data name="Nav.TenantConfig" xml:space="preserve"><value>租户配置</value></data>
+  <data name="Nav.Tenants" xml:space="preserve"><value>租户管理</value></data>
+  <data name="Nav.TenantProfile" xml:space="preserve"><value>租户资料</value></data>
+  <data name="Nav.TenantSettings" xml:space="preserve"><value>租户设置</value></data>
+  <data name="Nav.AuthConfig" xml:space="preserve"><value>认证配置</value></data>
+  <data name="Nav.Clients" xml:space="preserve"><value>客户端</value></data>
+  <data name="Nav.Scopes" xml:space="preserve"><value>Scope</value></data>
+  <data name="Nav.Providers" xml:space="preserve"><value>Provider 配置</value></data>
+  <data name="Nav.Keys" xml:space="preserve"><value>密钥管理</value></data>
+  <data name="Nav.AccountSecurity" xml:space="preserve"><value>账号与安全</value></data>
+  <data name="Nav.Users" xml:space="preserve"><value>用户</value></data>
+  <data name="Nav.Audit" xml:space="preserve"><value>审计日志</value></data>
+  <data name="Nav.MyAccount" xml:space="preserve"><value>我的账号</value></data>
+  <data name="Nav.ChangePassword" xml:space="preserve"><value>修改密码</value></data>
+  <data name="Nav.SignOut" xml:space="preserve"><value>退出登录</value></data>
+  <data name="Auth.LoginTitle" xml:space="preserve"><value>登录 {0}</value></data>
+  <data name="Auth.LoginSubtitle" xml:space="preserve"><value>租户：{0}</value></data>
+  <data name="Auth.Login" xml:space="preserve"><value>登录</value></data>
+  <data name="Auth.UserName" xml:space="preserve"><value>用户名</value></data>
+  <data name="Auth.Password" xml:space="preserve"><value>密码</value></data>
+  <data name="Auth.RememberMe" xml:space="preserve"><value>记住我</value></data>
+  <data name="Auth.ChangePassword" xml:space="preserve"><value>修改密码</value></data>
+  <data name="Auth.ChangePasswordRequired" xml:space="preserve"><value>当前账号需要先修改初始密码才能继续使用。</value></data>
+  <data name="Auth.ChangePasswordSubtitle" xml:space="preserve"><value>请设置新的登录密码。</value></data>
+  <data name="Auth.DeniedSubtitle" xml:space="preserve"><value>当前账号没有访问该页面的权限。</value></data>
+  <data name="Footer.SupportEmail" xml:space="preserve"><value>客服邮箱</value></data>
+  <data name="Footer.SupportPhone" xml:space="preserve"><value>客服电话</value></data>
+  <data name="Footer.Website" xml:space="preserve"><value>官网</value></data>
+  <data name="Footer.Terms" xml:space="preserve"><value>服务条款</value></data>
+  <data name="Footer.Privacy" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="Auth.CurrentPassword" xml:space="preserve"><value>当前密码</value></data>
+  <data name="Auth.NewPassword" xml:space="preserve"><value>新密码</value></data>
+  <data name="Auth.ConfirmPassword" xml:space="preserve"><value>确认新密码</value></data>
+  <data name="Auth.SavePassword" xml:space="preserve"><value>保存新密码</value></data>
+  <data name="Auth.Denied" xml:space="preserve"><value>无权访问</value></data>
+  <data name="Auth.BackToLogin" xml:space="preserve"><value>返回登录页</value></data>
+  <data name="Overview.Title" xml:space="preserve"><value>认证服务概览</value></data>
+  <data name="Overview.LoginAs" xml:space="preserve"><value>当前登录：{0}（{1}） · 租户：{2}</value></data>
+  <data name="Overview.QuickLinks" xml:space="preserve"><value>快捷入口</value></data>
+  <data name="Tenants.Title" xml:space="preserve"><value>租户列表</value></data>
+  <data name="Tenants.Description" xml:space="preserve"><value>平台管理员可创建、启停租户；租户标识（Code）创建后不可修改。</value></data>
+  <data name="Tenants.New" xml:space="preserve"><value>新建租户</value></data>
+  <data name="Tenants.List" xml:space="preserve"><value>租户列表</value></data>
+  <data name="Tenants.Empty" xml:space="preserve"><value>暂无租户</value></data>
+  <data name="Common.DisplayName" xml:space="preserve"><value>展示名称</value></data>
+  <data name="Common.CreatedAt" xml:space="preserve"><value>创建时间（UTC）</value></data>
+  <data name="Common.Description" xml:space="preserve"><value>描述</value></data>
+  <data name="Common.BackToList" xml:space="preserve"><value>返回列表</value></data>
+  <data name="Common.SaveChanges" xml:space="preserve"><value>保存修改</value></data>
+  <data name="TenantForm.CreateTitle" xml:space="preserve"><value>新建租户</value></data>
+  <data name="TenantForm.EditTitle" xml:space="preserve"><value>编辑租户</value></data>
+  <data name="TenantForm.CreateHint" xml:space="preserve"><value>创建租户时同步创建初始租户管理员（tenant_admin，首次登录强制改密）。</value></data>
+  <data name="TenantForm.EditHint" xml:space="preserve"><value>修改租户展示信息与启用状态；租户标识不可修改。</value></data>
+  <data name="TenantForm.Info" xml:space="preserve"><value>租户信息</value></data>
+  <data name="TenantForm.CreateHeader" xml:space="preserve"><value>租户与初始管理员</value></data>
+  <data name="TenantForm.CodeLabel" xml:space="preserve"><value>租户标识（Code）*</value></data>
+  <data name="TenantForm.CodeHint" xml:space="preserve"><value>小写字母、数字与中划线，长度 2-63</value></data>
+  <data name="TenantForm.DisplayNameLabel" xml:space="preserve"><value>展示名称*</value></data>
+  <data name="TenantForm.EnableTenant" xml:space="preserve"><value>启用该租户</value></data>
+  <data name="TenantForm.InitialAdmin" xml:space="preserve"><value>初始租户管理员</value></data>
+  <data name="TenantForm.AdminUserName" xml:space="preserve"><value>管理员用户名*</value></data>
+  <data name="TenantForm.AdminPassword" xml:space="preserve"><value>初始密码*</value></data>
+  <data name="TenantForm.AdminDisplayName" xml:space="preserve"><value>管理员展示名称</value></data>
+  <data name="TenantForm.AdminEmail" xml:space="preserve"><value>管理员邮箱</value></data>
+  <data name="TenantForm.AdminPhone" xml:space="preserve"><value>管理员手机号</value></data>
+  <data name="TenantForm.ForceChange" xml:space="preserve"><value>首次登录强制修改密码</value></data>
+  <data name="TenantForm.CreateSubmit" xml:space="preserve"><value>创建租户及管理员</value></data>
+  <data name="Common.TargetTenant" xml:space="preserve"><value>目标租户</value></data>
+  <data name="Common.CurrentTenant" xml:space="preserve"><value>当前租户</value></data>
+  <data name="Common.Disable" xml:space="preserve"><value>禁用</value></data>
+  <data name="Audit.Description" xml:space="preserve"><value>查看登录、授权、租户与账号管理等操作记录。</value></data>
+  <data name="Audit.AllTenants" xml:space="preserve"><value>全部租户</value></data>
+  <data name="Audit.ActionPlaceholder" xml:space="preserve"><value>动作筛选，如 login.password.success</value></data>
+  <data name="Audit.Time" xml:space="preserve"><value>时间（UTC）</value></data>
+  <data name="Audit.Action" xml:space="preserve"><value>动作</value></data>
+  <data name="Audit.Actor" xml:space="preserve"><value>操作者</value></data>
+  <data name="Audit.Resource" xml:space="preserve"><value>资源</value></data>
+  <data name="Audit.Detail" xml:space="preserve"><value>详情</value></data>
+  <data name="Audit.Ip" xml:space="preserve"><value>IP</value></data>
+  <data name="Audit.Empty" xml:space="preserve"><value>暂无审计记录</value></data>
+  <data name="Keys.Title" xml:space="preserve"><value>租户密钥管理</value></data>
+  <data name="Keys.Description" xml:space="preserve"><value>每租户独立 issuer（/tenants/{code}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</value></data>
+  <data name="Keys.Rotation" xml:space="preserve"><value>密钥轮换</value></data>
+  <data name="Keys.GenerateSigning" xml:space="preserve"><value>生成并轮换签名密钥</value></data>
+  <data name="Keys.GenerateEncryption" xml:space="preserve"><value>生成并轮换加密密钥</value></data>
+  <data name="Keys.List" xml:space="preserve"><value>密钥列表</value></data>
+  <data name="Keys.Purpose" xml:space="preserve"><value>用途</value></data>
+  <data name="Keys.Algorithm" xml:space="preserve"><value>算法</value></data>
+  <data name="Keys.Validity" xml:space="preserve"><value>有效期（UTC）</value></data>
+  <data name="Keys.Thumbprint" xml:space="preserve"><value>指纹</value></data>
+  <data name="Keys.Signing" xml:space="preserve"><value>签名</value></data>
+  <data name="Keys.Encryption" xml:space="preserve"><value>加密</value></data>
+  <data name="Keys.SetActive" xml:space="preserve"><value>设为 Active</value></data>
+  <data name="Keys.ConfirmDelete" xml:space="preserve"><value>确认删除该密钥？</value></data>
+  <data name="Profile.Description" xml:space="preserve"><value>配置当前租户登录页与后台的品牌资料；图片直接存入数据库，支持 PNG、JPEG、WebP、ICO，不允许上传 SVG 或脚本内容。</value></data>
+  <data name="Profile.BrandSection" xml:space="preserve"><value>品牌资料配置</value></data>
+  <data name="Profile.BasicBrand" xml:space="preserve"><value>基础品牌</value></data>
+  <data name="Profile.BrandName" xml:space="preserve"><value>品牌名称</value></data>
+  <data name="Profile.BrandNameHint" xml:space="preserve"><value>留空时使用租户展示名（系统租户使用平台默认名）。</value></data>
+  <data name="Profile.PrimaryColor" xml:space="preserve"><value>主色</value></data>
+  <data name="Profile.ThemePreset" xml:space="preserve"><value>主题预设</value></data>
+  <data name="Profile.PresetDefault" xml:space="preserve"><value>默认</value></data>
+  <data name="Profile.PresetDark" xml:space="preserve"><value>深色</value></data>
+  <data name="Profile.PresetMinimal" xml:space="preserve"><value>极简</value></data>
+  <data name="Profile.SurfaceColor" xml:space="preserve"><value>卡片色</value></data>
+  <data name="Profile.TextColor" xml:space="preserve"><value>文字色</value></data>
+  <data name="Profile.BorderRadius" xml:space="preserve"><value>圆角（像素）</value></data>
+  <data name="Profile.LoginLayout" xml:space="preserve"><value>登录页布局</value></data>
+  <data name="Profile.LayoutCard" xml:space="preserve"><value>居中卡片</value></data>
+  <data name="Profile.LayoutSplit" xml:space="preserve"><value>左右分栏（品牌区 + 表单）</value></data>
+  <data name="Profile.BackgroundColor" xml:space="preserve"><value>背景色</value></data>
+  <data name="Profile.LoginTitle" xml:space="preserve"><value>登录页标题</value></data>
+  <data name="Profile.LoginSubtitle" xml:space="preserve"><value>登录页副标题</value></data>
+  <data name="Profile.CurrentLogo" xml:space="preserve"><value>当前 Logo</value></data>
+  <data name="Profile.LogoPreview" xml:space="preserve"><value>Logo 预览</value></data>
+  <data name="Profile.LogoHint" xml:space="preserve"><value>最大 512 KB，未选择新文件时保留当前 Logo。</value></data>
+  <data name="Profile.RemoveLogo" xml:space="preserve"><value>保存时移除当前 Logo</value></data>
+  <data name="Profile.CurrentFavicon" xml:space="preserve"><value>当前 Favicon</value></data>
+  <data name="Profile.FaviconHint" xml:space="preserve"><value>最大 128 KB，未选择新文件时保留当前 Favicon。</value></data>
+  <data name="Profile.RemoveFavicon" xml:space="preserve"><value>保存时移除当前 Favicon</value></data>
+  <data name="Profile.FooterSection" xml:space="preserve"><value>页脚与服务信息</value></data>
+  <data name="Profile.FooterText" xml:space="preserve"><value>页脚文案</value></data>
+  <data name="Profile.Save" xml:space="preserve"><value>保存租户资料</value></data>
+  <data name="Profile.Preview" xml:space="preserve"><value>登录页实时预览</value></data>
+  <data name="Profile.PreviewLoginPrefix" xml:space="preserve"><value>登录</value></data>
+  <data name="Profile.PreviewTenantPrefix" xml:space="preserve"><value>租户：</value></data>
+  <data name="Settings.Description" xml:space="preserve"><value>租户覆盖值优先于平台默认（system 租户）与内置默认值；空值提交表示删除覆盖。</value></data>
+  <data name="Settings.Overridden" xml:space="preserve"><value>已覆盖</value></data>
+  <data name="Settings.Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Settings.DefaultValue" xml:space="preserve"><value>默认值：{0}</value></data>
+  <data name="Settings.Range" xml:space="preserve"><value>；范围：{0} ~ {1}</value></data>
+  <data name="Settings.RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="Common.Enable" xml:space="preserve"><value>启用</value></data>
+  <data name="Common.Unlock" xml:space="preserve"><value>解锁</value></data>
+  <data name="Users.Description" xml:space="preserve"><value>租户内用户创建、重置密码、启停与解锁；账号被禁用时同时刷新安全戳，旧刷新令牌失效。</value></data>
+  <data name="Users.New" xml:space="preserve"><value>新建用户</value></data>
+  <data name="Users.List" xml:space="preserve"><value>用户列表</value></data>
+  <data name="Users.SearchPlaceholder" xml:space="preserve"><value>用户名 / 手机号 / 邮箱 / 展示名</value></data>
+  <data name="Users.ColumnUser" xml:space="preserve"><value>用户名 / 展示名</value></data>
+  <data name="Users.ColumnPhone" xml:space="preserve"><value>手机号</value></data>
+  <data name="Users.ColumnRoles" xml:space="preserve"><value>角色 / 标记</value></data>
+  <data name="Users.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="Users.MustChangePassword" xml:space="preserve"><value>需改密</value></data>
+  <data name="Users.Locked" xml:space="preserve"><value>锁定中</value></data>
+  <data name="Users.ResetToDefault" xml:space="preserve"><value>重置为默认密码</value></data>
+  <data name="Users.Empty" xml:space="preserve"><value>暂无用户</value></data>
+  <data name="Users.CreateHint" xml:space="preserve"><value>初始密码留空时使用默认密码（用户名，中文转全拼），并强制首次登录改密。</value></data>
+  <data name="Users.Info" xml:space="preserve"><value>用户信息</value></data>
+  <data name="Users.UserName" xml:space="preserve"><value>用户名*</value></data>
+  <data name="Users.InitialPassword" xml:space="preserve"><value>初始密码</value></data>
+  <data name="Users.InitialPasswordPlaceholder" xml:space="preserve"><value>留空 = 用户名（中文转全拼），并强制首登改密</value></data>
+  <data name="Users.DisplayName" xml:space="preserve"><value>展示名称</value></data>
+  <data name="Users.Email" xml:space="preserve"><value>邮箱</value></data>
+  <data name="Users.Phone" xml:space="preserve"><value>手机号</value></data>
+  <data name="Users.Role" xml:space="preserve"><value>角色（可选，如 tenant_admin）</value></data>
+  <data name="Users.RolePlaceholder" xml:space="preserve"><value>tenant_admin</value></data>
+  <data name="Users.ForceChange" xml:space="preserve"><value>首次登录强制修改密码</value></data>
+  <data name="Users.CreateSubmit" xml:space="preserve"><value>创建用户</value></data>
+  <data name="Users.EditTitle" xml:space="preserve"><value>编辑用户</value></data>
+  <data name="Users.EditHint" xml:space="preserve"><value>修改展示名、邮箱与手机号；密码与启停状态请在列表中操作。</value></data>
+  <data name="Users.UserNameReadonlyHint" xml:space="preserve"><value>用户名作为登录标识，暂不支持修改</value></data>
+  <data name="Users.PhoneHint" xml:space="preserve"><value>留空表示清空；非空时按 E.164 归一化并校验租户内唯一</value></data>
+  <data name="Clients.Description" xml:space="preserve"><value>管理租户下接入客户端：渠道（public/admin/service）、授权类型、Scope、回调与密钥；密钥只在保存时写入，不再回显。</value></data>
+  <data name="Clients.New" xml:space="preserve"><value>新建客户端</value></data>
+  <data name="Clients.List" xml:space="preserve"><value>客户端列表</value></data>
+  <data name="Clients.SearchPlaceholder" xml:space="preserve"><value>ClientId</value></data>
+  <data name="Clients.ColumnTypeChannel" xml:space="preserve"><value>类型 / 渠道</value></data>
+  <data name="Clients.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="Clients.GrantTypes" xml:space="preserve"><value>授权类型</value></data>
+  <data name="Clients.ColumnScopes" xml:space="preserve"><value>Scope</value></data>
+  <data name="Clients.BackendAllowed" xml:space="preserve"><value>允许</value></data>
+  <data name="Clients.BackendForbidden" xml:space="preserve"><value>禁止</value></data>
+  <data name="Clients.ConfirmDelete" xml:space="preserve"><value>确认删除该客户端？</value></data>
+  <data name="Clients.Empty" xml:space="preserve"><value>暂无客户端</value></data>
+  <data name="Clients.CreateTitle" xml:space="preserve"><value>新建客户端</value></data>
+  <data name="Clients.EditTitle" xml:space="preserve"><value>编辑客户端 {0}</value></data>
+  <data name="Clients.SecretHint" xml:space="preserve"><value>密钥只在保存时写入，不再回显。</value></data>
+  <data name="Clients.Info" xml:space="preserve"><value>客户端信息</value></data>
+  <data name="Clients.ClientType" xml:space="preserve"><value>客户端类型</value></data>
+  <data name="Clients.ClientTypeConfidential" xml:space="preserve"><value>confidential（机密客户端）</value></data>
+  <data name="Clients.ClientTypePublic" xml:space="preserve"><value>public（公开客户端）</value></data>
+  <data name="Clients.Channel" xml:space="preserve"><value>渠道</value></data>
+  <data name="Clients.ChannelPublic" xml:space="preserve"><value>public（公开/移动端）</value></data>
+  <data name="Clients.ChannelAdmin" xml:space="preserve"><value>admin（管理后台）</value></data>
+  <data name="Clients.ChannelService" xml:space="preserve"><value>service（服务端）</value></data>
+  <data name="Clients.SecretEditHint" xml:space="preserve"><value>（留空保持原值）</value></data>
+  <data name="Clients.SecretCreateHint" xml:space="preserve"><value>（机密客户端必填）</value></data>
+  <data name="Clients.AllowBackendAccounts" xml:space="preserve"><value>允许后台账号登录</value></data>
+  <data name="Clients.Scopes" xml:space="preserve"><value>允许的 Scope（逗号分隔）</value></data>
+  <data name="Clients.RedirectUris" xml:space="preserve"><value>回调地址（逗号分隔）</value></data>
+  <data name="Clients.PostLogoutUris" xml:space="preserve"><value>登出回调地址（逗号分隔）</value></data>
+  <data name="Clients.BackchannelLogoutUri" xml:space="preserve"><value>后端登出通知地址（服务端到服务端）</value></data>
+  <data name="Clients.FrontchannelLogoutUri" xml:space="preserve"><value>浏览器登出通知地址（iframe）</value></data>
+  <data name="Clients.CreateSubmit" xml:space="preserve"><value>创建客户端</value></data>
+  <data name="Scopes.Description" xml:space="preserve"><value>Scope 声明可申请的权限名称及对应的受众（Audience/资源）；令牌签发时按请求的 Scope 写入 aud。</value></data>
+  <data name="Scopes.New" xml:space="preserve"><value>新建 Scope</value></data>
+  <data name="Scopes.List" xml:space="preserve"><value>Scope 列表</value></data>
+  <data name="Scopes.SearchPlaceholder" xml:space="preserve"><value>Scope 名称 / 展示名称</value></data>
+  <data name="Scopes.ColumnNameDesc" xml:space="preserve"><value>展示名称 / 描述</value></data>
+  <data name="Scopes.ColumnAudiences" xml:space="preserve"><value>受众</value></data>
+  <data name="Scopes.ConfirmDelete" xml:space="preserve"><value>确认删除该 Scope？</value></data>
+  <data name="Scopes.Empty" xml:space="preserve"><value>暂无 Scope 定义</value></data>
+  <data name="Scopes.CreateTitle" xml:space="preserve"><value>新建 Scope</value></data>
+  <data name="Scopes.EditTitle" xml:space="preserve"><value>编辑 Scope</value></data>
+  <data name="Scopes.FormHint" xml:space="preserve"><value>Scope 名称创建后不可修改。</value></data>
+  <data name="Scopes.Info" xml:space="preserve"><value>Scope 信息</value></data>
+  <data name="Scopes.NameLabel" xml:space="preserve"><value>Scope 名称*</value></data>
+  <data name="Scopes.NamePlaceholder" xml:space="preserve"><value>例如 api:internal</value></data>
+  <data name="Scopes.AudiencesLabel" xml:space="preserve"><value>受众（Audience）*</value></data>
+  <data name="Scopes.AudiencesPlaceholder" xml:space="preserve"><value>多个用逗号分隔，例如 api-audience,another-audience</value></data>
+  <data name="Scopes.CreateSubmit" xml:space="preserve"><value>创建 Scope</value></data>
+  <data name="Providers.Title" xml:space="preserve"><value>第三方登录 Provider 配置</value></data>
+  <data name="Providers.Description" xml:space="preserve"><value>按 Provider → 场景独立配置。Secret 字段加密存储，读取不回显明文。</value></data>
+  <data name="Providers.Scenarios" xml:space="preserve"><value>登录场景</value></data>
+  <data name="Providers.Later" xml:space="preserve"><value>后续</value></data>
+  <data name="Providers.NotImplemented" xml:space="preserve"><value>当前版本未实现</value></data>
+  <data name="Providers.EnabledBadge" xml:space="preserve"><value>已启用</value></data>
+  <data name="Providers.DisabledBadge" xml:space="preserve"><value>已停用</value></data>
+  <data name="Providers.NotConfigured" xml:space="preserve"><value>未配置</value></data>
+  <data name="Providers.CapabilityMatrix" xml:space="preserve"><value>能力矩阵</value></data>
+  <data name="Providers.Capability" xml:space="preserve"><value>能力</value></data>
+  <data name="Providers.SupportedSubjects" xml:space="preserve"><value>支持主体</value></data>
+  <data name="Providers.CapabilityDesc" xml:space="preserve"><value>说明</value></data>
+  <data name="Providers.SubjectPersonal" xml:space="preserve"><value>个人主体</value></data>
+  <data name="Providers.SubjectEnterprise" xml:space="preserve"><value>企业主体</value></data>
+  <data name="Providers.SubjectIndividualBusiness" xml:space="preserve"><value>个体工商户</value></data>
+  <data name="Providers.EnableScenario" xml:space="preserve"><value>启用该登录场景</value></data>
+  <data name="Providers.SubjectType" xml:space="preserve"><value>平台应用主体类型</value></data>
+  <data name="Providers.SecretConfiguredPlaceholder" xml:space="preserve"><value>已配置，留空表示不修改</value></data>
+  <data name="Providers.SecretStatus" xml:space="preserve"><value>状态：</value></data>
+  <data name="Providers.SecretConfigured" xml:space="preserve"><value>已配置（加密存储）</value></data>
+  <data name="Providers.SecretNotConfigured" xml:space="preserve"><value>未配置</value></data>
+  <data name="Providers.ClearSecret" xml:space="preserve"><value>清除该 Secret</value></data>
+  <data name="Providers.Save" xml:space="preserve"><value>保存配置</value></data>
+  <data name="Providers.Test" xml:space="preserve"><value>测试配置</value></data>
+  <data name="Providers.UnavailableHint" xml:space="preserve"><value>该场景的 Provider 接口与元数据已预留，当前版本尚未实现，暂不支持启用与保存。</value></data>
+  <data name="Pagination.Summary" xml:space="preserve"><value>共 {0} 条，第 {1} / {2} 页</value></data>
+  <data name="Pagination.Previous" xml:space="preserve"><value>上一页</value></data>
+  <data name="Pagination.Next" xml:space="preserve"><value>下一页</value></data>
+  <data name="AccountProfile.Description" xml:space="preserve"><value>当前登录账号的基本信息与所属租户；密码修改请走「修改密码」。</value></data>
+  <data name="AccountProfile.EditCard" xml:space="preserve"><value>编辑资料</value></data>
+  <data name="AccountProfile.AvatarUrl" xml:space="preserve"><value>头像地址</value></data>
+  <data name="AccountProfile.Save" xml:space="preserve"><value>保存资料</value></data>
+  <data name="AccountProfile.PhoneEmailHint" xml:space="preserve"><value>手机号与邮箱变更需走验证流程，暂不在本页开放。</value></data>
+  <data name="AccountProfile.Info" xml:space="preserve"><value>账号信息</value></data>
+  <data name="AccountProfile.Tenant" xml:space="preserve"><value>所属租户</value></data>
+  <data name="AccountProfile.Roles" xml:space="preserve"><value>角色</value></data>
+  <data name="AccountProfile.AccountType" xml:space="preserve"><value>账号类型</value></data>
+  <data name="AccountProfile.BackendAccount" xml:space="preserve"><value>后台账号</value></data>
+  <data name="AccountProfile.NormalAccount" xml:space="preserve"><value>普通账号</value></data>
+  <data name="AccountProfile.PasswordStatus" xml:space="preserve"><value>密码状态</value></data>
+  <data name="AccountProfile.MustChangePassword" xml:space="preserve"><value>需要修改密码</value></data>
+  <data name="AccountProfile.Normal" xml:space="preserve"><value>正常</value></data>
+  <data name="AccountProfile.LastLogin" xml:space="preserve"><value>最近登录（UTC）</value></data>
+  <data name="IdentityError.Default" xml:space="preserve"><value>发生未知错误。</value></data>
+  <data name="IdentityError.ConcurrencyFailure" xml:space="preserve"><value>并发冲突，对象已被修改。</value></data>
+  <data name="IdentityError.PasswordMismatch" xml:space="preserve"><value>密码不正确。</value></data>
+  <data name="IdentityError.InvalidToken" xml:space="preserve"><value>令牌无效。</value></data>
+  <data name="IdentityError.LoginAlreadyAssociated" xml:space="preserve"><value>该登录方式已关联其他用户。</value></data>
+  <data name="IdentityError.InvalidUserName" xml:space="preserve"><value>用户名「{0}」无效，只能包含字母或数字。</value></data>
+  <data name="IdentityError.InvalidEmail" xml:space="preserve"><value>邮箱「{0}」无效。</value></data>
+  <data name="IdentityError.DuplicateUserName" xml:space="preserve"><value>用户名「{0}」已被占用。</value></data>
+  <data name="IdentityError.DuplicateEmail" xml:space="preserve"><value>邮箱「{0}」已被占用。</value></data>
+  <data name="IdentityError.InvalidRoleName" xml:space="preserve"><value>角色名「{0}」无效。</value></data>
+  <data name="IdentityError.DuplicateRoleName" xml:space="preserve"><value>角色名「{0}」已被占用。</value></data>
+  <data name="IdentityError.UserAlreadyHasPassword" xml:space="preserve"><value>用户已设置密码。</value></data>
+  <data name="IdentityError.UserLockoutNotEnabled" xml:space="preserve"><value>该用户未启用锁定。</value></data>
+  <data name="IdentityError.UserAlreadyInRole" xml:space="preserve"><value>用户已属于角色「{0}」。</value></data>
+  <data name="IdentityError.UserNotInRole" xml:space="preserve"><value>用户不属于角色「{0}」。</value></data>
+  <data name="IdentityError.PasswordTooShort" xml:space="preserve"><value>密码长度至少为 {0} 位。</value></data>
+  <data name="IdentityError.PasswordRequiresNonAlphanumeric" xml:space="preserve"><value>密码必须包含至少一个非字母数字字符。</value></data>
+  <data name="IdentityError.PasswordRequiresDigit" xml:space="preserve"><value>密码必须包含至少一个数字。</value></data>
+  <data name="IdentityError.PasswordRequiresLower" xml:space="preserve"><value>密码必须包含至少一个小写字母。</value></data>
+  <data name="IdentityError.PasswordRequiresUpper" xml:space="preserve"><value>密码必须包含至少一个大写字母。</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Name" xml:space="preserve"><value>登录失败锁定次数</value></data>
+  <data name="TenantSetting.login.maxFailedAttempts.Description" xml:space="preserve"><value>连续密码登录失败达到该次数后锁定账号</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Name" xml:space="preserve"><value>锁定分钟数</value></data>
+  <data name="TenantSetting.login.lockoutMinutes.Description" xml:space="preserve"><value>账号锁定持续时间（分钟）</value></data>
+  <data name="TenantSetting.password.minLength.Name" xml:space="preserve"><value>密码最小长度</value></data>
+  <data name="TenantSetting.password.minLength.Description" xml:space="preserve"><value>设置密码时的最小长度</value></data>
+  <data name="TenantSetting.password.requireComplexity.Name" xml:space="preserve"><value>密码复杂度</value></data>
+  <data name="TenantSetting.password.requireComplexity.Description" xml:space="preserve"><value>是否要求同时包含大小写字母、数字与符号</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Name" xml:space="preserve"><value>首次登录强制改密</value></data>
+  <data name="TenantSetting.password.forceChangeOnFirstLogin.Description" xml:space="preserve"><value>管理员创建/重置密码的账号标记 MustChangePassword 时是否强制先改密</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Name" xml:space="preserve"><value>刷新令牌绑定设备</value></data>
+  <data name="TenantSetting.session.bindDeviceId.Description" xml:space="preserve"><value>是否将刷新令牌绑定到登录请求携带的 device_id，刷新时设备不一致则拒绝</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Name" xml:space="preserve"><value>访问令牌有效期（分钟）</value></data>
+  <data name="TenantSetting.token.accessTokenLifetimeMinutes.Description" xml:space="preserve"><value>Access Token 有效期</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Name" xml:space="preserve"><value>刷新令牌有效期（天）</value></data>
+  <data name="TenantSetting.token.refreshTokenLifetimeDays.Description" xml:space="preserve"><value>Refresh Token 有效期</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Name" xml:space="preserve"><value>短信发送间隔（秒）</value></data>
+  <data name="TenantSetting.sms.sendIntervalSeconds.Description" xml:space="preserve"><value>同手机号同用途最短发送间隔</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Name" xml:space="preserve"><value>每日短信上限</value></data>
+  <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>同一手机号每日发送验证码上限</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>允许的登录方式</value></data>
+  <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>允许的登录方式列表（password,sms,social）</value></data>
+  <data name="Provider.wechat.Name" xml:space="preserve"><value>微信</value></data>
+  <data name="Provider.douyin.Name" xml:space="preserve"><value>抖音</value></data>
+  <data name="Provider.alipay.Name" xml:space="preserve"><value>支付宝</value></data>
+  <data name="Provider.phone.Name" xml:space="preserve"><value>手机号</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Name" xml:space="preserve"><value>微信小程序</value></data>
+  <data name="ProviderScenario.wechat-miniprogram.Description" xml:space="preserve"><value>小程序 wx.login 静默登录（jscode2session 换取 openid/unionid）。</value></data>
+  <data name="ProviderScenario.wechat-app.Name" xml:space="preserve"><value>微信 App</value></data>
+  <data name="ProviderScenario.wechat-app.Description" xml:space="preserve"><value>开放平台移动应用 OpenSDK 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.wechat-mp.Name" xml:space="preserve"><value>微信 H5（公众号）</value></data>
+  <data name="ProviderScenario.wechat-mp.Description" xml:space="preserve"><value>已认证服务号网页授权（后续扩展）。</value></data>
+  <data name="ProviderScenario.wechat-web.Name" xml:space="preserve"><value>微信网站扫码</value></data>
+  <data name="ProviderScenario.wechat-web.Description" xml:space="preserve"><value>开放平台网站应用扫码登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Name" xml:space="preserve"><value>抖音小程序</value></data>
+  <data name="ProviderScenario.douyin-miniprogram.Description" xml:space="preserve"><value>小程序 tt.login 静默登录（v2/jscode2session 换取 openid/unionid）。</value></data>
+  <data name="ProviderScenario.douyin-app.Name" xml:space="preserve"><value>抖音 App</value></data>
+  <data name="ProviderScenario.douyin-app.Description" xml:space="preserve"><value>抖音开放平台 App 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.douyin-h5.Name" xml:space="preserve"><value>抖音 H5</value></data>
+  <data name="ProviderScenario.douyin-h5.Description" xml:space="preserve"><value>抖音开放平台 H5 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Name" xml:space="preserve"><value>支付宝小程序</value></data>
+  <data name="ProviderScenario.alipay-miniprogram.Description" xml:space="preserve"><value>小程序 my.getAuthCode 静默登录（alipay.system.oauth.token 换取身份）。</value></data>
+  <data name="ProviderScenario.alipay-app.Name" xml:space="preserve"><value>支付宝 App</value></data>
+  <data name="ProviderScenario.alipay-app.Description" xml:space="preserve"><value>支付宝 App 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.alipay-h5.Name" xml:space="preserve"><value>支付宝 H5</value></data>
+  <data name="ProviderScenario.alipay-h5.Description" xml:space="preserve"><value>支付宝开放平台 H5 授权登录（后续扩展）。</value></data>
+  <data name="ProviderScenario.sms-code.Name" xml:space="preserve"><value>手机号验证码</value></data>
+  <data name="ProviderScenario.sms-code.Description" xml:space="preserve"><value>手机号 + 短信验证码登录/注册；短信通道由部署配置或租户通道配置决定。</value></data>
+  <data name="ProviderScenario.phone-password.Name" xml:space="preserve"><value>手机号密码</value></data>
+  <data name="ProviderScenario.phone-password.Description" xml:space="preserve"><value>手机号 + 密码登录。</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.silent-login.Description" xml:space="preserve"><value>wx.login code 换取 openid</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号快速验证</value></data>
+  <data name="ProviderCapability.wechat-miniprogram.phone-number.Description" xml:space="preserve"><value>需企业主体并完成微信认证</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.wechat-app.app-login.Description" xml:space="preserve"><value>需开放平台移动应用及开发者资质认证</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Name" xml:space="preserve"><value>公众号网页登录</value></data>
+  <data name="ProviderCapability.wechat-mp.h5-login.Description" xml:space="preserve"><value>需已认证服务号</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Name" xml:space="preserve"><value>网站扫码登录</value></data>
+  <data name="ProviderCapability.wechat-web.web-login.Description" xml:space="preserve"><value>需开放平台网站应用</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.silent-login.Description" xml:space="preserve"><value>tt.login code 换取 openid</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号授权</value></data>
+  <data name="ProviderCapability.douyin-miniprogram.phone-number.Description" xml:space="preserve"><value>以平台当期主体规则为准</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.douyin-app.app-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Name" xml:space="preserve"><value>H5 授权登录</value></data>
+  <data name="ProviderCapability.douyin-h5.h5-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Name" xml:space="preserve"><value>静默登录</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.silent-login.Description" xml:space="preserve"><value>my.getAuthCode 换取 openid</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Name" xml:space="preserve"><value>手机号授权</value></data>
+  <data name="ProviderCapability.alipay-miniprogram.phone-number.Description" xml:space="preserve"><value>以平台当期主体规则为准</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Name" xml:space="preserve"><value>App 授权登录</value></data>
+  <data name="ProviderCapability.alipay-app.app-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Name" xml:space="preserve"><value>H5 授权登录</value></data>
+  <data name="ProviderCapability.alipay-h5.h5-login.Description" xml:space="preserve"><value>以平台当期规则为准</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Name" xml:space="preserve"><value>验证码登录</value></data>
+  <data name="ProviderCapability.sms-code.sms-login.Description" xml:space="preserve"><value>所有主体可用</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Name" xml:space="preserve"><value>密码登录</value></data>
+  <data name="ProviderCapability.phone-password.password-login.Description" xml:space="preserve"><value>所有主体可用</value></data>
+  <data name="ProviderField.appId.Name" xml:space="preserve"><value>AppID</value></data>
+  <data name="ProviderField.appSecret.Name" xml:space="preserve"><value>AppSecret</value></data>
+  <data name="ProviderField.appSecret.Placeholder" xml:space="preserve"><value>微信小程序 AppSecret</value></data>
+  <data name="ProviderField.universalLink.Name" xml:space="preserve"><value>Universal Link</value></data>
+  <data name="ProviderField.redirectUri.Name" xml:space="preserve"><value>回调地址</value></data>
+  <data name="ProviderField.appPrivateKey.Name" xml:space="preserve"><value>应用私钥</value></data>
+  <data name="ProviderField.appPrivateKey.Placeholder" xml:space="preserve"><value>PKCS8/PKCS1 PEM 或 Base64</value></data>
+  <data name="ProviderField.alipayPublicKey.Name" xml:space="preserve"><value>支付宝公钥</value></data>
+  <data name="Error.INVALID_CREDENTIALS" xml:space="preserve"><value>用户名或密码错误。</value></data>
+  <data name="Error.ACCOUNT_LOCKED" xml:space="preserve"><value>账号已锁定，请稍后重试。</value></data>
+  <data name="Error.ACCOUNT_DISABLED" xml:space="preserve"><value>账号已被禁用。</value></data>
+  <data name="Error.ACCOUNT_MERGED" xml:space="preserve"><value>账号已合并，请重新登录。</value></data>
+  <data name="Error.PASSWORD_CHANGE_REQUIRED" xml:space="preserve"><value>首次登录需先修改密码。</value></data>
+  <data name="Error.LOGIN_METHOD_NOT_ALLOWED" xml:space="preserve"><value>当前租户未允许该登录方式。</value></data>
+  <data name="Error.PHONE_INVALID" xml:space="preserve"><value>手机号格式无效。</value></data>
+  <data name="Error.PHONE_OCCUPIED" xml:space="preserve"><value>手机号已被占用。</value></data>
+  <data name="Error.SMS_RATE_LIMITED" xml:space="preserve"><value>验证码发送过于频繁，请稍后再试。</value></data>
+  <data name="Error.SMS_INVALID" xml:space="preserve"><value>验证码无效或已过期。</value></data>
+  <data name="Error.USER_EXISTS" xml:space="preserve"><value>用户名已存在。</value></data>
+  <data name="Error.USER_NOT_FOUND" xml:space="preserve"><value>用户不存在。</value></data>
+  <data name="Error.INVALID_USERNAME" xml:space="preserve"><value>用户名无效。</value></data>
+  <data name="Error.INVALID_PASSWORD" xml:space="preserve"><value>密码不符合要求。</value></data>
+  <data name="Error.SCOPE_EXISTS" xml:space="preserve"><value>Scope 已存在。</value></data>
+  <data name="Error.SCOPE_AUDIENCE_REQUIRED" xml:space="preserve"><value>至少需要配置一个受众。</value></data>
+  <data name="Error.PROVIDER_NOT_FOUND" xml:space="preserve"><value>登录场景不存在。</value></data>
+  <data name="Error.PROVIDER_CAPABILITY_UNSUPPORTED" xml:space="preserve"><value>该登录场景当前版本尚未支持。</value></data>
+  <data name="Error.CLIENT_CHANNEL_FORBIDDEN" xml:space="preserve"><value>该客户端渠道不允许此操作。</value></data>
+  <data name="Error.BACKEND_ACCOUNT_FORBIDDEN" xml:space="preserve"><value>后台账号不能通过该入口登录。</value></data>
+  <data name="Error.INVALID_CLIENT" xml:space="preserve"><value>客户端无效。</value></data>
+  <data name="Error.TENANT_NOT_FOUND" xml:space="preserve"><value>租户不存在。</value></data>
+  <data name="Common.ErrorSeparator" xml:space="preserve"><value>；</value></data>
+  <data name="Msg.TenantCreated" xml:space="preserve"><value>租户 {0} 已创建，初始管理员 {1} 已创建。</value></data>
+  <data name="Msg.UserCreatedDefault" xml:space="preserve"><value>用户 {0} 已创建，初始密码：{1}（首次登录须修改）。</value></data>
+  <data name="Msg.UserCreated" xml:space="preserve"><value>用户 {0} 已创建。</value></data>
+  <data name="Msg.TenantUpdated" xml:space="preserve"><value>租户 {0} 已更新。</value></data>
+  <data name="Msg.ProfileSaved" xml:space="preserve"><value>租户资料已保存。</value></data>
+  <data name="Msg.SettingsSaved" xml:space="preserve"><value>设置已保存。</value></data>
+  <data name="Msg.SettingsReset" xml:space="preserve"><value>{0} 已恢复默认。</value></data>
+  <data name="Msg.InvalidKeyPurpose" xml:space="preserve"><value>无效的密钥用途。</value></data>
+  <data name="Msg.KeyGenerated" xml:space="preserve"><value>已生成并启用新密钥：{0}（{1}）。</value></data>
+  <data name="Msg.ScopeCreated" xml:space="preserve"><value>Scope {0} 已创建。</value></data>
+  <data name="Msg.ScopeUpdated" xml:space="preserve"><value>Scope {0} 已更新。</value></data>
+  <data name="Msg.ScopeDeleted" xml:space="preserve"><value>Scope {0} 已删除。</value></data>
+  <data name="Msg.ClientCreated" xml:space="preserve"><value>客户端 {0} 已创建。</value></data>
+  <data name="Msg.ClientUpdated" xml:space="preserve"><value>客户端 {0} 已更新。</value></data>
+  <data name="Msg.ClientDeleted" xml:space="preserve"><value>客户端 {0} 已删除。</value></data>
+  <data name="Msg.UserUpdated" xml:space="preserve"><value>用户 {0} 资料已更新。</value></data>
+  <data name="Msg.UserNotFound" xml:space="preserve"><value>用户不存在。</value></data>
+  <data name="Msg.PasswordReset" xml:space="preserve"><value>已重置为默认密码：{0}（首次登录须修改）。</value></data>
+  <data name="Msg.UserEnabled" xml:space="preserve"><value>用户已启用。</value></data>
+  <data name="Msg.UserDisabled" xml:space="preserve"><value>用户已禁用。</value></data>
+  <data name="Msg.UserUnlocked" xml:space="preserve"><value>用户已解锁。</value></data>
+  <data name="Msg.AccountProfileUpdated" xml:space="preserve"><value>资料已更新。</value></data>
+  <data name="AuthError.UserPasswordRequired" xml:space="preserve"><value>用户名或密码不能为空。</value></data>
+  <data name="AuthError.InvalidCredentials" xml:space="preserve"><value>用户名或密码错误。</value></data>
+  <data name="AuthError.AccountLocked" xml:space="preserve"><value>账号已锁定，请稍后重试。</value></data>
+  <data name="AuthError.UpdateFailed" xml:space="preserve"><value>更新失败：{0}</value></data>
+  <data name="AuthError.CurrentNewRequired" xml:space="preserve"><value>当前密码与新密码不能为空。</value></data>
+  <data name="AuthError.PasswordMismatch" xml:space="preserve"><value>两次输入的新密码不一致。</value></data>
+  <data name="AuthError.ChangePasswordFailed" xml:space="preserve"><value>修改密码失败：{0}</value></data>
+  <data name="AuthError.TenantNotFound" xml:space="preserve"><value>未找到登录入口对应的租户。</value></data>
+  <data name="AuthError.CodeRequired" xml:space="preserve"><value>请输入验证码。</value></data>
+  <data name="AuthError.InvalidMfaCode" xml:space="preserve"><value>验证码无效。</value></data>
+  <data name="LoginWith2fa.Title" xml:space="preserve"><value>二次验证</value></data>
+  <data name="LoginWith2fa.Hint" xml:space="preserve"><value>请输入认证器 App 的验证码，或一次性恢复码。</value></data>
+  <data name="Mfa.Title" xml:space="preserve"><value>二次验证</value></data>
+  <data name="Mfa.Status" xml:space="preserve"><value>状态</value></data>
+  <data name="Mfa.StatusEnabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Mfa.StatusDisabled" xml:space="preserve"><value>未启用</value></data>
+  <data name="Mfa.Enable" xml:space="preserve"><value>启用认证器</value></data>
+  <data name="Mfa.Disable" xml:space="preserve"><value>关闭</value></data>
+  <data name="Mfa.Regenerate" xml:space="preserve"><value>重新生成恢复码</value></data>
+  <data name="Mfa.RecoveryCodesLeft" xml:space="preserve"><value>剩余恢复码：{0}</value></data>
+  <data name="Mfa.CodeLabel" xml:space="preserve"><value>认证器验证码</value></data>
+  <data name="Mfa.Verify" xml:space="preserve"><value>验证</value></data>
+  <data name="Mfa.SetupTitle" xml:space="preserve"><value>绑定认证器</value></data>
+  <data name="Mfa.SetupHint" xml:space="preserve"><value>把密钥添加到认证器 App，然后输入 6 位验证码。</value></data>
+  <data name="Mfa.Secret" xml:space="preserve"><value>密钥</value></data>
+  <data name="Mfa.OtpUri" xml:space="preserve"><value>otpauth 地址</value></data>
+  <data name="Mfa.CodeRequired" xml:space="preserve"><value>请输入验证码。</value></data>
+  <data name="Mfa.CodeInvalid" xml:space="preserve"><value>验证码无效。</value></data>
+  <data name="Mfa.Enabled" xml:space="preserve"><value>二次验证已启用。</value></data>
+  <data name="Mfa.Disabled" xml:space="preserve"><value>二次验证已关闭。</value></data>
+  <data name="Mfa.RecoveryRegenerated" xml:space="preserve"><value>恢复码已重新生成。</value></data>
+  <data name="Mfa.RecoveryCodesTitle" xml:space="preserve"><value>恢复码（只显示一次）</value></data>
+  <data name="Mfa.RecoveryCodesHint" xml:space="preserve"><value>请妥善保存，每个只能使用一次。</value></data>
+  <data name="Sessions.Title" xml:space="preserve"><value>登录会话</value></data>
+  <data name="Sessions.Empty" xml:space="preserve"><value>暂无有效会话。</value></data>
+  <data name="Sessions.Client" xml:space="preserve"><value>客户端</value></data>
+  <data name="Sessions.Created" xml:space="preserve"><value>创建时间（UTC）</value></data>
+  <data name="Sessions.Expires" xml:space="preserve"><value>过期时间（UTC）</value></data>
+  <data name="Sessions.Revoke" xml:space="preserve"><value>吊销</value></data>
+  <data name="Sessions.RevokeAll" xml:space="preserve"><value>退出所有设备</value></data>
+  <data name="Msg.SessionRevoked" xml:space="preserve"><value>会话已吊销。</value></data>
+  <data name="Msg.SessionNotFound" xml:space="preserve"><value>会话不存在。</value></data>
+  <data name="Logout.Title" xml:space="preserve"><value>正在退出…</value></data>
+  <data name="Logout.Hint" xml:space="preserve"><value>正在通知已接入的应用，稍后自动跳转。</value></data>
+</root>

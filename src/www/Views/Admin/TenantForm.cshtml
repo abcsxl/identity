@@ -1,0 +1,95 @@
+@model AdminTenantFormViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = Model.IsEdit ? L["TenantForm.EditTitle"] : L["TenantForm.CreateTitle"];
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-building"></i>@ViewData["Title"]</h4>
+        <p>@(Model.IsEdit ? L["TenantForm.EditHint"] : L["TenantForm.CreateHint"])</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Content("~/Admin/Tenants")"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>@(Model.IsEdit ? L["TenantForm.Info"] : L["TenantForm.CreateHeader"])</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content(Model.IsEdit ? "~/Admin/Tenants/Update" : "~/Admin/Tenants/Create")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            @if (Model.IsEdit)
+            {
+                <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            }
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="code">@L["TenantForm.CodeLabel"]</label>
+                    <input class="form-control" id="code" name="code" value="@Model.Code" readonly="@Model.IsEdit" />
+                    @if (!Model.IsEdit)
+                    {
+                        <div class="field-hint">@L["TenantForm.CodeHint"]</div>
+                    }
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">@L["TenantForm.DisplayNameLabel"]</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@Model.DisplayName" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="description">@L["Common.Description"]</label>
+                    <input class="form-control" id="description" name="description" value="@Model.Description" />
+                </div>
+                @if (Model.IsEdit)
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isEnabled" name="isEnabled" value="true" checked="@Model.IsEnabled" />
+                            <label class="form-check-label" for="isEnabled">@L["TenantForm.EnableTenant"]</label>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (!Model.IsEdit)
+            {
+                <h6 class="mt-4 mb-3 text-secondary">@L["TenantForm.InitialAdmin"]</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="adminUserName">@L["TenantForm.AdminUserName"]</label>
+                        <input class="form-control" id="adminUserName" name="adminUserName" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="adminPassword">@L["TenantForm.AdminPassword"]</label>
+                        <input class="form-control" id="adminPassword" name="adminPassword" type="password" autocomplete="new-password" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="adminDisplayName">@L["TenantForm.AdminDisplayName"]</label>
+                        <input class="form-control" id="adminDisplayName" name="adminDisplayName" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="adminEmail">@L["TenantForm.AdminEmail"]</label>
+                        <input class="form-control" id="adminEmail" name="adminEmail" type="email" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="adminPhoneNumber">@L["TenantForm.AdminPhone"]</label>
+                        <input class="form-control" id="adminPhoneNumber" name="adminPhoneNumber" />
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="mustChangePassword" name="mustChangePassword" value="true" checked />
+                            <label class="form-check-label" for="mustChangePassword">@L["TenantForm.ForceChange"]</label>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-1"></i>@(Model.IsEdit ? L["Common.SaveChanges"] : L["TenantForm.CreateSubmit"])
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

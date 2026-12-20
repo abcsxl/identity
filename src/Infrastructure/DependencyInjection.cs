@@ -3,11 +3,14 @@ using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Auth.Email;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
+using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Scopes;
+using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.Users;
@@ -16,12 +19,15 @@ using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Accounts;
 using abcsxl.identity.Infrastructure.Clients;
+using abcsxl.identity.Infrastructure.Email;
 using abcsxl.identity.Infrastructure.ExternalAuth;
 using abcsxl.identity.Infrastructure.Keys;
+using abcsxl.identity.Infrastructure.Logout;
 using abcsxl.identity.Infrastructure.Persistence;
 using abcsxl.identity.Infrastructure.Providers;
 using abcsxl.identity.Infrastructure.Provisioning;
 using abcsxl.identity.Infrastructure.Security;
+using abcsxl.identity.Infrastructure.Sessions;
 using abcsxl.identity.Infrastructure.Sms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -63,18 +69,21 @@ public static class DependencyInjection
 
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
             {
-                options.Password.RequiredLength = 8;
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireUppercase = true;
-                options.Password.RequireNonAlphanumeric = true;
+                // 改动说明：密码规则改为租户感知，基础策略只保留最低限制，
+                // 实际的最小长度与复杂度由 TenantPasswordValidator 按租户设置校验。
+                options.Password.RequiredLength = 6;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
                 options.User.RequireUniqueEmail = false;
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<IdentityDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddPasswordValidator<TenantPasswordValidator>();
         // 替换 Identity 默认用户校验器：默认校验器按全局 UserNameIndex 语义查重会拒绝跨租户同名用户，
         // 这里统一改为租户内唯一校验，与 (NormalizedUserName, TenantId) 复合唯一索引保持一致。
         services.Replace(ServiceDescriptor.Scoped<IUserValidator<ApplicationUser>, TenantAwareUserValidator>());
@@ -87,6 +96,8 @@ public static class DependencyInjection
             // 固定根路径：租户登录页与 OIDC 登出端点可能位于不同路径（/tenants/{code}/...），
             // 不固定路径会导致签出时下发的删除 Cookie 路径与实际写入路径不一致，旧会话清不掉。
             options.Cookie.Path = "/";
+            // 管理台会话不宜过长：8 小时滑动过期，闲置自动失效。
+            options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
         });
 
@@ -168,6 +179,15 @@ public static class DependencyInjection
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
         services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
+        // 邮件通道：配置 Smtp 时真实发送；开发环境或显式 Log 时只写日志；
+        // 其余情况用不可用实现，避免生产静默把邮件正文写进日志。
+        var emailDelivery = configuration["Email:Delivery"];
+        if (string.Equals(emailDelivery, "Smtp", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        else if (string.Equals(emailDelivery, "Log", StringComparison.OrdinalIgnoreCase) || isDevelopment)
+            services.AddScoped<IEmailSender, LogEmailSender>();
+        else
+            services.AddScoped<IEmailSender, UnavailableEmailSender>();
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddScoped<ISmsCodeService, SmsCodeService>();
         services.AddScoped<IAccountService, AccountService>();
@@ -175,6 +195,11 @@ public static class DependencyInjection
         services.AddScoped<IClientManagementService, ClientManagementService>();
         services.AddScoped<IScopeManagementService, ScopeManagementService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<IUserSessionService, UserSessionService>();
+        services.AddScoped<ILogoutNotificationService, LogoutNotificationService>();
+        services.AddHttpClient(LogoutNotificationService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddSingleton<LogoutNotificationQueue>();
+        services.AddSingleton<ILogoutNotificationQueue>(sp => sp.GetRequiredService<LogoutNotificationQueue>());
         services.AddScoped<ITenantProfileService, TenantProfileService>();
         services.AddScoped<ITenantSettingsService, TenantSettingsService>();
         services.AddScoped<IAuditLogService, AuditLogService>();

@@ -22,6 +22,12 @@ public class TenantClientPolicy
     /// <summary>是否允许后台账号登录（默认 Public=false、Admin=true、Service=false）。</summary>
     public bool AllowBackendAccounts { get; private set; }
 
+    /// <summary>后端登出通知地址（OIDC back-channel logout）。</summary>
+    public string? BackchannelLogoutUri { get; private set; }
+
+    /// <summary>浏览器登出通知地址（front-channel logout）。</summary>
+    public string? FrontchannelLogoutUri { get; private set; }
+
     /// <summary>创建时间（UTC）。</summary>
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 
@@ -32,7 +38,7 @@ public class TenantClientPolicy
     private TenantClientPolicy() { }
 
     /// <summary>创建客户端策略。</summary>
-    public static TenantClientPolicy Create(Guid tenantId, string clientId, ClientChannel channel, bool allowBackendAccounts)
+    public static TenantClientPolicy Create(Guid tenantId, string clientId, ClientChannel channel, bool allowBackendAccounts, string? backchannelLogoutUri = null, string? frontchannelLogoutUri = null)
     {
         if (tenantId == Guid.Empty)
             throw new ArgumentException("租户标识不能为空。", nameof(tenantId));
@@ -45,15 +51,19 @@ public class TenantClientPolicy
             ClientId = clientId.Trim(),
             Channel = channel,
             AllowBackendAccounts = allowBackendAccounts,
+            BackchannelLogoutUri = backchannelLogoutUri,
+            FrontchannelLogoutUri = frontchannelLogoutUri,
             CreatedAt = DateTime.UtcNow
         };
     }
 
     /// <summary>更新客户端策略。</summary>
-    public void Update(ClientChannel channel, bool allowBackendAccounts)
+    public void Update(ClientChannel channel, bool allowBackendAccounts, string? backchannelLogoutUri = null, string? frontchannelLogoutUri = null)
     {
         Channel = channel;
         AllowBackendAccounts = allowBackendAccounts;
+        BackchannelLogoutUri = backchannelLogoutUri;
+        FrontchannelLogoutUri = frontchannelLogoutUri;
         UpdatedAt = DateTime.UtcNow;
     }
 }

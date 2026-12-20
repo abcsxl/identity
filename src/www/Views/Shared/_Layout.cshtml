@@ -1,4 +1,6 @@
 @using abcsxl.identity.www.Services
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
     var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
@@ -14,7 +16,7 @@
     }
 }
 <!DOCTYPE html>
-<html lang="zh-CN" data-bs-theme="light">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" data-bs-theme="light">
 <head>
     <script>if ((localStorage.getItem('identity-theme') || 'light') === 'dark') { document.documentElement.setAttribute('data-bs-theme', 'dark'); document.documentElement.classList.add('dark-theme'); }</script>
     <meta charset="utf-8" />
@@ -36,6 +38,9 @@
             --brand-primary: @branding.PrimaryColor;
             --brand-primary-hover: @branding.PrimaryHoverColor;
             --brand-bg: @branding.BackgroundColor;
+            --brand-surface: @branding.SurfaceColor;
+            --brand-text: @branding.TextColor;
+            --brand-radius: @(branding.BorderRadius)px;
         }
     </style>
 </head>
@@ -55,71 +60,71 @@
             </a>
         </div>
         <nav class="sidebar-nav">
-            <div class="nav-section-title">工作台</div>
+            <div class="nav-section-title">@L["Nav.Workbench"]</div>
             <ul>
                 <li>
                     <a href="@Url.Content("~/Admin")" class="nav-link @(IsActive("Admin", "Index") ? "active" : "")">
-                        <i class="fas fa-tachometer-alt"></i><span>概览</span>
+                        <i class="fas fa-tachometer-alt"></i><span>@L["Nav.Overview"]</span>
                     </a>
                 </li>
             </ul>
 
-            <div class="nav-section-title">租户配置</div>
+            <div class="nav-section-title">@L["Nav.TenantConfig"]</div>
             <ul>
                 @if (User.IsInRole("platform_admin"))
                 {
                     <li>
                         <a href="@Url.Content("~/Admin/Tenants")" class="nav-link @(IsActive("Admin", "Tenants") ? "active" : "")">
-                            <i class="fas fa-building"></i><span>租户管理</span>
+                            <i class="fas fa-building"></i><span>@L["Nav.Tenants"]</span>
                         </a>
                     </li>
                 }
                 <li>
                     <a href="@Url.Content("~/Admin/Profile")" class="nav-link @(IsActive("Admin", "Profile") ? "active" : "")">
-                        <i class="fas fa-palette"></i><span>租户资料</span>
+                        <i class="fas fa-palette"></i><span>@L["Nav.TenantProfile"]</span>
                     </a>
                 </li>
                 <li>
                     <a href="@Url.Content("~/Admin/Settings")" class="nav-link @(IsActive("Admin", "Settings") ? "active" : "")">
-                        <i class="fas fa-sliders-h"></i><span>租户设置</span>
+                        <i class="fas fa-sliders-h"></i><span>@L["Nav.TenantSettings"]</span>
                     </a>
                 </li>
             </ul>
 
-            <div class="nav-section-title">认证配置</div>
+            <div class="nav-section-title">@L["Nav.AuthConfig"]</div>
             <ul>
                 <li>
                     <a href="@Url.Content("~/Admin/Clients")" class="nav-link @(IsActive("Admin", "Clients") ? "active" : "")">
-                        <i class="fas fa-plug"></i><span>客户端</span>
+                        <i class="fas fa-plug"></i><span>@L["Nav.Clients"]</span>
                     </a>
                 </li>
                 <li>
                     <a href="@Url.Content("~/Admin/Scopes")" class="nav-link @(IsActive("Admin", "Scopes") ? "active" : "")">
-                        <i class="fas fa-key"></i><span>Scope</span>
+                        <i class="fas fa-key"></i><span>@L["Nav.Scopes"]</span>
                     </a>
                 </li>
                 <li>
                     <a href="@Url.Content("~/Admin/Providers")" class="nav-link @(IsActive("Admin", "Providers") ? "active" : "")">
-                        <i class="fas fa-share-nodes"></i><span>Provider 配置</span>
+                        <i class="fas fa-share-nodes"></i><span>@L["Nav.Providers"]</span>
                     </a>
                 </li>
                 <li>
                     <a href="@Url.Content("~/Admin/Keys")" class="nav-link @(IsActive("Admin", "Keys") ? "active" : "")">
-                        <i class="fas fa-lock"></i><span>密钥管理</span>
+                        <i class="fas fa-lock"></i><span>@L["Nav.Keys"]</span>
                     </a>
                 </li>
             </ul>
 
-            <div class="nav-section-title">账号与安全</div>
+            <div class="nav-section-title">@L["Nav.AccountSecurity"]</div>
             <ul>
                 <li>
                     <a href="@Url.Content("~/Admin/Users")" class="nav-link @(IsActive("Admin", "Users") ? "active" : "")">
-                        <i class="fas fa-users"></i><span>用户</span>
+                        <i class="fas fa-users"></i><span>@L["Nav.Users"]</span>
                     </a>
                 </li>
                 <li>
                     <a href="@Url.Content("~/Admin/Audit")" class="nav-link @(IsActive("Admin", "Audit") ? "active" : "")">
-                        <i class="fas fa-history"></i><span>审计日志</span>
+                        <i class="fas fa-history"></i><span>@L["Nav.Audit"]</span>
                     </a>
                 </li>
             </ul>
@@ -138,6 +143,9 @@
                 <span class="topbar-user d-none d-md-inline-flex">
                     <i class="fas fa-user-circle"></i>@User.Identity?.Name
                 </span>
+                <div class="lang-switch d-inline-flex align-items-center gap-2 me-2">
+                    <partial name="_LanguageSwitcher" />
+                </div>
                 <button type="button" class="theme-toggle" id="themeToggle" title="切换主题">
                     <i class="fas fa-moon" id="themeIcon"></i>
                 </button>
@@ -149,10 +157,21 @@
                         <li class="dropdown-header">@User.Identity?.Name</li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>
+                            <a class="dropdown-item" href="@Url.Content("~/Account/Profile")">
+                                <i class="fas fa-user-circle"></i><span>@L["Nav.MyAccount"]</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="@Url.Content("~/Account/ChangePassword")">
+                                <i class="fas fa-key"></i><span>@L["Nav.ChangePassword"]</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
                             <form method="post" action="@Url.Content("~/Account/Logout")" class="m-0">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="dropdown-item text-danger">
-                                    <i class="fas fa-sign-out-alt"></i><span>退出登录</span>
+                                    <i class="fas fa-sign-out-alt"></i><span>@L["Nav.SignOut"]</span>
                                 </button>
                             </form>
                         </li>

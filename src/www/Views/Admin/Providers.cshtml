@@ -1,28 +1,35 @@
 @model AdminProvidersViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "Provider 配置";
+    ViewData["Title"] = L["Nav.Providers"];
     string PublicValue(string key) => Model.SelectedConfig is not null && Model.SelectedConfig.PublicConfig.TryGetValue(key, out var value) ? value : string.Empty;
     bool SecretConfigured(string key) => Model.SelectedConfig is not null && Model.SelectedConfig.SecretConfigured.TryGetValue(key, out var configured) && configured;
     string SubjectLabel(SubjectType subject) => subject switch
     {
-        SubjectType.Personal => "个人主体",
-        SubjectType.Enterprise => "企业主体",
-        SubjectType.IndividualBusiness => "个体工商户",
+        SubjectType.Personal => L["Providers.SubjectPersonal"],
+        SubjectType.Enterprise => L["Providers.SubjectEnterprise"],
+        SubjectType.IndividualBusiness => L["Providers.SubjectIndividualBusiness"],
         _ => subject.ToString()
     };
+    string T(string key, string fallback)
+    {
+        var value = L[key];
+        return value.ResourceNotFound ? fallback : value.Value;
+    }
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-share-nodes"></i>第三方登录 Provider 配置</h4>
-        <p>按 Provider → 场景独立配置。Secret 字段加密存储，读取不回显明文。</p>
+        <h4><i class="fas fa-share-nodes"></i>@L["Providers.Title"]</h4>
+        <p>@L["Providers.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Providers")" class="tenant-selector">
                 <input type="hidden" name="scenarioKey" value="@Model.SelectedScenario?.ScenarioKey" />
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -33,7 +40,7 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
     </div>
 </section>
@@ -44,23 +51,23 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-layer-group me-2"></i>登录场景</h5></div>
+    <div class="card-header"><h5><i class="fas fa-layer-group me-2"></i>@L["Providers.Scenarios"]</h5></div>
     <div class="card-body">
         <div class="provider-tabs">
             @foreach (var group in Model.Scenarios.GroupBy(x => new { x.ProviderKey, x.ProviderDisplayName }))
             {
                 <div class="provider-group">
-                    <div class="provider-group-title">@group.Key.ProviderDisplayName</div>
+                    <div class="provider-group-title">@T($"Provider.{group.Key.ProviderKey}.Name", group.Key.ProviderDisplayName)</div>
                     <div class="provider-scenario-list">
                         @foreach (var scenario in group)
                         {
                             var active = Model.SelectedScenario is not null && Model.SelectedScenario.ScenarioKey == scenario.ScenarioKey;
                             <a class="scenario-tab @(active ? "active" : "") @(scenario.IsAvailable ? "" : "disabled-tab")"
                                href="@Url.Content("~/Admin/Providers")?tenantId=@Model.TenantId&scenarioKey=@scenario.ScenarioKey">
-                                @scenario.ScenarioDisplayName
+                                @T($"ProviderScenario.{scenario.ScenarioKey}.Name", scenario.ScenarioDisplayName)
                                 @if (!scenario.IsAvailable)
                                 {
-                                    <span class="badge bg-secondary">后续</span>
+                                    <span class="badge bg-secondary">@L["Providers.Later"]</span>
                                 }
                             </a>
                         }
@@ -78,43 +85,43 @@
     <div class="card">
         <div class="card-header d-flex flex-wrap align-items-start justify-content-between gap-2">
             <div>
-                <h5>@scenario.ScenarioDisplayName <span class="text-muted small fw-normal">@scenario.ScenarioKey</span></h5>
-                <p class="text-muted small mb-0 mt-1">@scenario.Description</p>
+                <h5>@T($"ProviderScenario.{scenario.ScenarioKey}.Name", scenario.ScenarioDisplayName) <span class="text-muted small fw-normal">@scenario.ScenarioKey</span></h5>
+                <p class="text-muted small mb-0 mt-1">@T($"ProviderScenario.{scenario.ScenarioKey}.Description", scenario.Description)</p>
             </div>
             <div class="badges">
                 @if (!scenario.IsAvailable)
                 {
-                    <span class="badge bg-warning text-dark">当前版本未实现</span>
+                    <span class="badge bg-warning text-dark">@L["Providers.NotImplemented"]</span>
                 }
                 else if (config?.IsConfigured == true)
                 {
-                    <span class="badge @(config.IsEnabled ? "bg-success" : "bg-warning text-dark")">@(config.IsEnabled ? "已启用" : "已停用")</span>
+                    <span class="badge @(config.IsEnabled ? "bg-success" : "bg-warning text-dark")">@(config.IsEnabled ? L["Providers.EnabledBadge"] : L["Providers.DisabledBadge"])</span>
                 }
                 else
                 {
-                    <span class="badge bg-secondary">未配置</span>
+                    <span class="badge bg-secondary">@L["Providers.NotConfigured"]</span>
                 }
             </div>
         </div>
         <div class="card-body">
             <div class="capability-box">
-                <h3><i class="fas fa-table me-1"></i>能力矩阵</h3>
+                <h3><i class="fas fa-table me-1"></i>@L["Providers.CapabilityMatrix"]</h3>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
                         <thead>
                             <tr>
-                                <th>能力</th>
-                                <th>支持主体</th>
-                                <th>说明</th>
+                                <th>@L["Providers.Capability"]</th>
+                                <th>@L["Providers.SupportedSubjects"]</th>
+                                <th>@L["Providers.CapabilityDesc"]</th>
                             </tr>
                         </thead>
                         <tbody>
                         @foreach (var capability in scenario.Capabilities)
                         {
                             <tr>
-                                <td>@capability.DisplayName</td>
+                                <td>@T($"ProviderCapability.{scenario.ScenarioKey}.{capability.Key}.Name", capability.DisplayName)</td>
                                 <td>@string.Join(" / ", capability.SupportedSubjectTypes.Select(SubjectLabel))</td>
-                                <td class="text-muted small">@capability.Description</td>
+                                <td class="text-muted small">@T($"ProviderCapability.{scenario.ScenarioKey}.{capability.Key}.Description", capability.Description)</td>
                             </tr>
                         }
                         </tbody>
@@ -131,11 +138,11 @@
 
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" id="IsEnabled" name="IsEnabled" value="true" checked="@(config?.IsEnabled == true)" />
-                        <label class="form-check-label" for="IsEnabled">启用该登录场景</label>
+                        <label class="form-check-label" for="IsEnabled">@L["Providers.EnableScenario"]</label>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="SubjectType">平台应用主体类型</label>
+                        <label class="form-label" for="SubjectType">@L["Providers.SubjectType"]</label>
                         <select class="form-select" id="SubjectType" name="SubjectType">
                             @foreach (var subject in Enum.GetValues<SubjectType>())
                             {
@@ -147,8 +154,8 @@
                     @foreach (var field in scenario.ConfigFields.Where(x => !x.IsSecret))
                     {
                         <div class="mb-3">
-                            <label class="form-label" for="pub_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
-                            <input class="form-control" id="pub_@field.Key" name="PublicConfig[@field.Key]" value="@PublicValue(field.Key)" placeholder="@field.Placeholder" />
+                            <label class="form-label" for="pub_@field.Key">@T($"ProviderField.{field.Key}.Name", field.DisplayName) @(field.IsRequired ? "*" : "")</label>
+                            <input class="form-control" id="pub_@field.Key" name="PublicConfig[@field.Key]" value="@PublicValue(field.Key)" placeholder="@T($"ProviderField.{field.Key}.Placeholder", field.Placeholder ?? string.Empty)" />
                             @if (!string.IsNullOrWhiteSpace(field.Description))
                             {
                                 <div class="field-hint">@field.Description</div>
@@ -159,30 +166,30 @@
                     @foreach (var field in scenario.ConfigFields.Where(x => x.IsSecret))
                     {
                         <div class="mb-3">
-                            <label class="form-label" for="sec_@field.Key">@field.DisplayName @(field.IsRequired ? "*" : "")</label>
-                            <input class="form-control" id="sec_@field.Key" type="password" name="SecretConfig[@field.Key]" value="" placeholder="@(SecretConfigured(field.Key) ? "已配置，留空表示不修改" : field.Placeholder)" autocomplete="new-password" />
+                            <label class="form-label" for="sec_@field.Key">@T($"ProviderField.{field.Key}.Name", field.DisplayName) @(field.IsRequired ? "*" : "")</label>
+                            <input class="form-control" id="sec_@field.Key" type="password" name="SecretConfig[@field.Key]" value="" placeholder="@(SecretConfigured(field.Key) ? L["Providers.SecretConfiguredPlaceholder"] : T($"ProviderField.{field.Key}.Placeholder", field.Placeholder ?? string.Empty))" autocomplete="new-password" />
                             <div class="field-hint">
-                                状态：@(SecretConfigured(field.Key) ? "已配置（加密存储）" : "未配置")
+                                @L["Providers.SecretStatus"] @(SecretConfigured(field.Key) ? L["Providers.SecretConfigured"] : L["Providers.SecretNotConfigured"])
                                 @if (SecretConfigured(field.Key))
                                 {
-                                    <label class="inline-check ms-2"><input class="form-check-input me-1" type="checkbox" name="ClearSecretFields" value="@field.Key" /> 清除该 Secret</label>
+                                    <label class="inline-check ms-2"><input class="form-check-input me-1" type="checkbox" name="ClearSecretFields" value="@field.Key" /> @L["Providers.ClearSecret"]</label>
                                 }
                             </div>
                         </div>
                     }
 
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>保存配置</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Providers.Save"]</button>
                         @if (config?.IsConfigured == true)
                         {
-                            <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Providers/Test")" formmethod="post"><i class="fas fa-vial me-1"></i>测试配置</button>
+                            <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Providers/Test")" formmethod="post"><i class="fas fa-vial me-1"></i>@L["Providers.Test"]</button>
                         }
                     </div>
                 </form>
             }
             else
             {
-                <p class="text-muted mb-0">该场景的 Provider 接口与元数据已预留，当前版本尚未实现，暂不支持启用与保存。</p>
+                <p class="text-muted mb-0">@L["Providers.UnavailableHint"]</p>
             }
         </div>
     </div>

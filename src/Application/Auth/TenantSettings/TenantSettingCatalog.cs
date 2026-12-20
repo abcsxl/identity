@@ -46,6 +46,12 @@ public sealed class TenantSettingDefinition
 
     /// <summary>字符串列表可选值（为空表示不限制）。</summary>
     public IReadOnlyList<string>? AllowedValues { get; init; }
+
+    /// <summary>界面展示名称的资源键（按命名空间与键约定）。</summary>
+    public string DisplayNameKey => $"TenantSetting.{Namespace}.{Key}.Name";
+
+    /// <summary>界面说明的资源键（按命名空间与键约定）。</summary>
+    public string DescriptionKey => $"TenantSetting.{Namespace}.{Key}.Description";
 }
 
 /// <summary>

@@ -12,6 +12,21 @@ public class TenantProfile
     /// <summary>默认背景色。</summary>
     public const string DefaultBackgroundColor = "#f4f6fb";
 
+    /// <summary>默认卡片色。</summary>
+    public const string DefaultSurfaceColor = "#ffffff";
+
+    /// <summary>默认文字色。</summary>
+    public const string DefaultTextColor = "#111827";
+
+    /// <summary>默认圆角（像素）。</summary>
+    public const int DefaultBorderRadius = 8;
+
+    /// <summary>默认主题预设。</summary>
+    public const string DefaultThemePreset = "default";
+
+    /// <summary>默认登录页布局。</summary>
+    public const string DefaultLoginLayout = "card";
+
     /// <summary>租户主键（与 Tenant 一对一，同时作为主键）。</summary>
     public Guid TenantId { get; private set; }
 
@@ -35,6 +50,21 @@ public class TenantProfile
 
     /// <summary>背景色（#RRGGBB）。</summary>
     public string BackgroundColor { get; private set; } = DefaultBackgroundColor;
+
+    /// <summary>主题预设（default/dark/minimal）。</summary>
+    public string ThemePreset { get; private set; } = DefaultThemePreset;
+
+    /// <summary>卡片/面板背景色（#RRGGBB）。</summary>
+    public string SurfaceColor { get; private set; } = DefaultSurfaceColor;
+
+    /// <summary>正文文字色（#RRGGBB）。</summary>
+    public string TextColor { get; private set; } = DefaultTextColor;
+
+    /// <summary>控件圆角（像素，0-24）。</summary>
+    public int BorderRadius { get; private set; } = DefaultBorderRadius;
+
+    /// <summary>登录页布局（card/split）。</summary>
+    public string LoginLayout { get; private set; } = DefaultLoginLayout;
 
     /// <summary>登录页标题（可选）。</summary>
     public string? LoginTitle { get; private set; }
@@ -76,7 +106,12 @@ public class TenantProfile
         {
             TenantId = tenantId,
             PrimaryColor = DefaultPrimaryColor,
-            BackgroundColor = DefaultBackgroundColor
+            BackgroundColor = DefaultBackgroundColor,
+            ThemePreset = DefaultThemePreset,
+            SurfaceColor = DefaultSurfaceColor,
+            TextColor = DefaultTextColor,
+            BorderRadius = DefaultBorderRadius,
+            LoginLayout = DefaultLoginLayout
         };
     }
 
@@ -88,6 +123,11 @@ public class TenantProfile
         string? brandName,
         string primaryColor,
         string backgroundColor,
+        string themePreset,
+        string surfaceColor,
+        string textColor,
+        int borderRadius,
+        string loginLayout,
         string? loginTitle,
         string? loginSubtitle,
         string? footerText,
@@ -106,6 +146,11 @@ public class TenantProfile
         BrandName = brandName;
         PrimaryColor = primaryColor;
         BackgroundColor = backgroundColor;
+        ThemePreset = themePreset;
+        SurfaceColor = surfaceColor;
+        TextColor = textColor;
+        BorderRadius = borderRadius;
+        LoginLayout = loginLayout;
         LoginTitle = loginTitle;
         LoginSubtitle = loginSubtitle;
         FooterText = footerText;

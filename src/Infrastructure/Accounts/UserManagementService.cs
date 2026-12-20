@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Domain.Entities;
@@ -32,8 +33,9 @@ public sealed class UserManagementService : IUserManagementService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int take = 100, CancellationToken cancellationToken = default, bool includeDeleted = false)
+    public async Task<PagedResult<TenantUserInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default, bool includeDeleted = false)
     {
+        var (currentPage, size) = Paging.Normalize(page, pageSize);
         var query = _dbContext.Users.AsNoTracking().Where(x => x.TenantId == tenantId);
         if (!includeDeleted)
             query = query.Where(x => x.DeletedAt == null);
@@ -47,11 +49,15 @@ public sealed class UserManagementService : IUserManagementService
                 (x.Email != null && x.Email.Contains(normalizedKeyword)) ||
                 (x.DisplayName != null && x.DisplayName.Contains(normalizedKeyword)));
         }
-        var users = await query.OrderByDescending(x => x.CreatedAt).Take(Math.Clamp(take, 1, 200)).ToListAsync(cancellationToken);
+        var total = await query.CountAsync(cancellationToken);
+        var users = await query.OrderByDescending(x => x.CreatedAt)
+            .Skip((currentPage - 1) * size)
+            .Take(size)
+            .ToListAsync(cancellationToken);
         var result = new List<TenantUserInfo>();
         foreach (var user in users)
             result.Add(await ToInfoAsync(user));
-        return result;
+        return new PagedResult<TenantUserInfo> { Items = result, Page = currentPage, PageSize = size, Total = total };
     }
 
     /// <inheritdoc />
@@ -144,6 +150,42 @@ public sealed class UserManagementService : IUserManagementService
 
         if (!string.IsNullOrWhiteSpace(request.Role))
             await EnsureUserRoleAsync(user, request.Role);
+        return await ToInfoAsync(user);
+    }
+
+    /// <inheritdoc />
+    public async Task<TenantUserInfo> UpdateAsync(Guid tenantId, Guid userId, UpdateTenantUserRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == userId && x.TenantId == tenantId, cancellationToken)
+            ?? throw new AuthOperationException("USER_NOT_FOUND", "用户不存在。", 404);
+
+        user.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
+        user.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        user.NormalizedEmail = user.Email is null ? null : _userManager.NormalizeEmail(user.Email);
+
+        string? phone = null;
+        if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
+        {
+            try
+            {
+                phone = _phoneNormalizer.Normalize(request.PhoneNumber);
+            }
+            catch (AuthOperationException ex)
+            {
+                throw new AuthOperationException("PHONE_INVALID", ex.Message, 400);
+            }
+            if (await _dbContext.Users.AnyAsync(x => x.TenantId == tenantId && x.PhoneNumber == phone && x.Id != userId, cancellationToken))
+                throw new AuthOperationException("PHONE_OCCUPIED", "手机号在该租户下已存在。", 409);
+        }
+        user.PhoneNumber = phone;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join("；", result.Errors.Select(x => x.Description));
+            throw new AuthOperationException("USER_UPDATE_FAILED", errors, 400);
+        }
         return await ToInfoAsync(user);
     }
 

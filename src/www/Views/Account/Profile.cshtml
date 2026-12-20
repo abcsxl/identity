@@ -1,0 +1,175 @@
+@model AccountProfileViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = L["Nav.MyAccount"];
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-circle"></i>@L["Nav.MyAccount"]</h4>
+        <p>@L["AccountProfile.Description"]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="@Url.Content("~/Account/ChangePassword")"><i class="fas fa-key me-1"></i>@L["Nav.ChangePassword"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>@L["AccountProfile.EditCard"]</h5></div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert alert-info" role="alert">@Model.Message</div>
+        }
+        <form method="post" action="@Url.Content("~/Account/UpdateProfile")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">@L["Users.DisplayName"]</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@Model.DisplayName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="avatarUrl">@L["AccountProfile.AvatarUrl"]</label>
+                    <input class="form-control" id="avatarUrl" name="avatarUrl" placeholder="https://" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["AccountProfile.Save"]</button>
+            </div>
+        </form>
+        <p class="text-muted small mb-0 mt-3">@L["AccountProfile.PhoneEmailHint"]</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-shield-halved me-2"></i>@L["Mfa.Title"]</h5></div>
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.MfaMessage))
+        {
+            <div class="alert alert-info" role="alert">@Model.MfaMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.RecoveryCodes))
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>@L["Mfa.RecoveryCodesTitle"]</strong>
+                <pre class="mb-2 mt-2">@Model.RecoveryCodes</pre>
+                <span class="small">@L["Mfa.RecoveryCodesHint"]</span>
+            </div>
+        }
+        <p class="mb-3">
+            @L["Mfa.Status"]:
+            <span class="badge @(Model.MfaEnabled ? "bg-success" : "bg-secondary")">@(Model.MfaEnabled ? L["Mfa.StatusEnabled"] : L["Mfa.StatusDisabled"])</span>
+            @if (Model.MfaEnabled)
+            {
+                <span class="text-muted small ms-2">@L["Mfa.RecoveryCodesLeft", Model.RecoveryCodesLeft]</span>
+            }
+        </p>
+        @if (!Model.MfaEnabled)
+        {
+            <a class="btn btn-primary" href="@Url.Content("~/Account/EnableMfa")"><i class="fas fa-shield-halved me-1"></i>@L["Mfa.Enable"]</a>
+        }
+        else
+        {
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Content("~/Account/DisableMfa")">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label" for="disableCode">@L["Mfa.CodeLabel"]</label>
+                        <div class="input-group">
+                            <input class="form-control" id="disableCode" name="code" autocomplete="one-time-code" inputmode="numeric" />
+                            <button type="submit" class="btn btn-outline-danger">@L["Mfa.Disable"]</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="col-md-6">
+                    <form method="post" action="@Url.Content("~/Account/RegenerateRecoveryCodes")">
+                        @Html.AntiForgeryToken()
+                        <label class="form-label" for="regenCode">@L["Mfa.CodeLabel"]</label>
+                        <div class="input-group">
+                            <input class="form-control" id="regenCode" name="code" autocomplete="one-time-code" inputmode="numeric" />
+                            <button type="submit" class="btn btn-outline-secondary">@L["Mfa.Regenerate"]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5><i class="fas fa-desktop me-2"></i>@L["Sessions.Title"]</h5>
+        @if (Model.Sessions.Count > 0)
+        {
+            <form method="post" action="@Url.Content("~/Account/RevokeAllSessions")" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-sign-out-alt me-1"></i>@L["Sessions.RevokeAll"]</button>
+            </form>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.Sessions.Count == 0)
+        {
+            <p class="text-muted mb-0">@L["Sessions.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>@L["Sessions.Client"]</th>
+                            <th>@L["Sessions.Created"]</th>
+                            <th>@L["Sessions.Expires"]</th>
+                            <th>@L["Common.Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var session in Model.Sessions)
+                    {
+                        <tr>
+                            <td><code>@(string.IsNullOrWhiteSpace(session.ClientId) ? "—" : session.ClientId)</code></td>
+                            <td>@(session.CreatedAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                            <td>@(session.ExpiresAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                            <td>
+                                <form method="post" action="@Url.Content("~/Account/RevokeSession")" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="authorizationId" value="@session.AuthorizationId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@L["Sessions.Revoke"]</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>@L["AccountProfile.Info"]</h5></div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@L["Auth.UserName"]</dt>
+            <dd class="col-sm-9">@Model.UserName</dd>
+            <dt class="col-sm-3">@L["Users.DisplayName"]</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.DisplayName) ? "—" : Model.DisplayName)</dd>
+            <dt class="col-sm-3">@L["Users.Email"]</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</dd>
+            <dt class="col-sm-3">@L["Users.Phone"]</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+            <dt class="col-sm-3">@L["AccountProfile.Tenant"]</dt>
+            <dd class="col-sm-9">@Model.TenantCode（@Model.TenantDisplayName）</dd>
+            <dt class="col-sm-3">@L["AccountProfile.Roles"]</dt>
+            <dd class="col-sm-9">@(Model.Roles.Count == 0 ? "—" : string.Join(", ", Model.Roles))</dd>
+            <dt class="col-sm-3">@L["AccountProfile.AccountType"]</dt>
+            <dd class="col-sm-9">@(Model.IsBackendAccount ? L["AccountProfile.BackendAccount"] : L["AccountProfile.NormalAccount"])</dd>
+            <dt class="col-sm-3">@L["AccountProfile.PasswordStatus"]</dt>
+            <dd class="col-sm-9">@(Model.MustChangePassword ? L["AccountProfile.MustChangePassword"] : L["AccountProfile.Normal"])</dd>
+            <dt class="col-sm-3">@L["AccountProfile.LastLogin"]</dt>
+            <dd class="col-sm-9">@(Model.LastLoginAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
+        </dl>
+    </div>
+</div>

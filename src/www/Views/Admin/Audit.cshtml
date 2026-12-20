@@ -1,12 +1,14 @@
 @model AdminAuditViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "审计日志";
+    ViewData["Title"] = L["Nav.Audit"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-history"></i>审计日志</h4>
-        <p>查看登录、授权、租户与账号管理等操作记录。</p>
+        <h4><i class="fas fa-history"></i>@L["Nav.Audit"]</h4>
+        <p>@L["Audit.Description"]</p>
     </div>
 </section>
 
@@ -15,26 +17,26 @@
         @if (Model.IsPlatformAdmin)
         {
             <select class="form-select" name="tenantId">
-                <option value="">全部租户</option>
+                <option value="">@L["Audit.AllTenants"]</option>
                 @foreach (var tenant in Model.Tenants)
                 {
                     <option value="@tenant.Id" selected="@(Model.TenantId == tenant.Id)">@tenant.Code（@tenant.DisplayName）</option>
                 }
             </select>
         }
-        <input type="text" class="form-control filter-search" name="action" value="@Model.Action" placeholder="动作筛选，如 login.password.success" />
-        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>查询</button>
+        <input type="text" class="form-control filter-search" name="action" value="@Model.Action" placeholder="@L["Audit.ActionPlaceholder"]" />
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>@L["Common.Search"]</button>
     </form>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>时间（UTC）</th>
-                    <th>动作</th>
-                    <th>操作者</th>
-                    <th>资源</th>
-                    <th>详情</th>
-                    <th>IP</th>
+                    <th>@L["Audit.Time"]</th>
+                    <th>@L["Audit.Action"]</th>
+                    <th>@L["Audit.Actor"]</th>
+                    <th>@L["Audit.Resource"]</th>
+                    <th>@L["Audit.Detail"]</th>
+                    <th>@L["Audit.Ip"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -51,7 +53,7 @@
             }
             @if (Model.Logs.Count == 0)
             {
-                <tr><td colspan="6" class="text-center text-muted py-4">暂无审计记录</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4">@L["Audit.Empty"]</td></tr>
             }
             </tbody>
         </table>

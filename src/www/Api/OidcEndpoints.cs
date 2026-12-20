@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
@@ -282,6 +283,9 @@ public static class OidcEndpoints
             }
 
             await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+            // 直接 grant 不做二次验证：已启用 MFA 的账号必须走浏览器登录页，避免绕过第二因素。
+            if (user.TwoFactorEnabled)
+                throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
             user.AccessFailedCount = 0;
             user.LockoutEnd = null;
             user.LastLoginAt = DateTime.UtcNow;
@@ -338,6 +342,8 @@ public static class OidcEndpoints
                 EnsureLoginEligible(user);
                 await clientPolicyService.EnsureUserLoginAllowedAsync(tenantId, request.ClientId ?? string.Empty, user, cancellationToken);
                 await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+                if (user.TwoFactorEnabled)
+                    throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
                 if (!user.PhoneNumberConfirmed)
                 {
                     user.PhoneNumberConfirmed = true;
@@ -440,6 +446,8 @@ public static class OidcEndpoints
                 EnsureLoginEligible(user);
                 await clientPolicyService.EnsureUserLoginAllowedAsync(tenantId, request.ClientId ?? string.Empty, user, cancellationToken);
                 await EnsurePasswordChangeNotRequiredAsync(user, settingsService, tenantId, cancellationToken);
+                if (user.TwoFactorEnabled)
+                    throw new AuthOperationException("MFA_REQUIRED", "该账号已启用二次验证，请通过浏览器登录页完成验证。", 400);
             }
 
             user.AccessFailedCount = 0;
@@ -657,15 +665,23 @@ public static class OidcEndpoints
         return Results.Json(claims);
     }
 
-    /// <summary>结束会话端点：清理本服务登录 Cookie 并跳回注册的登出回调地址。</summary>
-    private static async Task<IResult> LogoutAsync(HttpContext httpContext, IOpenIddictApplicationManager applicationManager)
+    /// <summary>结束会话端点：清理本服务登录 Cookie，通知客户端，并跳回注册的登出回调地址。</summary>
+    private static async Task<IResult> LogoutAsync(HttpContext httpContext, IOpenIddictApplicationManager applicationManager, UserManager<ApplicationUser> userManager, ILogoutNotificationQueue logoutQueue, ILogoutNotificationService logoutNotifications)
     {
+        var user = await userManager.GetUserAsync(httpContext.User);
+        IReadOnlyList<string> frontchannel = Array.Empty<string>();
+        if (user is not null)
+        {
+            logoutQueue.Enqueue(user.TenantId, user.Id);
+            frontchannel = await logoutNotifications.GetFrontchannelUrisAsync(user.TenantId, user.Id, httpContext.RequestAborted);
+        }
         await httpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
         // 改动说明：兼容清理旧版本登录时可能落在租户路径下的会话 Cookie，防止登出后仍被自动登录。
         www.Services.IdentitySessionCookieCleaner.DeleteLegacyPathBaseCookie(httpContext);
 
         var request = httpContext.GetOpenIddictServerRequest();
         var postLogoutUri = request?.PostLogoutRedirectUri ?? httpContext.Request.Query["post_logout_redirect_uri"].FirstOrDefault();
+        var redirect = "/Account/Login";
         if (!string.IsNullOrWhiteSpace(postLogoutUri))
         {
             var allowed = false;
@@ -679,10 +695,21 @@ public static class OidcEndpoints
                 }
             }
             if (allowed)
-                return Results.Redirect(postLogoutUri);
+                redirect = postLogoutUri;
         }
 
-        return Results.Redirect("/Account/Login");
+        // 有前端登出地址时先渲染隐藏 iframe 通知各客户端，再跳转。
+        if (frontchannel.Count > 0)
+        {
+            var iframes = string.Concat(frontchannel.Select(uri =>
+                $"<iframe src=\"{System.Net.WebUtility.HtmlEncode(uri)}\" style=\"display:none\" title=\"logout\"></iframe>"));
+            var target = System.Text.Json.JsonSerializer.Serialize(redirect);
+            var html = "<!DOCTYPE html><html><head><meta charset=\"utf-8\" /><title>Signing out...</title></head><body>"
+                + iframes
+                + $"<script>setTimeout(function(){{window.location.href={target};}},800);</script></body></html>";
+            return Results.Content(html, "text/html", System.Text.Encoding.UTF8);
+        }
+        return Results.Redirect(redirect);
     }
 
     /// <summary>生成 OpenIddict 拒绝结果。</summary>

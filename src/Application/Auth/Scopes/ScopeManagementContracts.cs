@@ -1,3 +1,5 @@
+using abcsxl.identity.Application.Common;
+
 namespace abcsxl.identity.Application.Auth.Scopes;
 
 /// <summary>
@@ -44,7 +46,8 @@ public sealed class TenantScopeRequest
 public interface IScopeManagementService
 {
     /// <summary>列出目标租户的 scope。</summary>
-    Task<IReadOnlyList<TenantScopeInfo>> ListAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    /// <summary>分页列出目标租户 Scope（可按名称/展示名过滤）。</summary>
+    Task<PagedResult<TenantScopeInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
     /// <summary>创建租户 scope；名称重复抛异常。</summary>
     Task<TenantScopeInfo> CreateAsync(Guid tenantId, TenantScopeRequest request, CancellationToken cancellationToken = default);

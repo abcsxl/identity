@@ -1,0 +1,67 @@
+@model AdminUserCreateViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = L["Users.New"];
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-plus"></i>@L["Users.New"]</h4>
+        <p>@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）. @L["Users.CreateHint"]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Users", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-user-plus me-2"></i>@L["Users.Info"]</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content("~/Admin/Users/Create")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="userName">@L["Users.UserName"]</label>
+                    <input class="form-control" id="userName" name="userName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="password">@L["Users.InitialPassword"]</label>
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" placeholder="@L["Users.InitialPasswordPlaceholder"]" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">@L["Users.DisplayName"]</label>
+                    <input class="form-control" id="displayName" name="displayName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="email">@L["Users.Email"]</label>
+                    <input class="form-control" id="email" name="email" type="email" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="phoneNumber">@L["Users.Phone"]</label>
+                    <input class="form-control" id="phoneNumber" name="phoneNumber" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="role">@L["Users.Role"]</label>
+                    <input class="form-control" id="role" name="role" placeholder="@L["Users.RolePlaceholder"]" />
+                </div>
+                <div class="col-12">
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isBackendAccount" name="isBackendAccount" value="true" />
+                            <label class="form-check-label" for="isBackendAccount">@L["Users.BackendAccount"]</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="mustChangePassword" name="mustChangePassword" value="true" checked />
+                            <label class="form-check-label" for="mustChangePassword">@L["Users.ForceChange"]</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus me-1"></i>@L["Users.CreateSubmit"]</button>
+            </div>
+        </form>
+    </div>
+</div>

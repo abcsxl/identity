@@ -1,0 +1,94 @@
+@model AdminClientFormViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    var isEdit = Model.IsEdit && Model.Client is not null;
+    var client = Model.Client;
+    ViewData["Title"] = isEdit ? L["Clients.EditTitle", client!.ClientId] : L["Clients.CreateTitle"];
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-plug"></i>@ViewData["Title"]</h4>
+        <p>@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）. @L["Clients.SecretHint"]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Clients", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas @(isEdit ? "fa-edit" : "fa-plus") me-2"></i>@L["Clients.Info"]</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content("~/Admin/Clients/Save")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            @if (isEdit)
+            {
+                <input type="hidden" name="originalClientId" value="@client!.ClientId" />
+            }
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="clientId">ClientId*</label>
+                    <input class="form-control" id="clientId" name="clientId" value="@client?.ClientId" readonly="@isEdit" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">@L["Common.DisplayName"]</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@client?.DisplayName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="clientType">@L["Clients.ClientType"]</label>
+                    <select class="form-select" id="clientType" name="clientType">
+                        <option value="confidential" selected="@(!isEdit || client!.ClientType != "public")">@L["Clients.ClientTypeConfidential"]</option>
+                        <option value="public" selected="@(isEdit && client!.ClientType == "public")">@L["Clients.ClientTypePublic"]</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="channel">@L["Clients.Channel"]</label>
+                    <select class="form-select" id="channel" name="channel">
+                        <option value="public" selected="@(!isEdit || client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Public)">@L["Clients.ChannelPublic"]</option>
+                        <option value="admin" selected="@(isEdit && client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Admin)">@L["Clients.ChannelAdmin"]</option>
+                        <option value="service" selected="@(isEdit && client!.Channel == abcsxl.identity.Domain.Enums.ClientChannel.Service)">@L["Clients.ChannelService"]</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="clientSecret">ClientSecret @(isEdit ? L["Clients.SecretEditHint"] : L["Clients.SecretCreateHint"])</label>
+                    <input class="form-control" id="clientSecret" name="clientSecret" type="password" autocomplete="new-password" />
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="allowBackendAccounts" name="allowBackendAccounts" value="true" checked="@(isEdit && client!.AllowBackendAccounts)" />
+                        <label class="form-check-label" for="allowBackendAccounts">@L["Clients.AllowBackendAccounts"]</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="grantTypes">@L["Clients.GrantTypes"]</label>
+                    <input class="form-control" id="grantTypes" name="grantTypes" value="@(isEdit ? string.Join(",", client!.AllowedGrantTypes) : "authorization_code,refresh_token")" placeholder="authorization_code,refresh_token,password,sms,social,client_credentials" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="scopes">@L["Clients.Scopes"]</label>
+                    <input class="form-control" id="scopes" name="scopes" value="@(isEdit ? string.Join(",", client!.Scopes) : "openid,profile")" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="redirectUris">@L["Clients.RedirectUris"]</label>
+                    <input class="form-control" id="redirectUris" name="redirectUris" value="@(isEdit ? string.Join(",", client!.RedirectUris) : "")" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="postLogoutUris">@L["Clients.PostLogoutUris"]</label>
+                    <input class="form-control" id="postLogoutUris" name="postLogoutUris" value="@(isEdit ? string.Join(",", client!.PostLogoutRedirectUris) : "")" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="backchannelLogoutUri">@L["Clients.BackchannelLogoutUri"]</label>
+                    <input class="form-control" id="backchannelLogoutUri" name="backchannelLogoutUri" value="@(isEdit ? client!.BackchannelLogoutUri : "")" placeholder="https://" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="frontchannelLogoutUri">@L["Clients.FrontchannelLogoutUri"]</label>
+                    <input class="form-control" id="frontchannelLogoutUri" name="frontchannelLogoutUri" value="@(isEdit ? client!.FrontchannelLogoutUri : "")" placeholder="https://" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(isEdit ? L["Common.SaveChanges"] : L["Clients.CreateSubmit"])</button>
+            </div>
+        </form>
+    </div>
+</div>

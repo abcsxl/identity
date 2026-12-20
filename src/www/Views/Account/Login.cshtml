@@ -1,11 +1,13 @@
 @model LoginViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
     Layout = "_AuthLayout";
-    ViewData["Title"] = "登录";
+    ViewData["Title"] = L["Auth.Login"];
 }
 
-<h1>@Model.Branding.LoginTitle</h1>
-<p class="auth-subtitle">@Model.Branding.LoginSubtitle</p>
+<h1>@(string.IsNullOrWhiteSpace(Model.Branding.LoginTitle) ? L["Auth.LoginTitle", Model.Branding.BrandName] : Model.Branding.LoginTitle)</h1>
+<p class="auth-subtitle">@(string.IsNullOrWhiteSpace(Model.Branding.LoginSubtitle) ? L["Auth.LoginSubtitle", Model.Branding.TenantCode] : Model.Branding.LoginSubtitle)</p>
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
 {
     <div class="alert alert-danger text-start" role="alert">@Model.ErrorMessage</div>
@@ -17,16 +19,16 @@
     <input type="hidden" asp-for="DisplayName" />
     <input type="hidden" asp-for="ReturnUrl" />
     <div class="mb-3">
-        <label class="form-label" asp-for="UserName">用户名</label>
+        <label class="form-label" asp-for="UserName">@L["Auth.UserName"]</label>
         <input class="form-control" asp-for="UserName" autocomplete="username" />
     </div>
     <div class="mb-3">
-        <label class="form-label" asp-for="Password">密码</label>
+        <label class="form-label" asp-for="Password">@L["Auth.Password"]</label>
         <input class="form-control" asp-for="Password" type="password" autocomplete="current-password" />
     </div>
     <div class="form-check mb-4">
         <input class="form-check-input" asp-for="RememberMe" type="checkbox" />
-        <label class="form-check-label" asp-for="RememberMe">记住登录</label>
+        <label class="form-check-label" asp-for="RememberMe">@L["Auth.RememberMe"]</label>
     </div>
-    <button type="submit" class="btn btn-primary w-100">登录</button>
+    <button type="submit" class="btn btn-primary w-100">@L["Auth.Login"]</button>
 </form>

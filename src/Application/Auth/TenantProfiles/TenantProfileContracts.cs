@@ -35,6 +35,21 @@ public class TenantProfileInfo
     /// <summary>背景色（#RRGGBB）。</summary>
     public string BackgroundColor { get; set; } = string.Empty;
 
+    /// <summary>主题预设（default/dark/minimal）。</summary>
+    public string ThemePreset { get; set; } = "default";
+
+    /// <summary>卡片/面板背景色（#RRGGBB）。</summary>
+    public string SurfaceColor { get; set; } = "#ffffff";
+
+    /// <summary>正文文字色（#RRGGBB）。</summary>
+    public string TextColor { get; set; } = "#111827";
+
+    /// <summary>控件圆角（像素）。</summary>
+    public int BorderRadius { get; set; } = 8;
+
+    /// <summary>登录页布局（card/split）。</summary>
+    public string LoginLayout { get; set; } = "card";
+
     /// <summary>登录页标题（可选）。</summary>
     public string? LoginTitle { get; set; }
 
@@ -82,6 +97,21 @@ public class TenantProfileUpdateRequest
 
     /// <summary>背景色（#RRGGBB）。</summary>
     public string BackgroundColor { get; set; } = TenantProfileDefaults.BackgroundColor;
+
+    /// <summary>主题预设（default/dark/minimal）。</summary>
+    public string ThemePreset { get; set; } = TenantProfileDefaults.ThemePreset;
+
+    /// <summary>卡片/面板背景色（#RRGGBB）。</summary>
+    public string SurfaceColor { get; set; } = TenantProfileDefaults.SurfaceColor;
+
+    /// <summary>正文文字色（#RRGGBB）。</summary>
+    public string TextColor { get; set; } = TenantProfileDefaults.TextColor;
+
+    /// <summary>控件圆角（像素，0-24）。</summary>
+    public int BorderRadius { get; set; } = TenantProfileDefaults.BorderRadius;
+
+    /// <summary>登录页布局（card/split）。</summary>
+    public string LoginLayout { get; set; } = TenantProfileDefaults.LoginLayout;
 
     /// <summary>登录页标题。</summary>
     public string? LoginTitle { get; set; }
@@ -163,6 +193,27 @@ public static class TenantProfileDefaults
 
     /// <summary>默认背景色。</summary>
     public const string BackgroundColor = "#f4f6fb";
+
+    /// <summary>默认卡片色。</summary>
+    public const string SurfaceColor = "#ffffff";
+
+    /// <summary>默认文字色。</summary>
+    public const string TextColor = "#111827";
+
+    /// <summary>默认圆角（像素）。</summary>
+    public const int BorderRadius = 8;
+
+    /// <summary>默认主题预设。</summary>
+    public const string ThemePreset = "default";
+
+    /// <summary>默认登录页布局。</summary>
+    public const string LoginLayout = "card";
+
+    /// <summary>允许的主题预设。</summary>
+    public static readonly IReadOnlyList<string> AllowedThemePresets = new[] { "default", "dark", "minimal" };
+
+    /// <summary>允许的登录页布局。</summary>
+    public static readonly IReadOnlyList<string> AllowedLoginLayouts = new[] { "card", "split" };
 
     /// <summary>Logo 最大字节数（512 KiB）。</summary>
     public const int MaxLogoBytes = 512 * 1024;

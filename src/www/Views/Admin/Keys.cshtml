@@ -1,18 +1,20 @@
 @model AdminKeysViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "密钥管理";
+    ViewData["Title"] = L["Nav.Keys"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-lock"></i>租户密钥管理</h4>
-        <p>每租户独立 issuer（/tenants/{code}）与签名/加密密钥；私钥仅在服务端加密保存，永不返回前端。</p>
+        <h4><i class="fas fa-lock"></i>@L["Keys.Title"]</h4>
+        <p>@L["Keys.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Keys")" class="tenant-selector">
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -23,7 +25,7 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
     </div>
 </section>
@@ -34,38 +36,38 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-sync-alt me-2"></i>密钥轮换</h5></div>
+    <div class="card-header"><h5><i class="fas fa-sync-alt me-2"></i>@L["Keys.Rotation"]</h5></div>
     <div class="card-body">
         <div class="key-actions">
             <form method="post" action="@Url.Content("~/Admin/Keys/Generate")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                 <input type="hidden" name="purpose" value="Signing" />
-                <button type="submit" class="btn btn-primary"><i class="fas fa-signature me-1"></i>生成并轮换签名密钥</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-signature me-1"></i>@L["Keys.GenerateSigning"]</button>
             </form>
             <form method="post" action="@Url.Content("~/Admin/Keys/Generate")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                 <input type="hidden" name="purpose" value="Encryption" />
-                <button type="submit" class="btn btn-outline-primary"><i class="fas fa-lock me-1"></i>生成并轮换加密密钥</button>
+                <button type="submit" class="btn btn-outline-primary"><i class="fas fa-lock me-1"></i>@L["Keys.GenerateEncryption"]</button>
             </form>
         </div>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-key me-2"></i>密钥列表</h5></div>
+    <div class="card-header"><h5><i class="fas fa-key me-2"></i>@L["Keys.List"]</h5></div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Kid</th>
-                    <th>用途</th>
-                    <th>算法</th>
-                    <th>状态</th>
-                    <th>有效期（UTC）</th>
-                    <th>指纹</th>
-                    <th>操作</th>
+                    <th>@L["Keys.Purpose"]</th>
+                    <th>@L["Keys.Algorithm"]</th>
+                    <th>@L["Common.Status"]</th>
+                    <th>@L["Keys.Validity"]</th>
+                    <th>@L["Keys.Thumbprint"]</th>
+                    <th>@L["Common.Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -73,7 +75,7 @@
             {
                 <tr>
                     <td><code>@key.Kid</code></td>
-                    <td class="text-nowrap">@(key.Purpose == TenantKeyPurpose.Signing ? "签名" : "加密")</td>
+                    <td class="text-nowrap">@(key.Purpose == TenantKeyPurpose.Signing ? L["Keys.Signing"] : L["Keys.Encryption"])</td>
                     <td class="text-nowrap">@key.Algorithm</td>
                     <td class="text-nowrap">
                         <span class="badge @(key.Status == TenantKeyStatus.Active ? "bg-success" : key.Status == TenantKeyStatus.Disabled ? "bg-warning text-dark" : "bg-secondary")">
@@ -90,7 +92,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                     <input type="hidden" name="kid" value="@key.Kid" />
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">设为 Active</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">@L["Keys.SetActive"]</button>
                                 </form>
                             }
                             @if (key.Status != TenantKeyStatus.Disabled)
@@ -99,16 +101,16 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                     <input type="hidden" name="kid" value="@key.Kid" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">禁用</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@L["Common.Disable"]</button>
                                 </form>
                             }
                             @if (key.Status != TenantKeyStatus.Active)
                             {
-                                <form method="post" action="@Url.Content("~/Admin/Keys/Delete")" onsubmit="return confirm('确认删除该密钥？');">
+                                <form method="post" action="@Url.Content("~/Admin/Keys/Delete")" onsubmit="return confirm('@L["Keys.ConfirmDelete"]');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                     <input type="hidden" name="kid" value="@key.Kid" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@L["Common.Delete"]</button>
                                 </form>
                             }
                         </div>

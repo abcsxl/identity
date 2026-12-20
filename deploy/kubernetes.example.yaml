@@ -36,6 +36,8 @@ spec:
                 secretKeyRef:
                   name: identity-secrets
                   key: master-key
+            - name: DataProtection__KeysPath
+              value: /app/dp-keys
             - name: OpenIddict__Issuer
               value: https://<your-auth-host>
             - name: OpenIddict__SigningCertificatePath
@@ -59,6 +61,8 @@ spec:
             - name: signing-cert
               mountPath: /run/secrets
               readOnly: true
+            - name: dp-keys
+              mountPath: /app/dp-keys
           readinessProbe:
             httpGet:
               path: /api/health
@@ -78,6 +82,21 @@ spec:
             items:
               - key: signing.pfx
                 path: signing.pfx
+        - name: dp-keys
+          persistentVolumeClaim:
+            claimName: identity-dp-keys
+---
+# DataProtection 密钥卷：必须持久化，否则 Pod 重启后管理台会话全部失效。
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: identity-dp-keys
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 64Mi
 ---
 apiVersion: v1
 kind: Service

@@ -1,0 +1,51 @@
+@model AdminUserEditViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = L["Users.EditTitle"];
+    var target = Model.User;
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-edit"></i>@L["Users.EditTitle"]</h4>
+        <p>@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）. @L["Users.EditHint"]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Users", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
+    </div>
+</section>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-id-card me-2"></i>@target?.UserName</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content("~/Admin/Users/Update")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <input type="hidden" name="userId" value="@target?.Id" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">@L["Users.UserName"]</label>
+                    <input class="form-control" value="@target?.UserName" readonly />
+                    <div class="field-hint">@L["Users.UserNameReadonlyHint"]</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">@L["Users.DisplayName"]</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@target?.DisplayName" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="email">@L["Users.Email"]</label>
+                    <input class="form-control" id="email" name="email" type="email" value="@target?.Email" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="phoneNumber">@L["Users.Phone"]</label>
+                    <input class="form-control" id="phoneNumber" name="phoneNumber" value="@target?.PhoneNumber" />
+                    <div class="field-hint">@L["Users.PhoneHint"]</div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.SaveChanges"]</button>
+            </div>
+        </form>
+    </div>
+</div>

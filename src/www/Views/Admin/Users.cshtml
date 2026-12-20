@@ -1,18 +1,20 @@
 @model AdminUsersViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
 @{
-    ViewData["Title"] = "用户管理";
+    ViewData["Title"] = L["Nav.Users"];
 }
 
 <section class="page-header">
     <div>
-        <h4><i class="fas fa-users"></i>用户管理</h4>
-        <p>租户内用户创建、重置密码、启停与解锁；账号被禁用时同时刷新安全戳，旧刷新令牌失效。</p>
+        <h4><i class="fas fa-users"></i>@L["Nav.Users"]</h4>
+        <p>@L["Users.Description"]</p>
     </div>
     <div class="page-actions">
         @if (Model.IsPlatformAdmin)
         {
             <form method="get" action="@Url.Content("~/Admin/Users")" class="tenant-selector">
-                <label for="tenantId">目标租户</label>
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
                 <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
                     @foreach (var tenant in Model.Tenants)
                     {
@@ -23,8 +25,9 @@
         }
         else
         {
-            <span class="text-muted small">当前租户：@Model.TenantCode（@Model.TenantDisplayName）</span>
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
+        <a class="btn btn-primary" href="@Url.Action("CreateUserPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-user-plus me-1"></i>@L["Users.New"]</a>
     </div>
 </section>
 
@@ -34,74 +37,23 @@
 }
 
 <div class="card">
-    <div class="card-header"><h5><i class="fas fa-user-plus me-2"></i>新建用户</h5></div>
-    <div class="card-body">
-        <form method="post" action="@Url.Content("~/Admin/Users/Create")" class="form-narrow">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="tenantId" value="@Model.TenantId" />
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="userName">用户名*</label>
-                    <input class="form-control" id="userName" name="userName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="password">初始密码*</label>
-                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="displayName">展示名称</label>
-                    <input class="form-control" id="displayName" name="displayName" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="email">邮箱</label>
-                    <input class="form-control" id="email" name="email" type="email" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="phoneNumber">手机号</label>
-                    <input class="form-control" id="phoneNumber" name="phoneNumber" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="role">角色（可选，如 tenant_admin）</label>
-                    <input class="form-control" id="role" name="role" />
-                </div>
-                <div class="col-12">
-                    <div class="d-flex flex-wrap gap-4">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="isBackendAccount" name="isBackendAccount" value="true" />
-                            <label class="form-check-label" for="isBackendAccount">后台账号</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="mustChangePassword" name="mustChangePassword" value="true" checked />
-                            <label class="form-check-label" for="mustChangePassword">首次登录强制修改密码</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus me-1"></i>创建用户</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="card">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <h5><i class="fas fa-list me-2"></i>用户列表</h5>
+        <h5><i class="fas fa-list me-2"></i>@L["Users.List"]</h5>
     </div>
     <form method="get" action="@Url.Content("~/Admin/Users")" class="filter-bar">
         <input type="hidden" name="tenantId" value="@Model.TenantId" />
-        <input type="text" class="form-control filter-search" name="keyword" value="@Model.Keyword" placeholder="用户名 / 手机号 / 邮箱 / 展示名" />
-        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>搜索</button>
+        <input type="text" class="form-control filter-search" name="keyword" value="@Model.Keyword" placeholder="@L["Users.SearchPlaceholder"]" />
+        <button type="submit" class="btn btn-outline-primary"><i class="fas fa-search me-1"></i>@L["Common.Search"]</button>
     </form>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>用户名 / 展示名</th>
-                    <th>手机号</th>
-                    <th>角色 / 标记</th>
-                    <th>状态</th>
-                    <th>操作</th>
+                    <th>@L["Users.ColumnUser"]</th>
+                    <th>@L["Users.ColumnPhone"]</th>
+                    <th>@L["Users.ColumnRoles"]</th>
+                    <th>@L["Common.Status"]</th>
+                    <th>@L["Common.Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -110,36 +62,35 @@
                 <tr>
                     <td>@user.UserName<br /><span class="text-muted small">@user.DisplayName</span></td>
                     <td>@user.PhoneNumber</td>
-                    <td>@string.Join(", ", user.Roles) @(user.IsBackendAccount ? " / 后台账号" : "") @(user.MustChangePassword ? " / 需改密" : "")</td>
+                    <td>@string.Join(", ", user.Roles) @(user.IsBackendAccount ? " / " + L["Users.BackendAccount"] : "") @(user.MustChangePassword ? " / " + L["Users.MustChangePassword"] : "")</td>
                     <td>
-                        <span class="badge @(user.IsEnabled ? "bg-success" : "bg-secondary")">@(user.IsEnabled ? "启用" : "禁用")</span>
+                        <span class="badge @(user.IsEnabled ? "bg-success" : "bg-secondary")">@(user.IsEnabled ? L["Common.Enabled"] : L["Common.Disabled"])</span>
                         @if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow)
                         {
-                            <span class="badge bg-warning text-dark ms-1">锁定中</span>
+                            <span class="badge bg-warning text-dark ms-1">@L["Users.Locked"]</span>
                         }
                     </td>
                     <td>
                         <div class="inline-forms">
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditUserPage", "Admin", new { tenantId = Model.TenantId, userId = user.Id })">@L["Common.Edit"]</a>
                             <form method="post" action="@Url.Content("~/Admin/Users/ResetPassword")" class="tenant-update-form">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="userId" value="@user.Id" />
-                                <input type="password" class="form-control form-control-sm" name="newPassword" placeholder="新密码" autocomplete="new-password" />
-                                <label class="inline-check"><input class="form-check-input me-1" type="checkbox" name="mustChangePassword" value="true" checked /> 需改密</label>
-                                <button type="submit" class="btn btn-sm btn-outline-primary">重置密码</button>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">@L["Users.ResetToDefault"]</button>
                             </form>
                             <form method="post" action="@Url.Content("~/Admin/Users/SetEnabled")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="userId" value="@user.Id" />
                                 <input type="hidden" name="enabled" value="@(user.IsEnabled ? "false" : "true")" />
-                                <button type="submit" class="btn btn-sm @(user.IsEnabled ? "btn-outline-danger" : "btn-outline-success")">@(user.IsEnabled ? "禁用" : "启用")</button>
+                                <button type="submit" class="btn btn-sm @(user.IsEnabled ? "btn-outline-danger" : "btn-outline-success")">@(user.IsEnabled ? L["Common.Disable"] : L["Common.Enable"])</button>
                             </form>
                             <form method="post" action="@Url.Content("~/Admin/Users/Unlock")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
                                 <input type="hidden" name="userId" value="@user.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">解锁</button>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">@L["Common.Unlock"]</button>
                             </form>
                         </div>
                     </td>
@@ -147,9 +98,10 @@
             }
             @if (Model.Users.Count == 0)
             {
-                <tr><td colspan="5" class="text-center text-muted py-4">暂无用户</td></tr>
+                <tr><td colspan="5" class="text-center text-muted py-4">@L["Users.Empty"]</td></tr>
             }
             </tbody>
         </table>
     </div>
+    <partial name="_Pagination" model="@(new PaginationViewModel { Page = Model.Page, PageSize = Model.PageSize, Total = Model.Total, Action = "Users", RouteValues = new() { ["tenantId"] = Model.TenantId.ToString(), ["keyword"] = Model.Keyword } })" />
 </div>

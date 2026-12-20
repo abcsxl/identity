@@ -1,3 +1,4 @@
+using abcsxl.identity.Application.Common;
 using abcsxl.identity.Domain.Enums;
 
 namespace abcsxl.identity.Application.Auth.Clients;
@@ -27,6 +28,10 @@ public sealed class TenantClientInfo
     public IReadOnlyList<string> RedirectUris { get; init; } = Array.Empty<string>();
     /// <summary>登出回调地址。</summary>
     public IReadOnlyList<string> PostLogoutRedirectUris { get; init; } = Array.Empty<string>();
+    /// <summary>后端登出通知地址（back-channel logout）。</summary>
+    public string? BackchannelLogoutUri { get; init; }
+    /// <summary>浏览器登出通知地址（front-channel logout）。</summary>
+    public string? FrontchannelLogoutUri { get; init; }
 }
 
 /// <summary>
@@ -54,6 +59,10 @@ public sealed class TenantClientRequest
     public List<string>? RedirectUris { get; set; }
     /// <summary>登出回调地址。</summary>
     public List<string>? PostLogoutRedirectUris { get; set; }
+    /// <summary>后端登出通知地址（back-channel logout，http/https 绝对地址）。</summary>
+    public string? BackchannelLogoutUri { get; set; }
+    /// <summary>浏览器登出通知地址（front-channel logout，http/https 绝对地址）。</summary>
+    public string? FrontchannelLogoutUri { get; set; }
 }
 
 /// <summary>
@@ -61,8 +70,8 @@ public sealed class TenantClientRequest
 /// </summary>
 public interface IClientManagementService
 {
-    /// <summary>列出目标租户客户端。</summary>
-    Task<IReadOnlyList<TenantClientInfo>> ListAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    /// <summary>分页列出目标租户客户端（可按 ClientId/展示名过滤）。</summary>
+    Task<PagedResult<TenantClientInfo>> ListAsync(Guid tenantId, string? keyword, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
     /// <summary>创建客户端并写入租户归属与渠道策略。</summary>
     Task<TenantClientInfo> CreateAsync(Guid tenantId, TenantClientRequest request, CancellationToken cancellationToken = default);

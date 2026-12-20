@@ -61,6 +61,11 @@ public class TenantProfileService : ITenantProfileService
 
         var primaryColor = NormalizeColor(request.PrimaryColor, TenantProfileDefaults.PrimaryColor, "主色");
         var backgroundColor = NormalizeColor(request.BackgroundColor, TenantProfileDefaults.BackgroundColor, "背景色");
+        var surfaceColor = NormalizeColor(request.SurfaceColor, TenantProfileDefaults.SurfaceColor, "卡片色");
+        var textColor = NormalizeColor(request.TextColor, TenantProfileDefaults.TextColor, "文字色");
+        var themePreset = NormalizeChoice(request.ThemePreset, TenantProfileDefaults.AllowedThemePresets, TenantProfileDefaults.ThemePreset, "主题预设");
+        var loginLayout = NormalizeChoice(request.LoginLayout, TenantProfileDefaults.AllowedLoginLayouts, TenantProfileDefaults.LoginLayout, "登录页布局");
+        var borderRadius = Math.Clamp(request.BorderRadius, 0, 24);
         var brandName = NormalizeOptionalText(request.BrandName, 100, "品牌名称");
         var loginTitle = NormalizeOptionalText(request.LoginTitle, 200, "登录页标题");
         var loginSubtitle = NormalizeOptionalText(request.LoginSubtitle, 300, "登录页副标题");
@@ -83,6 +88,11 @@ public class TenantProfileService : ITenantProfileService
             brandName,
             primaryColor,
             backgroundColor,
+            themePreset,
+            surfaceColor,
+            textColor,
+            borderRadius,
+            loginLayout,
             loginTitle,
             loginSubtitle,
             footerText,
@@ -136,6 +146,11 @@ public class TenantProfileService : ITenantProfileService
             BrandName = profile?.BrandName,
             PrimaryColor = profile?.PrimaryColor ?? TenantProfile.DefaultPrimaryColor,
             BackgroundColor = profile?.BackgroundColor ?? TenantProfile.DefaultBackgroundColor,
+            ThemePreset = string.IsNullOrWhiteSpace(profile?.ThemePreset) ? TenantProfile.DefaultThemePreset : profile!.ThemePreset,
+            SurfaceColor = string.IsNullOrWhiteSpace(profile?.SurfaceColor) ? TenantProfile.DefaultSurfaceColor : profile!.SurfaceColor,
+            TextColor = string.IsNullOrWhiteSpace(profile?.TextColor) ? TenantProfile.DefaultTextColor : profile!.TextColor,
+            BorderRadius = profile?.BorderRadius ?? TenantProfile.DefaultBorderRadius,
+            LoginLayout = string.IsNullOrWhiteSpace(profile?.LoginLayout) ? TenantProfile.DefaultLoginLayout : profile!.LoginLayout,
             LoginTitle = profile?.LoginTitle,
             LoginSubtitle = profile?.LoginSubtitle,
             FooterText = profile?.FooterText,
@@ -148,6 +163,17 @@ public class TenantProfileService : ITenantProfileService
             HasFavicon = profile?.FaviconData is { Length: > 0 },
             UpdatedAt = profile?.UpdatedAt
         };
+    }
+
+    /// <summary>校验枚举型选项并返回小写值，非法值抛业务异常。</summary>
+    private static string NormalizeChoice(string? value, IReadOnlyList<string> allowed, string fallback, string fieldName)
+    {
+        var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+        if (normalized.Length == 0)
+            return fallback;
+        if (!allowed.Contains(normalized))
+            throw new AuthOperationException("INVALID_TENANT_PROFILE", $"{fieldName} 不支持：{value}。");
+        return normalized;
     }
 
     /// <summary>校验并归一化可选文本字段，空字符串转为 null。</summary>
