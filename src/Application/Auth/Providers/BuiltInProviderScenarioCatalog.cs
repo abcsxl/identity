@@ -250,8 +250,18 @@ public sealed class BuiltInProviderScenarioCatalog : IProviderScenarioRegistry
                 ProviderDisplayName = "手机号",
                 ScenarioKey = "sms-code",
                 ScenarioDisplayName = "手机号验证码",
-                Description = "手机号 + 短信验证码登录/注册；短信通道由部署配置或租户通道配置决定。",
+                Description = "手机号 + 短信验证码登录/注册；按租户配置选择短信通道（未配置时开发模式回退固定码）。",
                 IsAvailable = true,
+                ConfigFields =
+                [
+                    new ProviderConfigFieldMetadata { Key = "providerType", DisplayName = "通道类型", IsRequired = true, Placeholder = "log 或 http_json", Description = "log=仅记录日志不真实发送；http_json=调用 HTTP JSON 网关；dev=强制走开发固定码（仅 DevMode 有效）" },
+                    new ProviderConfigFieldMetadata { Key = "httpUrl", DisplayName = "网关 URL", Placeholder = "https://sms.example.com/send", Description = "http_json 必填，网关接口地址" },
+                    new ProviderConfigFieldMetadata { Key = "httpMethod", DisplayName = "HTTP 方法", Placeholder = "POST", Description = "默认 POST" },
+                    new ProviderConfigFieldMetadata { Key = "httpBodyTemplate", DisplayName = "请求体模板", Placeholder = "{\"phone\":\"{{phone}}\",\"code\":\"{{code}}\"}", Description = "JSON 模板，支持 {{phone}} {{code}} {{purpose}}；留空则发送默认 JSON" },
+                    new ProviderConfigFieldMetadata { Key = "senderName", DisplayName = "发送方/签名", Placeholder = "OpenFindBearings", Description = "可选，供网关模板或审计记录使用" },
+                    new ProviderConfigFieldMetadata { Key = "httpAuthHeader", DisplayName = "Authorization 头", IsSecret = true, Placeholder = "Bearer xxx", Description = "可选，作为 Authorization 请求头发送" },
+                    new ProviderConfigFieldMetadata { Key = "httpHeadersJson", DisplayName = "额外请求头 JSON", IsSecret = true, Placeholder = "{\"X-App-Id\":\"...\"}", Description = "可选，JSON 对象，附加到请求头（不含 Authorization）" }
+                ],
                 Capabilities =
                 [
                     new ProviderCapabilityMetadata { Key = "sms-login", DisplayName = "验证码登录", Description = "所有主体可用", SupportedSubjectTypes = AllSubjects }

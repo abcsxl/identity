@@ -21,12 +21,12 @@ public sealed class DevFixedCodeSmsSender : ISmsSender
     }
 
     /// <inheritdoc />
-    public Task SendAsync(string phoneNumber, string code, SmsPurpose purpose, CancellationToken cancellationToken = default)
+    public Task SendAsync(Guid tenantId, string phoneNumber, string code, SmsPurpose purpose, CancellationToken cancellationToken = default)
     {
         if (!_options.DevMode)
             throw new InvalidOperationException("当前未配置生产短信通道，请在租户或部署配置中启用短信通道后再发送验证码。");
 
-        _logger.LogInformation("开发模式短信发送（未真实发送）: Phone={MaskedPhone}, Purpose={Purpose}", MaskPhone(phoneNumber), purpose);
+        _logger.LogInformation("开发模式短信发送（未真实发送）: TenantId={TenantId}, Phone={MaskedPhone}, Purpose={Purpose}", tenantId, MaskPhone(phoneNumber), purpose);
         return Task.CompletedTask;
     }
 

@@ -92,7 +92,7 @@ public sealed class SmsCodeService : ISmsCodeService
         _dbContext.SmsCodes.Add(entity);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        await _smsSender.SendAsync(normalizedPhone, code, purpose, cancellationToken);
+        await _smsSender.SendAsync(tenantId, normalizedPhone, code, purpose, cancellationToken);
         _logger.LogInformation("验证码已发送: TenantId={TenantId}, Purpose={Purpose}", tenantId, purpose);
         return _options.CodeExpirySeconds;
     }

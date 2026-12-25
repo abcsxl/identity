@@ -8,7 +8,7 @@ namespace abcsxl.identity.Application.Auth.Sms;
 public interface ISmsSender
 {
     /// <summary>发送验证码短信。</summary>
-    Task SendAsync(string phoneNumber, string code, SmsPurpose purpose, CancellationToken cancellationToken = default);
+    Task SendAsync(Guid tenantId, string phoneNumber, string code, SmsPurpose purpose, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

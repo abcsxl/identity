@@ -181,7 +181,8 @@ public static class DependencyInjection
         });
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
-        services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
+        services.AddScoped<ISmsSender, TenantRoutingSmsSender>();
+        services.AddHttpClient(TenantRoutingSmsSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         // 邮件通道：配置 Smtp 时真实发送；开发环境或显式 Log 时只写日志；
         // 其余情况用不可用实现，避免生产静默把邮件正文写进日志。
         var emailDelivery = configuration["Email:Delivery"];
