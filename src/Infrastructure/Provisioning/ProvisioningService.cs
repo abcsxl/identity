@@ -1,4 +1,5 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Provisioning;
 using abcsxl.identity.Domain.Entities;
@@ -20,7 +21,7 @@ public class ProvisioningService : IProvisioningService
 {
     private readonly IdentityDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
+    private readonly IRolePresetSeeder _rolePresetSeeder;
     private readonly IOpenIddictApplicationManager _applicationManager;
     private readonly IOpenIddictScopeManager _scopeManager;
     private readonly ITenantProfileService _tenantProfileService;
@@ -30,7 +31,7 @@ public class ProvisioningService : IProvisioningService
     public ProvisioningService(
         IdentityDbContext dbContext,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole<Guid>> roleManager,
+        IRolePresetSeeder rolePresetSeeder,
         IOpenIddictApplicationManager applicationManager,
         IOpenIddictScopeManager scopeManager,
         ITenantProfileService tenantProfileService,
@@ -38,7 +39,7 @@ public class ProvisioningService : IProvisioningService
     {
         _dbContext = dbContext;
         _userManager = userManager;
-        _roleManager = roleManager;
+        _rolePresetSeeder = rolePresetSeeder;
         _applicationManager = applicationManager;
         _scopeManager = scopeManager;
         _tenantProfileService = tenantProfileService;
@@ -50,7 +51,7 @@ public class ProvisioningService : IProvisioningService
     {
         var systemAdmin = options.SystemAdmin ?? new BootstrapSystemAdminOptions();
         var systemCode = string.IsNullOrWhiteSpace(systemAdmin.Code) ? "system" : systemAdmin.Code.Trim();
-        var systemTenant = await EnsureTenantAsync(systemCode, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, systemAdmin.Profile, cancellationToken);
+        var systemTenant = await EnsureTenantAsync(systemCode, string.IsNullOrWhiteSpace(systemAdmin.DisplayName) ? "Identity" : systemAdmin.DisplayName, null, systemAdmin.Profile, isMaster: true, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(systemAdmin.UserName) && !string.IsNullOrWhiteSpace(systemAdmin.Password))
         {
@@ -62,7 +63,7 @@ public class ProvisioningService : IProvisioningService
             if (string.IsNullOrWhiteSpace(tenantOption.Code))
                 continue;
 
-            var tenant = await EnsureTenantAsync(tenantOption.Code, tenantOption.DisplayName, tenantOption.Description, tenantOption.Profile, cancellationToken);
+            var tenant = await EnsureTenantAsync(tenantOption.Code, tenantOption.DisplayName, tenantOption.Description, tenantOption.Profile, isMaster: false, cancellationToken);
 
             foreach (var userOption in tenantOption.Users ?? new List<BootstrapUserOptions>())
             {
@@ -113,21 +114,33 @@ public class ProvisioningService : IProvisioningService
         }
     }
 
-    /// <summary>确保租户及默认资料存在；新建租户时按引导配置初始化品牌资料，已存在租户不覆盖已有品牌修改。</summary>
-    private async Task<Tenant> EnsureTenantAsync(string code, string displayName, string? description, BootstrapTenantProfileOptions? profileOption, CancellationToken cancellationToken)
+    /// <summary>
+    /// 确保租户及默认资料存在；新建租户时按引导配置初始化品牌资料，已存在租户不覆盖已有品牌修改。
+    /// isMaster 为 true 时标记主租户（系统租户），并确保预置控制台角色与权限已就绪。
+    /// </summary>
+    private async Task<Tenant> EnsureTenantAsync(string code, string displayName, string? description, BootstrapTenantProfileOptions? profileOption, bool isMaster, CancellationToken cancellationToken)
     {
         var normalizedCode = code.Trim();
         var existing = await _dbContext.Tenants.FirstOrDefaultAsync(x => x.Code == normalizedCode, cancellationToken);
         if (existing is not null)
         {
+            if (isMaster && !existing.IsMaster)
+            {
+                existing.MarkAsMaster();
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
             await _tenantProfileService.EnsureExistsAsync(existing.Id, cancellationToken);
+            await _rolePresetSeeder.SeedAsync(existing, cancellationToken);
             return existing;
         }
 
         var tenant = Tenant.Create(normalizedCode, string.IsNullOrWhiteSpace(displayName) ? normalizedCode : displayName, description);
+        if (isMaster)
+            tenant.MarkAsMaster();
         _dbContext.Tenants.Add(tenant);
         _dbContext.TenantProfiles.Add(TenantProfile.CreateDefault(tenant.Id));
         await _dbContext.SaveChangesAsync(cancellationToken);
+        await _rolePresetSeeder.SeedAsync(tenant, cancellationToken);
         if (profileOption is not null)
             await _tenantProfileService.UpdateAsync(tenant.Id, MapProfileOption(profileOption), cancellationToken);
         _logger.LogInformation("引导创建租户: Code={Code}", tenant.Code);
@@ -177,12 +190,17 @@ public class ProvisioningService : IProvisioningService
         var existing = await _dbContext.Users.FirstOrDefaultAsync(
             x => x.TenantId == tenant.Id && x.NormalizedUserName == normalizedName,
             cancellationToken);
+        ApplicationRole? resolvedRole = null;
+        if (!string.IsNullOrWhiteSpace(role))
+            resolvedRole = await ResolveOrCreateRoleAsync(tenant, role, cancellationToken);
+        var isConsoleRole = resolvedRole is not null && resolvedRole.Kind != RoleKind.TenantBusiness;
+
         if (existing is not null)
         {
-            if (!string.IsNullOrWhiteSpace(role))
-                await EnsureUserRoleAsync(existing, role, cancellationToken);
+            if (resolvedRole is not null)
+                await EnsureUserRoleAsync(existing, resolvedRole, cancellationToken);
             // 已存在用户同步后台账号标记，保证历史管理员账号也受渠道隔离规则约束。
-            var shouldBeBackend = isBackendAccount || IsBackendRole(role);
+            var shouldBeBackend = isBackendAccount || isConsoleRole;
             if (shouldBeBackend && !existing.IsBackendAccount)
             {
                 existing.IsBackendAccount = true;
@@ -193,7 +211,7 @@ public class ProvisioningService : IProvisioningService
         }
 
         var user = ApplicationUser.Create(tenant.Id, userName, displayName, email, phoneNumber);
-        user.IsBackendAccount = isBackendAccount || IsBackendRole(role);
+        user.IsBackendAccount = isBackendAccount || isConsoleRole;
         user.MustChangePassword = mustChangePassword;
         var result = await _userManager.CreateAsync(user, password);
         if (!result.Succeeded)
@@ -201,40 +219,42 @@ public class ProvisioningService : IProvisioningService
             var errors = string.Join("; ", result.Errors.Select(x => x.Description));
             throw new InvalidOperationException($"引导创建用户 {userName} 失败: {errors}");
         }
-        if (!string.IsNullOrWhiteSpace(role))
-            await EnsureUserRoleAsync(user, role, cancellationToken);
+        if (resolvedRole is not null)
+            await EnsureUserRoleAsync(user, resolvedRole, cancellationToken);
         _logger.LogInformation("引导创建用户: Code={Code}, UserName={UserName}", tenant.Code, userName);
     }
 
-    /// <summary>判断角色是否为后台管理角色。</summary>
-    private static bool IsBackendRole(string? role)
+    /// <summary>
+    /// 按租户解析引导配置中的角色名：优先匹配本租户已有角色（含自动补 tenant_/platform_ 前缀匹配预置角色），
+    /// 找不到时按租户边界新建角色；不经过 RoleManager，避免全局角色名校验与跨租户重名冲突。
+    /// </summary>
+    private async Task<ApplicationRole> ResolveOrCreateRoleAsync(Tenant tenant, string role, CancellationToken cancellationToken)
     {
-        return string.Equals(role?.Trim(), "platform_admin", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role?.Trim(), "tenant_admin", StringComparison.OrdinalIgnoreCase);
+        var raw = role.Trim().ToLowerInvariant();
+        var requiredPrefix = tenant.IsMaster ? AdminPermissions.PlatformPrefix : AdminPermissions.TenantPrefix;
+        var prefixed = raw.StartsWith(requiredPrefix, StringComparison.Ordinal) ? raw : requiredPrefix + raw;
+        var candidates = new[] { raw.ToUpperInvariant(), prefixed.ToUpperInvariant() };
+        var existing = await _dbContext.Roles.FirstOrDefaultAsync(
+            x => x.TenantId == tenant.Id && x.NormalizedName != null && candidates.Contains(x.NormalizedName),
+            cancellationToken);
+        if (existing is not null)
+            return existing;
+
+        var kind = tenant.IsMaster ? RoleKind.PlatformConsole : RoleKind.TenantBusiness;
+        var created = ApplicationRole.Create(tenant.Id, prefixed, prefixed, kind, isSystem: false);
+        _dbContext.Roles.Add(created);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return created;
     }
 
-    /// <summary>确保角色存在并将用户加入该角色（幂等）。</summary>
-    private async Task EnsureUserRoleAsync(ApplicationUser user, string role, CancellationToken cancellationToken)
+    /// <summary>确保用户已关联指定角色（按角色主键幂等写入 UserRoles，避免 Identity 按名称跨租户查找）。</summary>
+    private async Task EnsureUserRoleAsync(ApplicationUser user, ApplicationRole role, CancellationToken cancellationToken)
     {
-        var roleName = role.Trim().ToLowerInvariant();
-        if (!await _roleManager.RoleExistsAsync(roleName))
-        {
-            var roleResult = await _roleManager.CreateAsync(new IdentityRole<Guid>(roleName));
-            if (!roleResult.Succeeded)
-            {
-                var errors = string.Join("; ", roleResult.Errors.Select(x => x.Description));
-                throw new InvalidOperationException($"引导创建角色 {roleName} 失败: {errors}");
-            }
-        }
-        if (!await _userManager.IsInRoleAsync(user, roleName))
-        {
-            var addRoleResult = await _userManager.AddToRoleAsync(user, roleName);
-            if (!addRoleResult.Succeeded)
-            {
-                var errors = string.Join("; ", addRoleResult.Errors.Select(x => x.Description));
-                throw new InvalidOperationException($"引导为用户 {user.UserName} 分配角色 {roleName} 失败: {errors}");
-            }
-        }
+        var exists = await _dbContext.UserRoles.AnyAsync(x => x.UserId == user.Id && x.RoleId == role.Id, cancellationToken);
+        if (exists)
+            return;
+        _dbContext.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>确保 OpenIddict 客户端存在，不存在则按配置注册并写入租户归属。</summary>

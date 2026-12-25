@@ -1,6 +1,7 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Keys;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using Microsoft.AspNetCore.Antiforgery;
@@ -35,9 +36,13 @@ public static class AdminKeyEndpoints
         ITenantKeyService keyService,
         CancellationToken cancellationToken)
     {
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.KeysView);
+        if (permissionError is not null)
+            return permissionError;
+        var targetTenantId = auth!.TargetTenant!.Id;
         try
         {
             var keys = await keyService.ListAsync(targetTenantId, cancellationToken);
@@ -63,9 +68,14 @@ public static class AdminKeyEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.KeysManage);
+        if (permissionError is not null)
+            return permissionError;
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
         if (!Enum.TryParse<TenantKeyPurpose>(request.Purpose, true, out var purpose))
             return Results.Json(new { code = "INVALID_KEY_PURPOSE", message = "purpose 仅支持 signing 或 encryption。" }, statusCode: StatusCodes.Status400BadRequest);
         try
@@ -147,9 +157,14 @@ public static class AdminKeyEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.KeysManage);
+        if (permissionError is not null)
+            return permissionError;
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
         try
         {
             var key = await action(user!, targetTenantId, AdminRequestContext.GetIpAddress(httpContext));

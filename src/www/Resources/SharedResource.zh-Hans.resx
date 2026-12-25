@@ -315,6 +315,8 @@
   <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>同一手机号每日发送验证码上限</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>允许的登录方式</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>允许的登录方式列表（password,sms,social）</value></data>
+  <data name="TenantSetting.authorization.rbacEnabled.Name" xml:space="preserve"><value>启用授权决策（RBAC）</value></data>
+  <data name="TenantSetting.authorization.rbacEnabled.Description" xml:space="preserve"><value>开启后本租户的业务角色会写入访问令牌的 role 声明；关闭时隐藏业务角色并停止下发，角色与分配数据保留</value></data>
   <data name="Provider.wechat.Name" xml:space="preserve"><value>微信</value></data>
   <data name="Provider.douyin.Name" xml:space="preserve"><value>抖音</value></data>
   <data name="Provider.alipay.Name" xml:space="preserve"><value>支付宝</value></data>

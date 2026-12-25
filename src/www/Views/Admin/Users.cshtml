@@ -27,7 +27,10 @@
         {
             <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
         }
-        <a class="btn btn-primary" href="@Url.Action("CreateUserPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-user-plus me-1"></i>@L["Users.New"]</a>
+        @if (Model.CanManageUsers)
+        {
+            <a class="btn btn-primary" href="@Url.Action("CreateUserPage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-user-plus me-1"></i>@L["Users.New"]</a>
+        }
     </div>
 </section>
 
@@ -73,6 +76,8 @@
                     <td>
                         <div class="inline-forms">
                             <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditUserPage", "Admin", new { tenantId = Model.TenantId, userId = user.Id })">@L["Common.Edit"]</a>
+                            @if (Model.CanManageUsers)
+                            {
                             <form method="post" action="@Url.Content("~/Admin/Users/ResetPassword")" class="tenant-update-form">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="tenantId" value="@Model.TenantId" />
@@ -92,6 +97,7 @@
                                 <input type="hidden" name="userId" value="@user.Id" />
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">@L["Common.Unlock"]</button>
                             </form>
+                            }
                         </div>
                     </td>
                 </tr>

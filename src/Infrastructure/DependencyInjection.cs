@@ -1,4 +1,4 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Accounts;
 using abcsxl.identity.Application.Auth.Audit;
@@ -9,6 +9,7 @@ using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.Sms;
@@ -67,7 +68,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(IdentityDbContext).Assembly.FullName));
         });
 
-        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+        services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
             {
                 // 改动说明：密码规则改为租户感知，基础策略只保留最低限制，
                 // 实际的最小长度与复杂度由 TenantPasswordValidator 按租户设置校验。
@@ -87,6 +88,8 @@ public static class DependencyInjection
         // 替换 Identity 默认用户校验器：默认校验器按全局 UserNameIndex 语义查重会拒绝跨租户同名用户，
         // 这里统一改为租户内唯一校验，与 (NormalizedUserName, TenantId) 复合唯一索引保持一致。
         services.Replace(ServiceDescriptor.Scoped<IUserValidator<ApplicationUser>, TenantAwareUserValidator>());
+        // 角色校验同样改为租户内唯一，替换默认的全局角色名唯一校验。
+        services.Replace(ServiceDescriptor.Scoped<IRoleValidator<ApplicationRole>, TenantAwareRoleValidator>());
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -195,6 +198,9 @@ public static class DependencyInjection
         services.AddScoped<IClientManagementService, ClientManagementService>();
         services.AddScoped<IScopeManagementService, ScopeManagementService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<IAdminAuthorizationService, AdminAuthorizationService>();
+        services.AddScoped<IRoleManagementService, RoleManagementService>();
+        services.AddScoped<IRolePresetSeeder, RolePresetSeeder>();
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<ILogoutNotificationService, LogoutNotificationService>();
         services.AddHttpClient(LogoutNotificationService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(5));

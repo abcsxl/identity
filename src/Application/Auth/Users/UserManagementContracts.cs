@@ -56,8 +56,8 @@ public sealed class CreateTenantUserRequest
     public string? Email { get; set; }
     /// <summary>手机号。</summary>
     public string? PhoneNumber { get; set; }
-    /// <summary>可选角色。</summary>
-    public string? Role { get; set; }
+    /// <summary>可选角色名称列表（必须属于当前租户且可见；仅持有 roles.manage 的调用方可用）。</summary>
+    public List<string>? Roles { get; set; }
     /// <summary>是否后台账号。</summary>
     public bool IsBackendAccount { get; set; }
     /// <summary>是否首次登录强制改密，默认 true。</summary>
@@ -75,6 +75,8 @@ public sealed class UpdateTenantUserRequest
     public string? Email { get; set; }
     /// <summary>手机号；空值表示清空，非空时按 E.164 归一化。</summary>
     public string? PhoneNumber { get; set; }
+    /// <summary>角色名称列表；null 表示不修改角色，空列表表示清空当前租户内角色（仅持有 roles.manage 的调用方可用）。</summary>
+    public List<string>? Roles { get; set; }
 }
 
 /// <summary>

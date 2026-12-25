@@ -1,7 +1,8 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
@@ -19,7 +20,7 @@ public static class AdminProviderEndpoints
     {
         var providers = group.MapGroup("/api/admin/providers");
 
-        providers.MapGet("/metadata", (IProviderScenarioRegistry registry) => Results.Ok(registry.GetAll()));
+        providers.MapGet("/metadata", GetMetadataAsync);
 
         providers.MapGet("", ListAsync);
         providers.MapGet("/{scenarioKey}", GetAsync);
@@ -39,9 +40,13 @@ public static class AdminProviderEndpoints
         IProviderScenarioRegistry registry,
         CancellationToken cancellationToken)
     {
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.ProvidersView);
+        if (permissionError is not null)
+            return permissionError;
+        var targetTenantId = auth!.TargetTenant!.Id;
 
         var configs = await configService.ListAsync(targetTenantId, cancellationToken);
         return Results.Ok(new
@@ -62,9 +67,13 @@ public static class AdminProviderEndpoints
         IProviderConfigService configService,
         CancellationToken cancellationToken)
     {
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.ProvidersView);
+        if (permissionError is not null)
+            return permissionError;
+        var targetTenantId = auth!.TargetTenant!.Id;
 
         var config = await configService.GetAsync(targetTenantId, scenarioKey, cancellationToken);
         return config is null ? Results.NotFound() : Results.Ok(config);
@@ -89,9 +98,14 @@ public static class AdminProviderEndpoints
         var tenantIdQuery = httpContext.Request.Query["tenantId"].FirstOrDefault();
         Guid? explicitTenantId = Guid.TryParse(tenantIdQuery, out var parsed) ? parsed : null;
 
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, explicitTenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, explicitTenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.ProvidersManage);
+        if (permissionError is not null)
+            return permissionError;
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
 
         var result = await configService.SaveAsync(targetTenantId, scenarioKey, request, cancellationToken);
         if (!result.Success)
@@ -117,12 +131,32 @@ public static class AdminProviderEndpoints
         if (antiforgeryError is not null)
             return antiforgeryError;
 
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.ProvidersManage);
+        if (permissionError is not null)
+            return permissionError;
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
 
         var result = await configService.TestAsync(targetTenantId, scenarioKey, cancellationToken);
         await auditLogService.WriteAsync(targetTenantId, user!.Id, user.UserName, "provider.config.test", "provider_config", scenarioKey, $"测试配置，成功={result.Success}", AdminRequestContext.GetIpAddress(httpContext), cancellationToken);
         return Results.Ok(new { success = result.Success, message = result.Message, errors = result.Errors });
+    }
+
+    /// <summary>获取 Provider 场景元数据（需登录且具备 Provider 查看权限）。</summary>
+    private static async Task<IResult> GetMetadataAsync(
+        HttpContext httpContext,
+        IProviderScenarioRegistry registry,
+        CancellationToken cancellationToken)
+    {
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, null, cancellationToken);
+        if (error is not null)
+            return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.ProvidersView);
+        if (permissionError is not null)
+            return permissionError;
+        return Results.Ok(registry.GetAll());
     }
 }

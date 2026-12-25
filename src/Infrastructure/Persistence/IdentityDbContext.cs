@@ -1,4 +1,4 @@
-using abcsxl.identity.Domain.Entities;
+﻿using abcsxl.identity.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +9,7 @@ namespace abcsxl.identity.Infrastructure.Persistence;
 /// <summary>
 /// 认证服务 EF Core 上下文：Identity 用户/角色、OpenIddict 客户端与令牌、租户表统一落在 PostgreSQL 的 identity schema。
 /// </summary>
-public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+public class IdentityDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
     /// <summary>认证服务在共享 db_identity 库中使用的独立 PostgreSQL schema，避免与旧服务表冲突。</summary>
     public const string DatabaseSchema = "identity";
@@ -34,6 +34,9 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
 
     /// <summary>租户密钥表。</summary>
     public DbSet<TenantKey> TenantKeys => Set<TenantKey>();
+
+    /// <summary>角色权限关联表。</summary>
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     /// <summary>租户客户端策略表。</summary>
     public DbSet<TenantClientPolicy> TenantClientPolicies => Set<TenantClientPolicy>();
@@ -60,6 +63,7 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.Code).HasMaxLength(100).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Description).HasMaxLength(500);
+            entity.Property(x => x.IsMaster).HasDefaultValue(false);
         });
 
         builder.Entity<TenantProfile>(entity =>
@@ -176,11 +180,26 @@ public class IdentityDbContext : IdentityDbContext<ApplicationUser, IdentityRole
             entity.Property(x => x.AvatarUrl).HasMaxLength(500);
         });
 
-        builder.Entity<IdentityRole<Guid>>(entity =>
+        builder.Entity<RolePermission>(entity =>
+        {
+            entity.ToTable("RolePermissions");
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.RoleId, x.Permission }).IsUnique().HasDatabaseName("IX_RolePermissions_Role_Permission");
+            entity.Property(x => x.Permission).HasMaxLength(100).IsRequired();
+            entity.HasOne<ApplicationRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ApplicationRole>(entity =>
         {
             entity.ToTable("Roles");
-            entity.Property<Guid?>("TenantId");
-            entity.HasIndex("TenantId");
+            // 角色名只要求租户内唯一：覆盖 Identity 默认的全局唯一 RoleNameIndex，保留 (TenantId, NormalizedName) 复合唯一索引。
+            entity.HasIndex(x => x.NormalizedName).HasDatabaseName("RoleNameIndex").IsUnique(false);
+            entity.HasIndex(x => new { x.TenantId, x.NormalizedName }).IsUnique().HasDatabaseName("IX_Roles_TenantId_NormalizedName");
+            entity.HasIndex(x => x.TenantId);
+            entity.Property(x => x.TenantId).IsRequired();
+            entity.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(500);
+            entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<IdentityUserRole<Guid>>(entity => entity.ToTable("UserRoles"));

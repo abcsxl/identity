@@ -55,6 +55,8 @@ public class TenantSettingGroupViewModel
     public IReadOnlyDictionary<string, string> Values { get; set; } = new Dictionary<string, string>();
     /// <summary>租户显式覆盖值。</summary>
     public IReadOnlyDictionary<string, string> Overrides { get; set; } = new Dictionary<string, string>();
+    /// <summary>当前登录用户是否拥有该命名空间的管理权限（无管理权限时页面只读展示）。</summary>
+    public bool CanManage { get; set; }
 }
 
 /// <summary>设置表单提交模型。</summary>

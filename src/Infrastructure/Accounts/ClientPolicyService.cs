@@ -1,9 +1,8 @@
-using abcsxl.identity.Application.Auth;
+﻿using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace abcsxl.identity.Infrastructure.Accounts;
@@ -14,13 +13,11 @@ namespace abcsxl.identity.Infrastructure.Accounts;
 public sealed class ClientPolicyService : IClientPolicyService
 {
     private readonly IdentityDbContext _dbContext;
-    private readonly UserManager<ApplicationUser> _userManager;
 
     /// <summary>构造函数。</summary>
-    public ClientPolicyService(IdentityDbContext dbContext, UserManager<ApplicationUser> userManager)
+    public ClientPolicyService(IdentityDbContext dbContext)
     {
         _dbContext = dbContext;
-        _userManager = userManager;
     }
 
     /// <inheritdoc />
@@ -49,7 +46,14 @@ public sealed class ClientPolicyService : IClientPolicyService
     {
         if (user.IsBackendAccount)
             return true;
-        return await _userManager.IsInRoleAsync(user, "platform_admin") || await _userManager.IsInRoleAsync(user, "tenant_admin");
+        // 持有本租户任一控制台角色即视为后台账号，不再按角色名判定（避免跨租户同名角色误伤）。
+        return await (
+            from userRole in _dbContext.UserRoles
+            join role in _dbContext.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == user.Id &&
+                  role.TenantId == user.TenantId &&
+                  (role.Kind == RoleKind.PlatformConsole || role.Kind == RoleKind.TenantConsole)
+            select role.Id).AnyAsync(cancellationToken);
     }
 
     /// <inheritdoc />

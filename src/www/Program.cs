@@ -105,6 +105,8 @@ using (var scope = app.Services.CreateScope())
 
     var bootstrap = scope.ServiceProvider.GetRequiredService<IOptions<BootstrapOptions>>().Value;
     await scope.ServiceProvider.GetRequiredService<IProvisioningService>().ProvisionAsync(bootstrap);
+    // 为库内所有存量租户补齐预置角色与权限（幂等），覆盖引导配置之外通过管理台创建的租户。
+    await scope.ServiceProvider.GetRequiredService<abcsxl.identity.Application.Auth.Roles.IRolePresetSeeder>().SeedAllAsync();
 }
 
 if (!app.Environment.IsDevelopment())

@@ -1,5 +1,6 @@
-using abcsxl.identity.Application.Auth;
+﻿using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Phone;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Persistence;
@@ -15,19 +16,19 @@ public sealed class TenantManagementService : ITenantManagementService
 {
     private readonly IdentityDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
+    private readonly IRolePresetSeeder _rolePresetSeeder;
     private readonly IPhoneNumberNormalizer _phoneNormalizer;
 
     /// <summary>构造函数。</summary>
     public TenantManagementService(
         IdentityDbContext dbContext,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole<Guid>> roleManager,
+        IRolePresetSeeder rolePresetSeeder,
         IPhoneNumberNormalizer phoneNormalizer)
     {
         _dbContext = dbContext;
         _userManager = userManager;
-        _roleManager = roleManager;
+        _rolePresetSeeder = rolePresetSeeder;
         _phoneNormalizer = phoneNormalizer;
     }
 
@@ -74,13 +75,14 @@ public sealed class TenantManagementService : ITenantManagementService
             _dbContext.Tenants.Add(tenant);
             _dbContext.TenantProfiles.Add(TenantProfile.CreateDefault(tenant.Id));
             await _dbContext.SaveChangesAsync(cancellationToken);
+            // 新租户自动预置三个控制台角色（tenant_admin/tenant_operator/tenant_auditor）及固定权限。
+            await _rolePresetSeeder.SeedAsync(tenant, cancellationToken);
 
-            if (!await _roleManager.RoleExistsAsync("tenant_admin"))
-            {
-                var roleResult = await _roleManager.CreateAsync(new IdentityRole<Guid>("tenant_admin"));
-                if (!roleResult.Succeeded)
-                    throw new AuthOperationException("ROLE_CREATE_FAILED", string.Join("；", roleResult.Errors.Select(x => x.Description)), 400);
-            }
+            var tenantAdminRole = await _dbContext.Roles.FirstOrDefaultAsync(
+                x => x.TenantId == tenant.Id && x.NormalizedName == AdminPermissions.TenantAdminRole.ToUpperInvariant(),
+                cancellationToken);
+            if (tenantAdminRole is null)
+                throw new AuthOperationException("ROLE_CREATE_FAILED", "预置租户管理员角色创建失败。", 500);
 
             var admin = ApplicationUser.Create(tenant.Id, adminUserName, request.AdminDisplayName, request.AdminEmail, adminPhone);
             admin.IsBackendAccount = true;
@@ -88,9 +90,9 @@ public sealed class TenantManagementService : ITenantManagementService
             var createResult = await _userManager.CreateAsync(admin, adminPassword);
             if (!createResult.Succeeded)
                 throw new AuthOperationException("USER_CREATE_FAILED", "创建初始租户管理员失败：" + string.Join("；", createResult.Errors.Select(x => x.Description)), 400);
-            var addRoleResult = await _userManager.AddToRoleAsync(admin, "tenant_admin");
-            if (!addRoleResult.Succeeded)
-                throw new AuthOperationException("ROLE_ASSIGN_FAILED", "分配租户管理员角色失败：" + string.Join("；", addRoleResult.Errors.Select(x => x.Description)), 400);
+            // 直接写入 UserRoles，避免 Identity 按全局角色名查找串到其他租户的同名 tenant_admin 角色。
+            _dbContext.UserRoles.Add(new IdentityUserRole<Guid> { UserId = admin.Id, RoleId = tenantAdminRole.Id });
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return new TenantCreateResult
@@ -113,7 +115,7 @@ public sealed class TenantManagementService : ITenantManagementService
         var tenant = await _dbContext.Tenants.FirstOrDefaultAsync(x => x.Id == tenantId, cancellationToken);
         if (tenant is null)
             throw new AuthOperationException("TENANT_NOT_FOUND", "租户不存在。", 404);
-        if (string.Equals(tenant.Code, "system", StringComparison.OrdinalIgnoreCase) && !isEnabled)
+        if (tenant.IsMaster && !isEnabled)
             throw new AuthOperationException("SYSTEM_TENANT_PROTECTED", "系统租户不允许停用。", 409);
 
         tenant.Update(displayName, description, isEnabled);
