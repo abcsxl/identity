@@ -5,6 +5,10 @@
     var branding = Context.Items["TenantBranding"] as TenantBrandingViewModel ?? TenantBrandingViewModel.Default();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    // 管理台页面由控制器注入当前账号在本租户内的控制台权限集合；非管理台页面（如账号中心）不注入，保持菜单可见。
+    var adminPermissions = ViewData["AdminPermissions"] as IReadOnlySet<string>;
+    bool Can(string permission) => adminPermissions is null || adminPermissions.Contains(permission);
+    bool CanSettingsView() => adminPermissions is null || adminPermissions.Any(p => p.StartsWith("settings.", StringComparison.Ordinal) && p.EndsWith(".view", StringComparison.Ordinal));
     bool IsActive(string targetController, string? targetAction = null)
     {
         var controllerMatch = string.Equals(controller, targetController, StringComparison.OrdinalIgnoreCase);
@@ -71,7 +75,7 @@
 
             <div class="nav-section-title">@L["Nav.TenantConfig"]</div>
             <ul>
-                @if (User.IsInRole("platform_admin"))
+                @if (Can("tenants.view"))
                 {
                     <li>
                         <a href="@Url.Content("~/Admin/Tenants")" class="nav-link @(IsActive("Admin", "Tenants") ? "active" : "")">
@@ -79,54 +83,86 @@
                         </a>
                     </li>
                 }
-                <li>
-                    <a href="@Url.Content("~/Admin/Profile")" class="nav-link @(IsActive("Admin", "Profile") ? "active" : "")">
-                        <i class="fas fa-palette"></i><span>@L["Nav.TenantProfile"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="@Url.Content("~/Admin/Settings")" class="nav-link @(IsActive("Admin", "Settings") ? "active" : "")">
-                        <i class="fas fa-sliders-h"></i><span>@L["Nav.TenantSettings"]</span>
-                    </a>
-                </li>
+                @if (Can("brand.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Profile")" class="nav-link @(IsActive("Admin", "Profile") ? "active" : "")">
+                            <i class="fas fa-palette"></i><span>@L["Nav.TenantProfile"]</span>
+                        </a>
+                    </li>
+                }
+                @if (CanSettingsView())
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Settings")" class="nav-link @(IsActive("Admin", "Settings") ? "active" : "")">
+                            <i class="fas fa-sliders-h"></i><span>@L["Nav.TenantSettings"]</span>
+                        </a>
+                    </li>
+                }
             </ul>
 
             <div class="nav-section-title">@L["Nav.AuthConfig"]</div>
             <ul>
-                <li>
-                    <a href="@Url.Content("~/Admin/Clients")" class="nav-link @(IsActive("Admin", "Clients") ? "active" : "")">
-                        <i class="fas fa-plug"></i><span>@L["Nav.Clients"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="@Url.Content("~/Admin/Scopes")" class="nav-link @(IsActive("Admin", "Scopes") ? "active" : "")">
-                        <i class="fas fa-key"></i><span>@L["Nav.Scopes"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="@Url.Content("~/Admin/Providers")" class="nav-link @(IsActive("Admin", "Providers") ? "active" : "")">
-                        <i class="fas fa-share-nodes"></i><span>@L["Nav.Providers"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="@Url.Content("~/Admin/Keys")" class="nav-link @(IsActive("Admin", "Keys") ? "active" : "")">
-                        <i class="fas fa-lock"></i><span>@L["Nav.Keys"]</span>
-                    </a>
-                </li>
+                @if (Can("clients.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Clients")" class="nav-link @(IsActive("Admin", "Clients") ? "active" : "")">
+                            <i class="fas fa-plug"></i><span>@L["Nav.Clients"]</span>
+                        </a>
+                    </li>
+                }
+                @if (Can("scopes.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Scopes")" class="nav-link @(IsActive("Admin", "Scopes") ? "active" : "")">
+                            <i class="fas fa-key"></i><span>@L["Nav.Scopes"]</span>
+                        </a>
+                    </li>
+                }
+                @if (Can("providers.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Providers")" class="nav-link @(IsActive("Admin", "Providers") ? "active" : "")">
+                            <i class="fas fa-share-nodes"></i><span>@L["Nav.Providers"]</span>
+                        </a>
+                    </li>
+                }
+                @if (Can("keys.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Keys")" class="nav-link @(IsActive("Admin", "Keys") ? "active" : "")">
+                            <i class="fas fa-lock"></i><span>@L["Nav.Keys"]</span>
+                        </a>
+                    </li>
+                }
             </ul>
 
             <div class="nav-section-title">@L["Nav.AccountSecurity"]</div>
             <ul>
-                <li>
-                    <a href="@Url.Content("~/Admin/Users")" class="nav-link @(IsActive("Admin", "Users") ? "active" : "")">
-                        <i class="fas fa-users"></i><span>@L["Nav.Users"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="@Url.Content("~/Admin/Audit")" class="nav-link @(IsActive("Admin", "Audit") ? "active" : "")">
-                        <i class="fas fa-history"></i><span>@L["Nav.Audit"]</span>
-                    </a>
-                </li>
+                @if (Can("users.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Users")" class="nav-link @(IsActive("Admin", "Users") ? "active" : "")">
+                            <i class="fas fa-users"></i><span>@L["Nav.Users"]</span>
+                        </a>
+                    </li>
+                }
+                @if (Can("roles.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Roles")" class="nav-link @(IsActive("Admin", "Roles") || IsActive("Admin", "RoleCreatePage") || IsActive("Admin", "RoleEditPage") ? "active" : "")">
+                            <i class="fas fa-user-shield"></i><span>角色权限</span>
+                        </a>
+                    </li>
+                }
+                @if (Can("audit.view"))
+                {
+                    <li>
+                        <a href="@Url.Content("~/Admin/Audit")" class="nav-link @(IsActive("Admin", "Audit") ? "active" : "")">
+                            <i class="fas fa-history"></i><span>@L["Nav.Audit"]</span>
+                        </a>
+                    </li>
+                }
             </ul>
         </nav>
     </aside>

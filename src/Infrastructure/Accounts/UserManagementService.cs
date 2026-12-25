@@ -1,7 +1,9 @@
-using abcsxl.identity.Application.Auth;
+﻿using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Common;
 using abcsxl.identity.Application.Auth.Phone;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.Users;
+using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -16,19 +18,19 @@ public sealed class UserManagementService : IUserManagementService
 {
     private readonly IdentityDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
+    private readonly IRoleManagementService _roleManagementService;
     private readonly IPhoneNumberNormalizer _phoneNormalizer;
 
     /// <summary>构造函数。</summary>
     public UserManagementService(
         IdentityDbContext dbContext,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole<Guid>> roleManager,
+        IRoleManagementService roleManagementService,
         IPhoneNumberNormalizer phoneNormalizer)
     {
         _dbContext = dbContext;
         _userManager = userManager;
-        _roleManager = roleManager;
+        _roleManagementService = roleManagementService;
         _phoneNormalizer = phoneNormalizer;
     }
 
@@ -138,18 +140,30 @@ public sealed class UserManagementService : IUserManagementService
                 throw new AuthOperationException("PHONE_OCCUPIED", "手机号在该租户下已存在。", 409);
         }
 
+        var targetRoles = await ResolveAssignableRolesAsync(tenantId, request.Roles, cancellationToken);
         var user = ApplicationUser.Create(tenantId, userName, request.DisplayName, request.Email, phone);
-        user.IsBackendAccount = request.IsBackendAccount || IsBackendRole(request.Role);
+        // 持有任一控制台角色即视为后台账号（移动端渠道据此拒绝登录），业务角色不改变后台标记。
+        user.IsBackendAccount = request.IsBackendAccount || targetRoles.Any(x => x.Kind != RoleKind.TenantBusiness);
         user.MustChangePassword = request.MustChangePassword;
-        var createResult = await _userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-        {
-            var errors = string.Join("；", createResult.Errors.Select(x => x.Description));
-            throw new AuthOperationException("USER_CREATE_FAILED", errors, 400);
-        }
 
-        if (!string.IsNullOrWhiteSpace(request.Role))
-            await EnsureUserRoleAsync(user, request.Role);
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var createResult = await _userManager.CreateAsync(user, request.Password);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join("；", createResult.Errors.Select(x => x.Description));
+                throw new AuthOperationException("USER_CREATE_FAILED", errors, 400);
+            }
+
+            await ReplaceRolesAsync(user, tenantId, targetRoles, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
         return await ToInfoAsync(user);
     }
 
@@ -180,11 +194,28 @@ public sealed class UserManagementService : IUserManagementService
         user.PhoneNumber = phone;
         user.UpdatedAt = DateTime.UtcNow;
 
-        var result = await _userManager.UpdateAsync(user);
-        if (!result.Succeeded)
+        // Roles 为 null 表示不修改角色；空列表表示清空该用户在本租户内的角色。
+        var targetRoles = request.Roles is null ? null : await ResolveAssignableRolesAsync(tenantId, request.Roles, cancellationToken);
+        if (targetRoles is not null && targetRoles.Any(x => x.Kind != RoleKind.TenantBusiness))
+            user.IsBackendAccount = true;
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var errors = string.Join("；", result.Errors.Select(x => x.Description));
-            throw new AuthOperationException("USER_UPDATE_FAILED", errors, 400);
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("；", result.Errors.Select(x => x.Description));
+                throw new AuthOperationException("USER_UPDATE_FAILED", errors, 400);
+            }
+            if (targetRoles is not null)
+                await ReplaceRolesAsync(user, tenantId, targetRoles, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
         }
         return await ToInfoAsync(user);
     }
@@ -303,29 +334,50 @@ public sealed class UserManagementService : IUserManagementService
         return user ?? throw new AuthOperationException("USER_NOT_FOUND", "用户不存在。", 404);
     }
 
-    /// <summary>确保角色存在并授予用户。</summary>
-    private async Task EnsureUserRoleAsync(ApplicationUser user, string role)
+    /// <summary>
+    /// 解析并校验待分配角色：角色必须属于当前租户且当前可见（普通租户关闭授权决策时隐藏业务角色），
+    /// 直接按角色主键写入 UserRoles，避免 Identity 按全局角色名查找串到其他租户的同名角色。
+    /// </summary>
+    private async Task<List<ApplicationRole>> ResolveAssignableRolesAsync(Guid tenantId, IReadOnlyList<string>? roleNames, CancellationToken cancellationToken)
     {
-        var roleName = role.Trim().ToLowerInvariant();
-        if (!await _roleManager.RoleExistsAsync(roleName))
-        {
-            var roleResult = await _roleManager.CreateAsync(new IdentityRole<Guid>(roleName));
-            if (!roleResult.Succeeded)
-                throw new AuthOperationException("ROLE_CREATE_FAILED", string.Join("；", roleResult.Errors.Select(x => x.Description)), 400);
-        }
-        if (!await _userManager.IsInRoleAsync(user, roleName))
-        {
-            var addResult = await _userManager.AddToRoleAsync(user, roleName);
-            if (!addResult.Succeeded)
-                throw new AuthOperationException("ROLE_ASSIGN_FAILED", string.Join("；", addResult.Errors.Select(x => x.Description)), 400);
-        }
+        if (roleNames is null || roleNames.Count == 0)
+            return new List<ApplicationRole>();
+        var tenant = await _dbContext.Tenants.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tenantId, cancellationToken)
+            ?? throw new AuthOperationException("TENANT_NOT_FOUND", "租户不存在。", 404);
+        var normalizedNames = roleNames
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim().ToUpperInvariant())
+            .Distinct()
+            .ToList();
+        if (normalizedNames.Count == 0)
+            return new List<ApplicationRole>();
+
+        var roles = await _dbContext.Roles
+            .Where(x => x.TenantId == tenantId && x.NormalizedName != null && normalizedNames.Contains(x.NormalizedName))
+            .ToListAsync(cancellationToken);
+        if (!tenant.IsMaster && !await _roleManagementService.IsRbacEnabledAsync(tenantId, cancellationToken))
+            roles = roles.Where(x => x.Kind != RoleKind.TenantBusiness).ToList();
+
+        var missing = normalizedNames.Except(roles.Select(x => x.NormalizedName!)).ToList();
+        if (missing.Count > 0)
+            throw new AuthOperationException("ROLE_NOT_FOUND", "角色不存在或不可分配。", 400);
+        return roles;
     }
 
-    /// <summary>判断角色是否为后台管理角色。</summary>
-    private static bool IsBackendRole(string? role)
+    /// <summary>用目标角色集合替换用户在本租户内的角色关联（仅增删目标租户角色，不触碰其他租户残留数据）。</summary>
+    private async Task ReplaceRolesAsync(ApplicationUser user, Guid tenantId, List<ApplicationRole> targetRoles, CancellationToken cancellationToken)
     {
-        return string.Equals(role?.Trim(), "platform_admin", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role?.Trim(), "tenant_admin", StringComparison.OrdinalIgnoreCase);
+        var tenantRoleIds = await _dbContext.Roles.Where(x => x.TenantId == tenantId).Select(x => x.Id).ToListAsync(cancellationToken);
+        var existing = await _dbContext.UserRoles
+            .Where(x => x.UserId == user.Id && tenantRoleIds.Contains(x.RoleId))
+            .ToListAsync(cancellationToken);
+        var targetIds = targetRoles.Select(x => x.Id).ToHashSet();
+        var toRemove = existing.Where(x => !targetIds.Contains(x.RoleId)).ToList();
+        if (toRemove.Count > 0)
+            _dbContext.UserRoles.RemoveRange(toRemove);
+        foreach (var role in targetRoles.Where(x => existing.All(e => e.RoleId != x.Id)))
+            _dbContext.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>实体转换为服务间查询信息。</summary>

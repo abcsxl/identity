@@ -1,0 +1,104 @@
+﻿@model AdminRoleFormViewModel
+@using abcsxl.identity.www
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = Model.IsEdit ? "编辑角色" : "新建角色";
+    var role = Model.Role;
+    var editable = Model.CanManage && (role is null || !role.IsSystem);
+    var errorText = ViewData["RoleFormError"] as string;
+    var showPermissions = Model.IsMasterTenant && (role is null || !role.IsBusiness);
+    var selectedPermissions = role?.Permissions ?? Array.Empty<string>();
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-shield"></i>@ViewData["Title"]</h4>
+        <p>@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）. @(Model.IsMasterTenant ? "系统租户创建平台控制台角色。" : "普通租户创建业务角色，自动添加 tenant_ 前缀。")</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Roles", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-arrow-left me-1"></i>@L["Common.BackToList"]</a>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(errorText))
+{
+    <div class="alert alert-danger" role="alert">@errorText</div>
+}
+@if (role is not null && role.IsSystem)
+{
+    <div class="alert alert-info" role="alert">系统预置角色固定不可修改、不可删除，此处仅只读查看其权限。</div>
+}
+@if (!Model.IsMasterTenant)
+{
+    <div class="alert alert-secondary small" role="alert">
+        业务角色不挂载身份服务控制台权限；需在目标租户启用授权决策（<code>authorization.rbacEnabled</code>）后才会在登录令牌中下发 <code>role</code> claim，关闭开关后角色隐藏且停发。
+    </div>
+}
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-pen me-2"></i>@(Model.IsMasterTenant ? "平台控制台角色" : "租户业务角色")</h5></div>
+    <div class="card-body">
+        <form method="post" action="@Url.Content(Model.IsEdit ? "~/Admin/Roles/Update" : "~/Admin/Roles/Create")" class="form-narrow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            @if (Model.IsEdit && role is not null)
+            {
+                <input type="hidden" name="roleId" value="@role.Id" />
+            }
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="name">角色名称</label>
+                    <div class="input-group">
+                        <span class="input-group-text">@Model.PrefixHint</span>
+                        <input class="form-control" id="name" name="name" value="@(role is null ? null : (role.Name.StartsWith(Model.PrefixHint, StringComparison.Ordinal) ? role.Name[Model.PrefixHint.Length..] : role.Name))" readonly="@(!Model.IsEdit || !editable)" placeholder="例如 ops" />
+                    </div>
+                    <div class="field-hint">小写字母、数字与下划线，长度 2-60；未带前缀会自动补全 @Model.PrefixHint，名称创建后不可修改。</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="displayName">显示名称</label>
+                    <input class="form-control" id="displayName" name="displayName" value="@role?.DisplayName" readonly="@(!editable)" placeholder="例如 运营人员" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="description">描述</label>
+                    <input class="form-control" id="description" name="description" value="@role?.Description" readonly="@(!editable)" placeholder="角色用途说明（可选）" />
+                </div>
+                @if (showPermissions)
+                {
+                    <div class="col-12">
+                        <label class="form-label">控制台权限</label>
+                        <div class="border rounded p-3" style="max-height: 460px; overflow-y: auto;">
+                            @foreach (var group in Model.PermissionGroups)
+                            {
+                                <div class="mb-3">
+                                    <div class="fw-semibold mb-2">@group.Group</div>
+                                    <div class="row g-2">
+                                        @foreach (var permission in group.Permissions)
+                                        {
+                                            var isChecked = selectedPermissions.Contains(permission.Code);
+                                            <div class="col-md-6">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="permissions" value="@permission.Code" id="perm-@permission.Code" checked="@isChecked" disabled="@(!editable)" />
+                                                    <label class="form-check-label" for="perm-@permission.Code" title="@permission.Description">
+                                                        @permission.DisplayName
+                                                        <code class="small ms-1">@permission.Code</code>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="field-hint">勾选该控制台角色可执行的管理台操作；不勾选任何权限时该角色只能登录管理台但无法访问业务菜单。</div>
+                    </div>
+                }
+            </div>
+            @if (editable)
+            {
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@(Model.IsEdit ? L["Common.SaveChanges"] : "创建角色")</button>
+                </div>
+            }
+        </form>
+    </div>
+</div>

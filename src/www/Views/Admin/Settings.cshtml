@@ -61,7 +61,7 @@
                                 <span class="badge bg-secondary ms-1">@L["Settings.Default"]</span>
                             }
                         </label>
-                        <input class="form-control" id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" />
+                        <input class="form-control" id="v_@(group.Namespace)_@(definition.Key)" name="Values[@group.Namespace.@definition.Key]" value="@value" readonly="@(!group.CanManage)" />
                         <div class="field-hint">
                             @(localizedDescription.ResourceNotFound ? definition.Description : localizedDescription.Value)
                             @L["Settings.DefaultValue", definition.DefaultValue]
@@ -72,10 +72,13 @@
                         </div>
                     </div>
                 }
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.Save"] @group.Namespace</button>
-                    <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">@L["Settings.RestoreDefaults"]</button>
-                </div>
+                @if (group.CanManage)
+                {
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.Save"] @group.Namespace</button>
+                        <button type="submit" class="btn btn-outline-secondary" formaction="@Url.Content("~/Admin/Settings/Reset")" formmethod="post" name="Namespace" value="@group.Namespace">@L["Settings.RestoreDefaults"]</button>
+                    </div>
+                }
             </form>
         </div>
     </div>

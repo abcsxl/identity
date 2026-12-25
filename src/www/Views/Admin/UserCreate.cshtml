@@ -43,8 +43,30 @@
                     <input class="form-control" id="phoneNumber" name="phoneNumber" />
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="role">@L["Users.Role"]</label>
-                    <input class="form-control" id="role" name="role" placeholder="@L["Users.RolePlaceholder"]" />
+                    <label class="form-label">角色分配</label>
+                    @if (Model.CanManageRoles)
+                    {
+                        @if (Model.AvailableRoles.Count == 0)
+                        {
+                            <div class="field-hint">当前租户暂无可见角色（可在「角色权限」中创建）。</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="roles" value="@role.Name" id="role-@role.Id" />
+                                        <label class="form-check-label" for="role-@role.Id" title="@role.Description">@role.DisplayName <code>@role.Name</code></label>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="field-hint">当前账号无角色管理权限，无法分配角色。</div>
+                    }
                 </div>
                 <div class="col-12">
                     <div class="d-flex flex-wrap gap-4">

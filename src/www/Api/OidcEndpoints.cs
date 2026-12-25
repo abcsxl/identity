@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Logout;
@@ -7,6 +7,7 @@ using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Phone;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Application.Auth.TenantSettings;
@@ -122,7 +123,8 @@ public static class OidcEndpoints
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
         IClientPolicyService clientPolicyService,
-        IScopeManagementService scopeManagementService)
+        IScopeManagementService scopeManagementService,
+        IRoleManagementService roleManagementService)
     {
         var request = httpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("无法读取 OpenID Connect 令牌请求。");
@@ -133,13 +135,13 @@ public static class OidcEndpoints
             return await HandleClientCredentialsGrantAsync(request, directory, settingsService, clientPolicyService, scopeManagementService, httpContext.RequestAborted);
 
         if (request.IsPasswordGrantType())
-            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandlePasswordGrantAsync(request, userManager, directory, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, roleManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "sms")
-            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandleSmsGrantAsync(request, userManager, directory, smsCodeService, phoneNormalizer, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, roleManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (request.GrantType == "social")
-            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
+            return await HandleSocialGrantAsync(request, userManager, directory, externalAuthService, providerRegistry, settingsService, auditLogService, eventPublisher, claimExtensions, scopeManagementService, roleManagementService, clientPolicyService, deviceId, ipAddress, httpContext.RequestAborted);
 
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
             return Results.Json(new { error = "UNSUPPORTED_GRANT_TYPE", error_description = "不支持的授权类型。" }, statusCode: StatusCodes.Status400BadRequest);
@@ -187,7 +189,7 @@ public static class OidcEndpoints
         if (scopes.Count == 0)
             scopes = result.Principal.GetScopes().ToList();
 
-        var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, user.TenantId, effectiveDeviceId);
+        var identity = await BuildTokenIdentityAsync(user, scopes, settingsService, claimExtensions, scopeManagementService, roleManagementService, user.TenantId, effectiveDeviceId);
         return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
@@ -244,6 +246,7 @@ public static class OidcEndpoints
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
         IScopeManagementService scopeManagementService,
+        IRoleManagementService roleManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -294,7 +297,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.password.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, "password", cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(user, scopes, settingsService, claimExtensions, scopeManagementService, roleManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (AuthOperationException ex)
@@ -315,6 +318,7 @@ public static class OidcEndpoints
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
         IScopeManagementService scopeManagementService,
+        IRoleManagementService roleManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -358,7 +362,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.sms.success", "user", user.Id.ToString(), null, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, "sms", cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(user, scopes, settingsService, claimExtensions, scopeManagementService, roleManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -383,6 +387,7 @@ public static class OidcEndpoints
         IAccountEventPublisher eventPublisher,
         IEnumerable<IClaimExtension> claimExtensions,
         IScopeManagementService scopeManagementService,
+        IRoleManagementService roleManagementService,
         IClientPolicyService clientPolicyService,
         string? deviceId,
         string? ipAddress,
@@ -458,7 +463,7 @@ public static class OidcEndpoints
             await auditLogService.WriteAsync(tenantId, user.Id, user.UserName, "login.social.success", "user", user.Id.ToString(), metadata.ScenarioKey, ipAddress, cancellationToken);
             await eventPublisher.PublishAsync(AccountEventType.LoginSucceeded, tenantId, user.Id, null, metadata.ScenarioKey, cancellationToken);
             var scopes = GetRequestedScopes(request);
-            var identity = await BuildTokenIdentityAsync(userManager, user, scopes, settingsService, claimExtensions, scopeManagementService, tenantId, deviceId);
+            var identity = await BuildTokenIdentityAsync(user, scopes, settingsService, claimExtensions, scopeManagementService, roleManagementService, tenantId, deviceId);
             return Results.SignIn(new ClaimsPrincipal(identity), null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
         catch (ExternalAuthException ex)
@@ -513,12 +518,12 @@ public static class OidcEndpoints
 
     /// <summary>构建统一令牌 ClaimsIdentity，并应用租户级令牌有效期设置。</summary>
     private static async Task<ClaimsIdentity> BuildTokenIdentityAsync(
-        UserManager<ApplicationUser> userManager,
         ApplicationUser user,
         IEnumerable<string> scopes,
         ITenantSettingsService settingsService,
         IEnumerable<IClaimExtension> claimExtensions,
         IScopeManagementService scopeManagementService,
+        IRoleManagementService roleManagementService,
         Guid tenantId,
         string? deviceId)
     {
@@ -540,7 +545,8 @@ public static class OidcEndpoints
         if (!string.IsNullOrWhiteSpace(deviceId))
             identity.SetClaim("device_id", deviceId);
 
-        var roles = await userManager.GetRolesAsync(user);
+        // 业务角色按租户授权决策开关解析：普通租户开启 RBAC 后下发 tenant_ 前缀业务角色，控制台角色与未开启时不写入令牌。
+        var roles = await roleManagementService.GetTokenRolesAsync(tenantId, user.Id);
         foreach (var role in roles)
             identity.AddClaim(new Claim(Claims.Role, role));
 

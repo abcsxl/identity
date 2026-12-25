@@ -84,4 +84,6 @@ public class AdminUsersViewModel
     public int Total { get; set; }
     /// <summary>提示信息。</summary>
     public string? Message { get; set; }
+    /// <summary>当前登录用户是否具备用户管理权限（无权限时隐藏写操作入口）。</summary>
+    public bool CanManageUsers { get; set; }
 }

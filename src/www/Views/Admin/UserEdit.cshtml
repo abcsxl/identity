@@ -31,21 +31,52 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="displayName">@L["Users.DisplayName"]</label>
-                    <input class="form-control" id="displayName" name="displayName" value="@target?.DisplayName" />
+                    <input class="form-control" id="displayName" name="displayName" value="@target?.DisplayName" readonly="@(!Model.CanManageUsers)" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="email">@L["Users.Email"]</label>
-                    <input class="form-control" id="email" name="email" type="email" value="@target?.Email" />
+                    <input class="form-control" id="email" name="email" type="email" value="@target?.Email" readonly="@(!Model.CanManageUsers)" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="phoneNumber">@L["Users.Phone"]</label>
-                    <input class="form-control" id="phoneNumber" name="phoneNumber" value="@target?.PhoneNumber" />
+                    <input class="form-control" id="phoneNumber" name="phoneNumber" value="@target?.PhoneNumber" readonly="@(!Model.CanManageUsers)" />
                     <div class="field-hint">@L["Users.PhoneHint"]</div>
                 </div>
+                <div class="col-12">
+                    <label class="form-label">角色分配</label>
+                    @if (Model.CanManageRoles && Model.CanManageUsers)
+                    {
+                        @if (Model.AvailableRoles.Count == 0)
+                        {
+                            <div class="field-hint">当前租户暂无可见角色。</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    var selected = target?.Roles.Contains(role.Name) ?? false;
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="roles" value="@role.Name" id="role-@role.Id" checked="@selected" />
+                                        <label class="form-check-label" for="role-@role.Id" title="@role.Description">@role.DisplayName <code>@role.Name</code></label>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="form-control-plaintext">@string.Join(", ", target?.Roles ?? new List<string>())</div>
+                        <div class="field-hint">当前账号无角色管理权限，仅展示现有角色。</div>
+                    }
+                </div>
             </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.SaveChanges"]</button>
-            </div>
+            @if (Model.CanManageUsers)
+            {
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>@L["Common.SaveChanges"]</button>
+                </div>
+            }
         </form>
     </div>
 </div>

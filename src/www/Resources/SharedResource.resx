@@ -315,6 +315,8 @@
   <data name="TenantSetting.sms.dailyLimit.Description" xml:space="preserve"><value>Maximum codes sent to one phone per day</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Name" xml:space="preserve"><value>Allowed sign-in methods</value></data>
   <data name="TenantSetting.auth.allowedLoginMethods.Description" xml:space="preserve"><value>Allowed sign-in methods (password,sms,social)</value></data>
+  <data name="TenantSetting.authorization.rbacEnabled.Name" xml:space="preserve"><value>Enable authorization (RBAC)</value></data>
+  <data name="TenantSetting.authorization.rbacEnabled.Description" xml:space="preserve"><value>When enabled, business roles of this tenant are written to the access token role claim; when disabled, business roles are hidden and omitted from tokens while role and assignment data is kept</value></data>
   <data name="Provider.wechat.Name" xml:space="preserve"><value>WeChat</value></data>
   <data name="Provider.douyin.Name" xml:space="preserve"><value>Douyin</value></data>
   <data name="Provider.alipay.Name" xml:space="preserve"><value>Alipay</value></data>

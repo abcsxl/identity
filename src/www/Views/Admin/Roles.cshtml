@@ -1,0 +1,148 @@
+﻿@model AdminRolesViewModel
+@using abcsxl.identity.www
+@using abcsxl.identity.Domain.Enums
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> L
+@{
+    ViewData["Title"] = "角色权限";
+}
+
+<section class="page-header">
+    <div>
+        <h4><i class="fas fa-user-shield"></i>角色权限</h4>
+        <p>管理租户角色与身份服务控制台权限；普通租户的业务角色在启用授权决策（RBAC）后写入访问令牌 role claim。</p>
+    </div>
+    <div class="page-actions">
+        @if (Model.IsPlatformAdmin)
+        {
+            <form method="get" action="@Url.Content("~/Admin/Roles")" class="tenant-selector">
+                <label for="tenantId">@L["Common.TargetTenant"]</label>
+                <select id="tenantId" class="form-select form-select-sm" name="tenantId" onchange="this.form.submit()">
+                    @foreach (var tenant in Model.Tenants)
+                    {
+                        <option value="@tenant.Id" selected="@(tenant.Id == Model.TenantId)">@tenant.Code（@tenant.DisplayName）</option>
+                    }
+                </select>
+            </form>
+        }
+        else
+        {
+            <span class="text-muted small">@L["Common.CurrentTenant"]: @Model.TenantCode（@Model.TenantDisplayName）</span>
+        }
+        @if (Model.CanManageRoles && (Model.IsMasterTenant || Model.RbacEnabled))
+        {
+            <a class="btn btn-primary" href="@Url.Action("RoleCreatePage", "Admin", new { tenantId = Model.TenantId })"><i class="fas fa-plus me-1"></i>新建角色</a>
+        }
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-info" role="alert">@Model.Message</div>
+}
+
+<div class="alert alert-secondary small" role="alert">
+    @if (Model.IsMasterTenant)
+    {
+        <span>当前为系统租户（平台控制台）：这里管理平台控制台角色与权限，角色自动使用 <code>platform_</code> 前缀，控制台角色不会写入 OAuth/OIDC 访问令牌。</span>
+    }
+    else if (Model.RbacEnabled)
+    {
+        <span>当前租户已启用授权决策（RBAC）：可新建带 <code>tenant_</code> 前缀的业务角色，分配给用户后在令牌中下发 role claim；控制台预置角色仅用于管理本租户管理台，不进入令牌。</span>
+    }
+    else
+    {
+        <span>当前租户未启用授权决策（RBAC）：业务角色已隐藏且不会写入令牌，仅展示租户控制台预置角色（可在「租户设置」中开启 <code>authorization.rbacEnabled</code>）。</span>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header"><h5><i class="fas fa-list me-2"></i>角色列表</h5></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>角色</th>
+                    <th>类型</th>
+                    <th>描述</th>
+                    <th>控制台权限</th>
+                    <th>用户数</th>
+                    <th>@L["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var role in Model.Roles)
+            {
+                var kindText = role.Kind switch
+                {
+                    RoleKind.PlatformConsole => "平台控制台",
+                    RoleKind.TenantConsole => "租户控制台",
+                    RoleKind.TenantBusiness => "业务角色",
+                    _ => role.Kind.ToString()
+                };
+                var kindClass = role.Kind switch
+                {
+                    RoleKind.PlatformConsole => "bg-primary",
+                    RoleKind.TenantConsole => "bg-info text-dark",
+                    _ => "bg-success"
+                };
+                <tr>
+                    <td>
+                        <code>@role.Name</code>
+                        @if (role.IsSystem)
+                        {
+                            <span class="badge bg-secondary ms-1">系统预置</span>
+                        }
+                    </td>
+                    <td><span class="badge @kindClass">@kindText</span></td>
+                    <td>
+                        @role.DisplayName
+                        <div class="text-muted small">@role.Description</div>
+                    </td>
+                    <td>
+                        @if (role.IsBusiness)
+                        {
+                            <span class="text-muted small">写入令牌 role claim（无控制台权限）</span>
+                        }
+                        else if (role.Permissions.Count == 0)
+                        {
+                            <span class="text-muted small">无</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark border me-1">@role.Permissions.Count 项</span>
+                            <details class="d-inline-block">
+                                <summary class="small text-muted">查看</summary>
+                                <div class="mt-1 d-flex flex-wrap gap-1">
+                                    @foreach (var permission in role.Permissions)
+                                    {
+                                        <code class="small">@permission</code>
+                                    }
+                                </div>
+                            </details>
+                        }
+                    </td>
+                    <td>@role.UserCount</td>
+                    <td>
+                        <div class="inline-forms">
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("RoleEditPage", "Admin", new { tenantId = Model.TenantId, roleId = role.Id })">@(role.IsSystem ? "查看" : L["Common.Edit"])</a>
+                            @if (Model.CanManageRoles && !role.IsSystem)
+                            {
+                                <form method="post" action="@Url.Content("~/Admin/Roles/Delete")" onsubmit="return confirm('确认删除角色 @role.Name？关联用户会同步解除该角色。');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                                    <input type="hidden" name="roleId" value="@role.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@L["Common.Delete"]</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (Model.Roles.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">暂无角色</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

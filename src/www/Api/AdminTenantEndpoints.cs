@@ -1,7 +1,8 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Extensions;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
@@ -46,11 +47,15 @@ public static class AdminTenantEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, _, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, null, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, null, cancellationToken);
         if (error is not null)
             return error;
-        if (!await userManager.IsInRoleAsync(user!, "platform_admin"))
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.TenantsManage);
+        if (permissionError is not null)
+            return permissionError;
+        if (!auth!.IsPlatform)
             return Results.Problem("仅平台管理员可以创建租户。", statusCode: StatusCodes.Status403Forbidden);
+        var user = auth.User!;
 
         try
         {
@@ -80,11 +85,15 @@ public static class AdminTenantEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, _, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, null, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, null, cancellationToken);
         if (error is not null)
             return error;
-        if (!await userManager.IsInRoleAsync(user!, "platform_admin"))
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.TenantsManage);
+        if (permissionError is not null)
+            return permissionError;
+        if (!auth!.IsPlatform)
             return Results.Problem("仅平台管理员可以更新租户。", statusCode: StatusCodes.Status403Forbidden);
+        var user = auth.User!;
 
         try
         {
@@ -109,9 +118,16 @@ public static class AdminTenantEndpoints
         ITenantSettingSchemaRegistry schemaRegistry,
         CancellationToken cancellationToken)
     {
-        var (_, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        if (AdminPermissions.SettingNamespaces.Contains(@namespace.ToLowerInvariant()))
+        {
+            var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.SettingsNamespaceView(@namespace));
+            if (permissionError is not null)
+                return permissionError;
+        }
+        var targetTenantId = auth!.TargetTenant!.Id;
         try
         {
             var values = await settingsService.GetNamespaceAsync(targetTenantId, @namespace, cancellationToken);
@@ -147,9 +163,17 @@ public static class AdminTenantEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        if (AdminPermissions.SettingNamespaces.Contains(@namespace.ToLowerInvariant()))
+        {
+            var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.SettingsNamespaceManage(@namespace));
+            if (permissionError is not null)
+                return permissionError;
+        }
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
         try
         {
             var effective = await settingsService.SaveNamespaceAsync(targetTenantId, @namespace, values, cancellationToken);
@@ -177,9 +201,17 @@ public static class AdminTenantEndpoints
         var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
         if (antiforgeryError is not null)
             return antiforgeryError;
-        var (user, targetTenantId, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
+        if (AdminPermissions.SettingNamespaces.Contains(@namespace.ToLowerInvariant()))
+        {
+            var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.SettingsNamespaceManage(@namespace));
+            if (permissionError is not null)
+                return permissionError;
+        }
+        var user = auth!.User!;
+        var targetTenantId = auth.TargetTenant!.Id;
         try
         {
             var effective = await settingsService.DeleteNamespaceAsync(targetTenantId, @namespace, cancellationToken);
@@ -203,15 +235,17 @@ public static class AdminTenantEndpoints
         IAuditLogService auditLogService,
         CancellationToken cancellationToken)
     {
-        var (user, _, error) = await AdminRequestContext.ResolveAsync(httpContext, userManager, directory, tenantId, cancellationToken);
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
         if (error is not null)
             return error;
-        var isPlatformAdmin = await userManager.IsInRoleAsync(user!, "platform_admin");
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.AuditView);
+        if (permissionError is not null)
+            return permissionError;
         Guid? queryTenantId;
-        if (isPlatformAdmin)
-            queryTenantId = tenantId;
+        if (auth!.IsPlatform)
+            queryTenantId = tenantId.HasValue ? auth.TargetTenant!.Id : null;
         else
-            queryTenantId = user!.TenantId;
+            queryTenantId = auth.TargetTenant!.Id;
 
         var logs = await auditLogService.QueryAsync(queryTenantId, action, take ?? 100, cancellationToken);
         return Results.Ok(logs);

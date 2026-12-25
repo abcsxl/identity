@@ -20,6 +20,9 @@ public class Tenant
     /// <summary>租户是否启用。</summary>
     public bool IsEnabled { get; private set; } = true;
 
+    /// <summary>是否主租户（系统租户，承载平台控制台角色与平台管理员）；仅引导流程可标记，创建后不可变更。</summary>
+    public bool IsMaster { get; private set; }
+
     /// <summary>创建时间（UTC）。</summary>
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 
@@ -45,6 +48,12 @@ public class Tenant
             IsEnabled = true,
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    /// <summary>将租户标记为主租户（系统租户，幂等）。</summary>
+    public void MarkAsMaster()
+    {
+        IsMaster = true;
     }
 
     /// <summary>更新租户展示信息与启用状态。</summary>

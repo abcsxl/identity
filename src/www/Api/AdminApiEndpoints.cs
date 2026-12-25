@@ -1,4 +1,4 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using static abcsxl.identity.www.Api.ApiEndpointExtensions;
@@ -48,10 +48,17 @@ public static class AdminApiEndpoints
             return Results.Text(string.Join('\n', lines) + "\n", "text/plain; version=0.0.4");
         }).AllowAnonymous();
 
-        group.MapGet("/api/admin/tenants", async (IIdentityDirectory directory, CancellationToken cancellationToken) =>
+        group.MapGet("/api/admin/tenants", async (HttpContext httpContext, CancellationToken cancellationToken) =>
         {
-            var tenants = await directory.GetTenantsAsync(cancellationToken);
-            return Results.Ok(tenants.Select(t => new
+            var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, null, cancellationToken);
+            if (error is not null)
+                return error;
+            var permissionError = AdminRequestContext.RequirePermission(auth!, abcsxl.identity.Application.Auth.Roles.AdminPermissions.TenantsView);
+            if (permissionError is not null)
+                return permissionError;
+            if (!auth!.IsPlatform)
+                return Results.Problem("仅平台控制台可查看租户列表。", statusCode: StatusCodes.Status403Forbidden);
+            return Results.Ok(auth.VisibleTenants.Select(t => new
             {
                 id = t.Id,
                 tenantCode = t.Code,
@@ -59,7 +66,7 @@ public static class AdminApiEndpoints
                 isEnabled = t.IsEnabled,
                 createdAt = t.CreatedAt
             }));
-        }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = IdentityConstants.ApplicationScheme });
+        });
 
         return group;
     }

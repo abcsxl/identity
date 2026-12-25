@@ -1,10 +1,12 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
 using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Keys;
 using abcsxl.identity.Application.Auth.Providers;
+using abcsxl.identity.Application.Auth.Roles;
+using System.Runtime.CompilerServices;
 using abcsxl.identity.Application.Auth.TenantManagement;
 using abcsxl.identity.Application.Auth.TenantProfiles;
 using abcsxl.identity.Application.Auth.Scopes;
@@ -18,6 +20,7 @@ using abcsxl.identity.www.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Localization;
 
 namespace abcsxl.identity.www.Controllers;
@@ -41,6 +44,8 @@ public class AdminController : Controller
     private readonly IClientManagementService _clientManagementService;
     private readonly IScopeManagementService _scopeManagementService;
     private readonly IUserManagementService _userManagementService;
+    private readonly IRoleManagementService _roleManagementService;
+    private readonly IAdminAuthorizationService _adminAuthorizationService;
     private readonly IStringLocalizer<SharedResource> _L;
 
     /// <summary>构造函数。</summary>
@@ -58,6 +63,8 @@ public class AdminController : Controller
         IClientManagementService clientManagementService,
         IScopeManagementService scopeManagementService,
         IUserManagementService userManagementService,
+        IRoleManagementService roleManagementService,
+        IAdminAuthorizationService adminAuthorizationService,
         IStringLocalizer<SharedResource> localizer)
     {
         _directory = directory;
@@ -73,7 +80,30 @@ public class AdminController : Controller
         _clientManagementService = clientManagementService;
         _scopeManagementService = scopeManagementService;
         _userManagementService = userManagementService;
+        _roleManagementService = roleManagementService;
+        _adminAuthorizationService = adminAuthorizationService;
         _L = localizer;
+    }
+
+    /// <summary>
+    /// 在执行管理台动作前预解析当前登录用户在本租户内持有的控制台权限，供布局菜单按权限显隐；
+    /// 具体动作仍通过 ResolveTargetTenantAsync 按目标租户校验权限。
+    /// </summary>
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var appUser = await _userManager.GetUserAsync(User);
+        if (appUser is not null)
+        {
+            Guid? pathTenantId = HttpContext.Items.TryGetValue("IdentityTenantId", out var raw) && raw is Guid pid ? pid : null;
+            Guid? requestedTenantId = null;
+            if (context.ActionArguments.TryGetValue("tenantId", out var tenantArg) && tenantArg is Guid requestedId)
+                requestedTenantId = requestedId;
+            var auth = await _adminAuthorizationService.ResolveAsync(appUser.Id, pathTenantId, requestedTenantId);
+            ViewData["AdminPermissions"] = auth.Permissions;
+            HttpContext.Items["AdminAuthPermissions"] = auth.Permissions;
+            ViewData["IsPlatformConsole"] = auth.IsPlatform;
+        }
+        await next();
     }
 
     /// <summary>管理后台首页。</summary>
@@ -183,7 +213,7 @@ public class AdminController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
             return Challenge();
-        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+        if (!await HasPlatformPermissionAsync(user, AdminPermissions.TenantsView))
             return Forbid();
 
         var (currentPage, size) = Paging.Normalize(page, pageSize);
@@ -207,7 +237,7 @@ public class AdminController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
             return Challenge();
-        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+        if (!await HasPlatformPermissionAsync(user, AdminPermissions.TenantsManage))
             return Forbid();
         return View("TenantForm", new AdminTenantFormViewModel { IsEdit = false });
     }
@@ -219,7 +249,7 @@ public class AdminController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
             return Challenge();
-        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+        if (!await HasPlatformPermissionAsync(user, AdminPermissions.TenantsManage))
             return Forbid();
         var tenants = await _directory.GetTenantsAsync();
         var tenant = tenants.FirstOrDefault(x => x.Id == tenantId);
@@ -253,7 +283,7 @@ public class AdminController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
             return Challenge();
-        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+        if (!await HasPlatformPermissionAsync(user, AdminPermissions.TenantsManage))
             return Forbid();
         try
         {
@@ -289,7 +319,7 @@ public class AdminController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null)
             return Challenge();
-        if (!await _userManager.IsInRoleAsync(user, "platform_admin"))
+        if (!await HasPlatformPermissionAsync(user, AdminPermissions.TenantsManage))
             return Forbid();
         try
         {
@@ -396,7 +426,12 @@ public class AdminController : Controller
         if (error is not null)
             return error;
 
-        var namespaces = _schemaRegistry.GetAll().Select(x => x.Namespace).Distinct().ToList();
+        // 只展示当前用户拥有对应查看权限的设置命名空间，避免细粒度只读角色看到其他命名空间配置。
+        var namespaces = _schemaRegistry.GetAll().Select(x => x.Namespace).Distinct()
+            .Where(ns => HasCurrentPermission(AdminPermissions.SettingsNamespaceView(ns)))
+            .ToList();
+        if (namespaces.Count == 0)
+            return Forbid();
         var groups = new List<TenantSettingGroupViewModel>();
         foreach (var ns in namespaces)
         {
@@ -405,7 +440,8 @@ public class AdminController : Controller
                 Namespace = ns,
                 Definitions = _schemaRegistry.GetNamespace(ns),
                 Values = await _settingsService.GetNamespaceAsync(targetTenant!.Id, ns),
-                Overrides = await _settingsService.GetTenantOverridesAsync(targetTenant.Id, ns)
+                Overrides = await _settingsService.GetTenantOverridesAsync(targetTenant.Id, ns),
+                CanManage = HasCurrentPermission(AdminPermissions.SettingsNamespaceManage(ns))
             });
         }
 
@@ -431,19 +467,32 @@ public class AdminController : Controller
         if (error is not null)
             return error;
         var namespaces = _schemaRegistry.GetAll().Select(x => x.Namespace).Distinct().ToList();
+        // 先收集表单中出现的命名空间并逐一校验管理权限，再统一保存，防止越权写入其他命名空间或保存一半后失败。
+        var pending = new List<(string Namespace, Dictionary<string, string?> Values)>();
+        foreach (var ns in namespaces)
+        {
+            var prefix = ns + ".";
+            var values = new Dictionary<string, string?>();
+            foreach (var pair in form.Values ?? new Dictionary<string, string?>())
+            {
+                if (pair.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    values[pair.Key[prefix.Length..]] = pair.Value;
+            }
+            if (values.Count == 0)
+                continue;
+            if (!HasCurrentPermission(AdminPermissions.SettingsNamespaceManage(ns)))
+                return Forbid();
+            pending.Add((ns, values));
+        }
+        if (pending.Count == 0)
+        {
+            TempData["SettingsMessage"] = _L["Msg.SettingsSaved"].Value;
+            return RedirectToAction(nameof(Settings), new { tenantId = targetTenant!.Id });
+        }
         try
         {
-            foreach (var ns in namespaces)
+            foreach (var (ns, values) in pending)
             {
-                var prefix = ns + ".";
-                var values = new Dictionary<string, string?>();
-                foreach (var pair in form.Values ?? new Dictionary<string, string?>())
-                {
-                    if (pair.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                        values[pair.Key[prefix.Length..]] = pair.Value;
-                }
-                if (values.Count == 0)
-                    continue;
                 await _settingsService.SaveNamespaceAsync(targetTenant!.Id, ns, values);
                 await _auditLogService.WriteAsync(targetTenant!.Id, user?.Id, user?.UserName, "tenant.setting.update", "tenant_setting", ns,
                     $"更新配置命名空间 {ns}", HttpContext.Connection.RemoteIpAddress?.ToString());
@@ -465,6 +514,9 @@ public class AdminController : Controller
         var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
+        // 重置属于命名空间级写操作，必须持有该命名空间的管理权限。
+        if (string.IsNullOrWhiteSpace(@namespace) || !HasCurrentPermission(AdminPermissions.SettingsNamespaceManage(@namespace)))
+            return Forbid();
         try
         {
             await _settingsService.DeleteNamespaceAsync(targetTenant!.Id, @namespace);
@@ -881,7 +933,8 @@ public class AdminController : Controller
             Page = paged.Page,
             PageSize = paged.PageSize,
             Total = paged.Total,
-            Message = TempData["UserMessage"] as string
+            Message = TempData["UserMessage"] as string,
+            CanManageUsers = HasCurrentPermission(AdminPermissions.UsersManage)
         };
         return View(model);
     }
@@ -893,13 +946,17 @@ public class AdminController : Controller
         var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
+        var canManageRoles = HasCurrentPermission(AdminPermissions.RolesManage);
+        IReadOnlyList<RoleInfo> roles = canManageRoles ? await _roleManagementService.ListAsync(targetTenant!.Id) : Array.Empty<RoleInfo>();
         return View("UserCreate", new AdminUserCreateViewModel
         {
             TenantId = targetTenant!.Id,
             TenantCode = targetTenant.Code,
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
-            Tenants = tenants
+            Tenants = tenants,
+            AvailableRoles = roles,
+            CanManageRoles = canManageRoles
         });
     }
 
@@ -913,6 +970,8 @@ public class AdminController : Controller
         var user = await _userManagementService.FindByIdAsync(targetTenant!.Id, userId);
         if (user is null)
             return NotFound();
+        var canManageRoles = HasCurrentPermission(AdminPermissions.RolesManage);
+        IReadOnlyList<RoleInfo> roles = canManageRoles ? await _roleManagementService.ListAsync(targetTenant.Id) : Array.Empty<RoleInfo>();
         return View("UserEdit", new AdminUserEditViewModel
         {
             TenantId = targetTenant.Id,
@@ -920,14 +979,17 @@ public class AdminController : Controller
             TenantDisplayName = targetTenant.DisplayName,
             IsPlatformAdmin = isPlatformAdmin,
             Tenants = tenants,
-            User = user
+            User = user,
+            AvailableRoles = roles,
+            CanManageRoles = canManageRoles,
+            CanManageUsers = HasCurrentPermission(AdminPermissions.UsersManage)
         });
     }
 
     /// <summary>保存用户资料（展示名、邮箱、手机号）。</summary>
     [HttpPost("Admin/Users/Update")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateUser(Guid tenantId, Guid userId, string? displayName, string? email, string? phoneNumber)
+    public async Task<IActionResult> UpdateUser(Guid tenantId, Guid userId, string? displayName, string? email, string? phoneNumber, string[]? roles = null)
     {
         var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
@@ -938,7 +1000,9 @@ public class AdminController : Controller
             {
                 DisplayName = displayName,
                 Email = email,
-                PhoneNumber = phoneNumber
+                PhoneNumber = phoneNumber,
+                // 只有持有角色管理权限的调用方才允许改写角色；否则传 null 保留原角色。
+                Roles = HasCurrentPermission(AdminPermissions.RolesManage) ? (roles?.ToList() ?? new List<string>()) : null
             });
             await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "user.update", "user", userId.ToString(), $"更新用户 {updated.UserName}", HttpContext.Connection.RemoteIpAddress?.ToString());
             TempData["UserMessage"] = _L["Msg.UserUpdated", updated.UserName].Value;
@@ -953,7 +1017,7 @@ public class AdminController : Controller
     /// <summary>创建租户用户表单。</summary>
     [HttpPost("Admin/Users/Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateUser(Guid tenantId, string? userName, string? password, string? displayName, string? email, string? phoneNumber, string? role, bool isBackendAccount, bool mustChangePassword)
+    public async Task<IActionResult> CreateUser(Guid tenantId, string? userName, string? password, string? displayName, string? email, string? phoneNumber, string[]? roles, bool isBackendAccount, bool mustChangePassword)
     {
         var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
@@ -975,7 +1039,8 @@ public class AdminController : Controller
                 DisplayName = displayName,
                 Email = email,
                 PhoneNumber = phoneNumber,
-                Role = role,
+                // 只有持有角色管理权限的调用方才允许指定角色。
+                Roles = HasCurrentPermission(AdminPermissions.RolesManage) ? (roles?.ToList() ?? new List<string>()) : new List<string>(),
                 IsBackendAccount = isBackendAccount,
                 MustChangePassword = forceChange
             });
@@ -1061,6 +1126,176 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users), new { tenantId });
     }
 
+    /// <summary>角色管理列表页（展示系统预置角色与租户业务角色及权限）。</summary>
+    [HttpGet("Admin/Roles")]
+    public async Task<IActionResult> Roles(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        var rbacEnabled = targetTenant!.IsMaster || await _roleManagementService.IsRbacEnabledAsync(targetTenant.Id);
+        var roles = await _roleManagementService.ListAsync(targetTenant.Id);
+        var model = new AdminRolesViewModel
+        {
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            IsMasterTenant = targetTenant.IsMaster,
+            RbacEnabled = rbacEnabled,
+            CanManageRoles = HasCurrentPermission(AdminPermissions.RolesManage),
+            Tenants = tenants,
+            Roles = roles,
+            Message = TempData["RoleMessage"] as string
+        };
+        return View(model);
+    }
+
+    /// <summary>新建角色表单页。</summary>
+    [HttpGet("Admin/Roles/Create")]
+    public async Task<IActionResult> RoleCreatePage(Guid? tenantId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        if (!HasCurrentPermission(AdminPermissions.RolesManage))
+            return Forbid();
+        return View("RoleForm", BuildRoleFormModel(targetTenant!, isPlatformAdmin, null));
+    }
+
+    /// <summary>编辑角色表单页（系统预置角色只读展示，不可修改）。</summary>
+    [HttpGet("Admin/Roles/Edit/{roleId:guid}")]
+    public async Task<IActionResult> RoleEditPage(Guid? tenantId, Guid roleId)
+    {
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        var role = await _roleManagementService.GetAsync(targetTenant!.Id, roleId);
+        if (role is null)
+            return NotFound();
+        return View("RoleForm", BuildRoleFormModel(targetTenant, isPlatformAdmin, role));
+    }
+
+    /// <summary>创建角色表单提交（平台租户创建平台控制台角色，普通租户创建带 tenant_ 前缀的业务角色）。</summary>
+    [HttpPost("Admin/Roles/Create")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateRole(Guid tenantId, string? name, string? displayName, string? description, string[]? permissions)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        try
+        {
+            var created = await _roleManagementService.CreateAsync(targetTenant!.Id, new RoleCreateRequest
+            {
+                Name = name,
+                DisplayName = displayName,
+                Description = description,
+                Permissions = permissions?.ToList()
+            });
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "role.create", "role", created.Id.ToString(), $"创建角色 {created.Name}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["RoleMessage"] = $"角色 {created.Name} 已创建。";
+            return RedirectToAction(nameof(Roles), new { tenantId });
+        }
+        catch (AuthOperationException ex)
+        {
+            var model = BuildRoleFormModel(targetTenant!, IsPlatformAdminFromCurrent(), null);
+            model.Role = new RoleInfo
+            {
+                Name = name ?? string.Empty,
+                DisplayName = displayName ?? string.Empty,
+                Description = description,
+                Permissions = permissions ?? Array.Empty<string>()
+            };
+            ViewData["RoleFormError"] = LocalizedErrorText.From(_L, ex);
+            return View("RoleForm", model);
+        }
+    }
+
+    /// <summary>更新角色表单提交（系统预置角色只读；业务角色不保存控制台权限）。</summary>
+    [HttpPost("Admin/Roles/Update")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateRole(Guid tenantId, Guid roleId, string? displayName, string? description, string[]? permissions)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        try
+        {
+            var updated = await _roleManagementService.UpdateAsync(targetTenant!.Id, roleId, new RoleUpdateRequest
+            {
+                DisplayName = displayName,
+                Description = description,
+                Permissions = permissions?.ToList()
+            });
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "role.update", "role", roleId.ToString(), $"更新角色 {updated.Name}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["RoleMessage"] = $"角色 {updated.Name} 已保存。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["RoleMessage"] = LocalizedErrorText.From(_L, ex);
+        }
+        return RedirectToAction(nameof(Roles), new { tenantId });
+    }
+
+    /// <summary>删除租户自定义角色表单提交（系统预置角色不可删除，关联用户角色同步解除）。</summary>
+    [HttpPost("Admin/Roles/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteRole(Guid tenantId, Guid roleId)
+    {
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        try
+        {
+            var existing = await _roleManagementService.GetAsync(targetTenant!.Id, roleId);
+            await _roleManagementService.DeleteAsync(targetTenant.Id, roleId);
+            await _auditLogService.WriteAsync(targetTenant.Id, user?.Id, user?.UserName, "role.delete", "role", roleId.ToString(), $"删除角色 {existing?.Name ?? roleId.ToString()}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            TempData["RoleMessage"] = "角色已删除。";
+        }
+        catch (AuthOperationException ex)
+        {
+            TempData["RoleMessage"] = LocalizedErrorText.From(_L, ex);
+        }
+        return RedirectToAction(nameof(Roles), new { tenantId });
+    }
+
+    /// <summary>构造角色表单模型，按分组整理可分配控制台权限目录。</summary>
+    private AdminRoleFormViewModel BuildRoleFormModel(Tenant targetTenant, bool isPlatformAdmin, RoleInfo? role)
+    {
+        var groups = AdminPermissions.Catalog
+            .GroupBy(x => x.Group)
+            .Select(g => new RolePermissionGroup
+            {
+                Group = g.Key,
+                Permissions = g.ToList()
+            })
+            .ToList();
+        return new AdminRoleFormViewModel
+        {
+            IsEdit = role is not null,
+            TenantId = targetTenant.Id,
+            TenantCode = targetTenant.Code,
+            TenantDisplayName = targetTenant.DisplayName,
+            IsPlatformAdmin = isPlatformAdmin,
+            IsMasterTenant = targetTenant.IsMaster,
+            Role = role,
+            PermissionGroups = groups,
+            PrefixHint = targetTenant.IsMaster ? AdminPermissions.PlatformPrefix : AdminPermissions.TenantPrefix,
+            CanManage = HasCurrentPermission(AdminPermissions.RolesManage)
+        };
+    }
+
+    /// <summary>读取当前用户是否属于平台控制台（表单回显用）。</summary>
+    private bool IsPlatformAdminFromCurrent() => ViewData["IsPlatformConsole"] is bool value && value;
+
+    /// <summary>判断当前请求已解析的控制台权限集合是否包含指定权限。</summary>
+    private bool HasCurrentPermission(string permission)
+    {
+        var permissions = HttpContext.Items["AdminAuthPermissions"] as IReadOnlySet<string>;
+        return permissions is not null && HasPermission(permissions, permission);
+    }
+
     /// <summary>拆分逗号/分号/换行分隔的列表文本。</summary>
     private static List<string> SplitList(string? text)
     {
@@ -1071,15 +1306,10 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> Audit(Guid? tenantId, [FromQuery] string? action)
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user is null)
-            return Challenge();
-        var tenants = await _directory.GetTenantsAsync();
-        var isPlatformAdmin = await _userManager.IsInRoleAsync(user, "platform_admin");
-        var isTenantAdmin = await _userManager.IsInRoleAsync(user, "tenant_admin");
-        if (!isPlatformAdmin && !isTenantAdmin)
-            return Forbid();
-        Guid? queryTenantId = isPlatformAdmin ? tenantId : user.TenantId;
+        var (_, tenants, isPlatformAdmin, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
+        if (error is not null)
+            return error;
+        Guid? queryTenantId = isPlatformAdmin ? targetTenant!.Id : targetTenant!.Id;
         var logs = await _auditLogService.QueryAsync(queryTenantId, action, 100);
         var model = new AdminAuditViewModel
         {
@@ -1092,39 +1322,80 @@ public class AdminController : Controller
         return View(model);
     }
 
-    /// <summary>解析当前用户可操作的目标租户并校验角色与租户隔离。</summary>
-    private async Task<(ApplicationUser? User, IReadOnlyList<Tenant> Tenants, bool IsPlatformAdmin, Tenant? TargetTenant, IActionResult? Error)> ResolveTargetTenantAsync(Guid? requestedTenantId)
+    /// <summary>按当前动作映射所需权限编码（特殊处理设置命名空间通配）。</summary>
+    private static string? GetRequiredPermission(string action)
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user is null)
+        return action switch
+        {
+            "Providers" => AdminPermissions.ProvidersView,
+            "SaveProvider" or "TestProvider" => AdminPermissions.ProvidersManage,
+            "Tenants" or "CreateTenantPage" or "EditTenantPage" => AdminPermissions.TenantsView,
+            "CreateTenant" or "UpdateTenant" => AdminPermissions.TenantsManage,
+            "Profile" => AdminPermissions.BrandView,
+            "SaveProfile" => AdminPermissions.BrandManage,
+            "Settings" => "settings.*.view",
+            "SaveSettings" or "ResetSettings" => "settings.*.manage",
+            "Keys" => AdminPermissions.KeysView,
+            "GenerateKey" or "ActivateKey" or "DisableKey" or "DeleteKey" => AdminPermissions.KeysManage,
+            "Scopes" or "CreateScopePage" or "EditScopePage" => AdminPermissions.ScopesView,
+            "SaveScope" or "DeleteScope" => AdminPermissions.ScopesManage,
+            "Clients" or "CreateClientPage" or "EditClientPage" => AdminPermissions.ClientsView,
+            "SaveClient" or "DeleteClient" => AdminPermissions.ClientsManage,
+            "Users" or "EditUserPage" => AdminPermissions.UsersView,
+            "CreateUserPage" or "UpdateUser" or "CreateUser" or "ResetUserPassword" or "SetUserEnabled" or "UnlockUser" => AdminPermissions.UsersManage,
+            "Roles" or "RoleCreatePage" or "RoleEditPage" => AdminPermissions.RolesView,
+            "CreateRole" or "UpdateRole" or "DeleteRole" => AdminPermissions.RolesManage,
+            "Audit" => AdminPermissions.AuditView,
+            _ => null
+        };
+    }
+
+    /// <summary>判断权限集合是否满足所需权限（支持 settings.*.view/manage 通配）。</summary>
+    private static bool HasPermission(IReadOnlySet<string> permissions, string permission)
+    {
+        if (permission == "settings.*.view")
+            return permissions.Any(x => x.StartsWith("settings.", StringComparison.Ordinal) && x.EndsWith(".view", StringComparison.Ordinal));
+        if (permission == "settings.*.manage")
+            return permissions.Any(x => x.StartsWith("settings.", StringComparison.Ordinal) && x.EndsWith(".manage", StringComparison.Ordinal));
+        return permissions.Contains(permission);
+    }
+
+    /// <summary>校验当前用户是否为平台控制台且具备指定权限。</summary>
+    private async Task<bool> HasPlatformPermissionAsync(ApplicationUser user, string permission)
+    {
+        var result = await _adminAuthorizationService.ResolveAsync(user.Id, null, null);
+        return result.Status == AdminAuthorizationStatus.Ok && result.IsPlatform && HasPermission(result.Permissions, permission);
+    }
+
+    /// <summary>解析当前用户可操作的目标租户并校验控制台权限与租户隔离。</summary>
+    private async Task<(ApplicationUser? User, IReadOnlyList<Tenant> Tenants, bool IsPlatformAdmin, Tenant? TargetTenant, IActionResult? Error)> ResolveTargetTenantAsync(
+        Guid? requestedTenantId,
+        [CallerMemberName] string action = "")
+    {
+        var appUser = await _userManager.GetUserAsync(User);
+        if (appUser is null)
             return (null, Array.Empty<Tenant>(), false, null, Challenge());
 
-        var tenants = await _directory.GetTenantsAsync();
-        var ownTenant = tenants.FirstOrDefault(x => x.Id == user.TenantId);
-        if (ownTenant is null)
-            return (user, tenants, false, null, Forbid());
-
-        var isPlatformAdmin = await _userManager.IsInRoleAsync(user, "platform_admin");
-        var isTenantAdmin = await _userManager.IsInRoleAsync(user, "tenant_admin");
-        if (!isPlatformAdmin && !isTenantAdmin)
-            return (user, tenants, false, null, Forbid());
-
-        // 租户级管理入口路径上下文：/tenants/{code}/Admin/... 固定目标租户；租户管理员只能操作路径租户。
         Guid? pathTenantId = HttpContext.Items.TryGetValue("IdentityTenantId", out var pathTenantRaw) && pathTenantRaw is Guid pid ? pid : null;
-
-        if (!isPlatformAdmin)
+        var auth = await _adminAuthorizationService.ResolveAsync(appUser.Id, pathTenantId, requestedTenantId);
+        HttpContext.Items["AdminAuthPermissions"] = auth.Permissions;
+        ViewData["AdminPermissions"] = auth.Permissions;
+        switch (auth.Status)
         {
-            if (pathTenantId.HasValue && pathTenantId.Value != user.TenantId)
-                return (user, tenants, false, null, Forbid());
-            if (requestedTenantId.HasValue && requestedTenantId.Value != user.TenantId)
-                return (user, tenants, false, null, Forbid());
-            return (user, new[] { ownTenant }, false, ownTenant, null);
+            case AdminAuthorizationStatus.Unauthorized:
+                return (null, Array.Empty<Tenant>(), false, null, Challenge());
+            case AdminAuthorizationStatus.Forbidden:
+                return (auth.User, auth.VisibleTenants, auth.IsPlatform, null, Forbid());
+            case AdminAuthorizationStatus.TenantNotFound:
+                return (auth.User, auth.VisibleTenants, auth.IsPlatform, null, NotFound());
+            default:
+                break;
         }
 
-        var targetId = requestedTenantId ?? pathTenantId ?? user.TenantId;
-        var target = tenants.FirstOrDefault(x => x.Id == targetId);
-        return target is null
-            ? (user, tenants, true, null, NotFound())
-            : (user, tenants, true, target, null);
+        var required = GetRequiredPermission(action);
+        if (required is not null && !HasPermission(auth.Permissions, required))
+            return (auth.User, auth.VisibleTenants, auth.IsPlatform, null, Forbid());
+
+        return (auth.User, auth.VisibleTenants, auth.IsPlatform, auth.TargetTenant, null);
     }
 }

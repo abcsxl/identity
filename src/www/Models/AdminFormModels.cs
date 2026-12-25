@@ -1,4 +1,5 @@
 using abcsxl.identity.Application.Auth.Clients;
+using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Application.Auth.Scopes;
 using abcsxl.identity.Application.Auth.Users;
 using abcsxl.identity.Domain.Entities;
@@ -52,6 +53,10 @@ public class AdminUserCreateViewModel
     public bool IsPlatformAdmin { get; set; }
     /// <summary>可选租户列表。</summary>
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
+    /// <summary>当前目标租户可见角色列表（具备角色管理权限时用于多选分配）。</summary>
+    public IReadOnlyList<RoleInfo> AvailableRoles { get; set; } = Array.Empty<RoleInfo>();
+    /// <summary>是否具备角色管理权限。</summary>
+    public bool CanManageRoles { get; set; }
 }
 
 /// <summary>用户编辑表单模型。</summary>
@@ -69,6 +74,12 @@ public class AdminUserEditViewModel
     public IReadOnlyList<Tenant> Tenants { get; set; } = Array.Empty<Tenant>();
     /// <summary>待编辑用户。</summary>
     public TenantUserInfo? User { get; set; }
+    /// <summary>当前目标租户可见角色列表（具备角色管理权限时用于多选分配）。</summary>
+    public IReadOnlyList<RoleInfo> AvailableRoles { get; set; } = Array.Empty<RoleInfo>();
+    /// <summary>是否具备角色管理权限。</summary>
+    public bool CanManageRoles { get; set; }
+    /// <summary>是否具备用户管理权限（无权限时编辑页只读展示）。</summary>
+    public bool CanManageUsers { get; set; }
 }
 
 /// <summary>客户端新建/编辑表单模型。</summary>

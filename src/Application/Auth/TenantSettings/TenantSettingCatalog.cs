@@ -72,8 +72,15 @@ public static class TenantSettingCatalog
         new() { Namespace = "token", Key = "refreshTokenLifetimeDays", DisplayName = "刷新令牌有效期（天）", Description = "Refresh Token 有效期", ValueType = TenantSettingValueType.Int, DefaultValue = "30", MinValue = 1, MaxValue = 365 },
         new() { Namespace = "sms", Key = "sendIntervalSeconds", DisplayName = "短信发送间隔（秒）", Description = "同手机号同用途最短发送间隔", ValueType = TenantSettingValueType.Int, DefaultValue = "60", MinValue = 15, MaxValue = 600 },
         new() { Namespace = "sms", Key = "dailyLimit", DisplayName = "每日短信上限", Description = "同一手机号每日发送验证码上限", ValueType = TenantSettingValueType.Int, DefaultValue = "5", MinValue = 1, MaxValue = 20 },
-        new() { Namespace = "auth", Key = "allowedLoginMethods", DisplayName = "允许的登录方式", Description = "允许的登录方式列表（password,sms,social）", ValueType = TenantSettingValueType.StringList, DefaultValue = "password,sms,social", AllowedValues = ["password", "sms", "social"] }
+        new() { Namespace = "auth", Key = "allowedLoginMethods", DisplayName = "允许的登录方式", Description = "允许的登录方式列表（password,sms,social）", ValueType = TenantSettingValueType.StringList, DefaultValue = "password,sms,social", AllowedValues = ["password", "sms", "social"] },
+        new() { Namespace = "authorization", Key = "rbacEnabled", DisplayName = "启用授权决策（RBAC）", Description = "开启后本租户的业务角色会写入访问令牌的 role 声明；关闭时隐藏业务角色并停止下发，角色与分配数据保留", ValueType = TenantSettingValueType.Bool, DefaultValue = "false" }
     ];
+
+    /// <summary>设置授权决策开关所在命名空间。</summary>
+    public const string AuthorizationNamespace = "authorization";
+
+    /// <summary>授权决策开关配置键（rbacEnabled）。</summary>
+    public const string RbacEnabledKey = "rbacEnabled";
 
     /// <summary>获取指定命名空间的定义。</summary>
     public static IReadOnlyList<TenantSettingDefinition> GetNamespace(string @namespace)
