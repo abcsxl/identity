@@ -113,7 +113,16 @@ public sealed class TenantRoutingSmsSender : ISmsSender
         var extraHeadersJson = GetValue(secrets, "httpHeadersJson");
         if (!string.IsNullOrWhiteSpace(extraHeadersJson))
         {
-            var headers = JsonSerializer.Deserialize<Dictionary<string, string>>(extraHeadersJson) ?? new Dictionary<string, string>();
+            Dictionary<string, string> headers;
+            try
+            {
+                headers = JsonSerializer.Deserialize<Dictionary<string, string>>(extraHeadersJson) ?? new Dictionary<string, string>();
+            }
+            catch (JsonException)
+            {
+                throw new InvalidOperationException("短信通道 httpHeadersJson 配置不是有效的 JSON 对象，请重新保存配置。");
+            }
+
             foreach (var (key, value) in headers)
             {
                 if (string.Equals(key, "Authorization", StringComparison.OrdinalIgnoreCase))
