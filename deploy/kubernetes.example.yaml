@@ -31,6 +31,26 @@ spec:
                 secretKeyRef:
                   name: identity-secrets
                   key: connection-string
+            # 主密钥环：ActiveKeyId 指向当前写入密钥；Keys:<kid>:Algorithm 支持 A256GCM 或 SM4GCM；历史 kid 保留到对应密文与备份过期。
+            # Security__MasterKey 仅为兼容旧 v1 密文/旧配置保留，存量迁移完成且备份过期后可移除，改用下方密钥环。
+            - name: Security__Crypto__ActiveKeyId
+              value: aes-202612
+            - name: Security__Crypto__ActiveDataAlgorithm
+              value: A256GCM
+            - name: Security__Crypto__Keys__aes-202612__Algorithm
+              value: A256GCM
+            - name: Security__Crypto__Keys__aes-202612__Key
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: master-key-aes-202612
+            - name: Security__SmsCodeHashKey
+              valueFrom:
+                secretKeyRef:
+                  name: identity-secrets
+                  key: sms-code-hash-key
+            - name: Security__SmsCodeHashAlgorithm
+              value: HMACSHA256
             - name: Security__MasterKey
               valueFrom:
                 secretKeyRef:

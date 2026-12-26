@@ -6,6 +6,7 @@ using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Clients;
 using abcsxl.identity.Application.Auth.Extensions;
 using abcsxl.identity.Application.Auth.Phone;
+using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.Sms;
 using abcsxl.identity.Domain.Entities;
@@ -27,6 +28,7 @@ public static class AuthEndpoints
     /// <summary>注册认证 API 路由。</summary>
     public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder group)
     {
+        group.MapGet("/api/auth/login-capabilities", GetLoginCapabilitiesAsync);
         group.MapPost("/api/auth/sms/send-code", SendSmsCodeAsync);
         group.MapPost("/api/auth/password/change", ChangePasswordAsync);
         group.MapGet("/api/account/me", GetMeAsync);
@@ -45,6 +47,22 @@ public static class AuthEndpoints
         group.MapDelete("/api/account/me/sessions/{authorizationId}", RevokeSessionAsync);
         group.MapDelete("/api/account/me/sessions", RevokeAllSessionsAsync);
         return group;
+    }
+
+    /// <summary>查询指定客户端的公开登录能力（匿名，仅返回布尔值，不泄露任何密钥或配置）。</summary>
+    private static async Task<IResult> GetLoginCapabilitiesAsync(
+        string? clientId,
+        IIdentityDirectory directory,
+        ILoginCapabilityService loginCapabilityService,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(clientId))
+            return Results.Json(new { code = "INVALID_CLIENT", message = "缺少 clientId。" }, statusCode: StatusCodes.Status400BadRequest);
+        var tenantId = await directory.FindTenantIdByClientIdAsync(clientId, cancellationToken);
+        if (!tenantId.HasValue)
+            return Results.Json(new { code = "INVALID_CLIENT", message = "客户端未绑定租户。" }, statusCode: StatusCodes.Status400BadRequest);
+        var capabilities = await loginCapabilityService.GetAsync(tenantId.Value, cancellationToken);
+        return Results.Ok(capabilities);
     }
 
     /// <summary>发送短信验证码。</summary>

@@ -250,11 +250,41 @@ public sealed class BuiltInProviderScenarioCatalog : IProviderScenarioRegistry
                 ProviderDisplayName = "手机号",
                 ScenarioKey = "sms-code",
                 ScenarioDisplayName = "手机号验证码",
-                Description = "手机号 + 短信验证码登录/注册；短信通道由部署配置或租户通道配置决定。",
+                Description = "手机号 + 短信验证码登录/注册；按租户配置选择短信通道（未配置时开发模式回退固定码）。",
                 IsAvailable = true,
+                ConfigFields =
+                [
+                    new ProviderConfigFieldMetadata { Key = "providerType", DisplayName = "通道类型", IsRequired = true, Placeholder = "log 或 http_json", Description = "log=仅记录日志不真实发送；http_json=调用 HTTP JSON 网关；dev=强制走开发固定码（仅 DevMode 有效）" },
+                    new ProviderConfigFieldMetadata { Key = "httpUrl", DisplayName = "网关 URL", Placeholder = "https://sms.example.com/send", Description = "http_json 必填，网关接口地址" },
+                    new ProviderConfigFieldMetadata { Key = "httpMethod", DisplayName = "HTTP 方法", Placeholder = "POST", Description = "默认 POST" },
+                    new ProviderConfigFieldMetadata { Key = "httpBodyTemplate", DisplayName = "请求体模板", Placeholder = "{\"phone\":\"{{phone}}\",\"code\":\"{{code}}\"}", Description = "JSON 模板，支持 {{phone}} {{code}} {{purpose}}；留空则发送默认 JSON" },
+                    new ProviderConfigFieldMetadata { Key = "senderName", DisplayName = "发送方/签名", Placeholder = "OpenFindBearings", Description = "可选，供网关模板或审计记录使用" },
+                    new ProviderConfigFieldMetadata { Key = "httpAuthHeader", DisplayName = "Authorization 头", IsSecret = true, Placeholder = "Bearer xxx", Description = "可选，作为 Authorization 请求头发送" },
+                    new ProviderConfigFieldMetadata { Key = "httpHeadersJson", DisplayName = "额外请求头 JSON", IsSecret = true, Placeholder = "{\"X-App-Id\":\"...\"}", Description = "可选，JSON 对象，附加到请求头（不含 Authorization）" }
+                ],
                 Capabilities =
                 [
                     new ProviderCapabilityMetadata { Key = "sms-login", DisplayName = "验证码登录", Description = "所有主体可用", SupportedSubjectTypes = AllSubjects }
+                ]
+            },
+            new()
+            {
+                ProviderKey = "phone-oneclick",
+                ProviderDisplayName = "本机号码一键登录",
+                ScenarioKey = "oneclick-login",
+                ScenarioDisplayName = "本机号码一键登录",
+                Description = "运营商号码认证服务（可选登录方式）：配置启用后在支持端展示一键登录入口，未配置则隐藏。",
+                IsAvailable = true,
+                ConfigFields =
+                [
+                    new ProviderConfigFieldMetadata { Key = "providerType", DisplayName = "接入类型", IsRequired = true, Placeholder = "http_json", Description = "当前预留通用 HTTP 网关接入类型" },
+                    new ProviderConfigFieldMetadata { Key = "gatewayUrl", DisplayName = "认证网关地址", IsRequired = true, Placeholder = "https://oneclick.example.com/verify", Description = "运营商号码认证网关地址" },
+                    new ProviderConfigFieldMetadata { Key = "appId", DisplayName = "应用标识", IsRequired = true, Description = "厂商侧应用标识" },
+                    new ProviderConfigFieldMetadata { Key = "appSecret", DisplayName = "应用密钥", IsSecret = true, IsRequired = true, Description = "厂商侧应用密钥，加密存储且不回显" }
+                ],
+                Capabilities =
+                [
+                    new ProviderCapabilityMetadata { Key = "oneclick-login", DisplayName = "本机号码一键登录", Description = "按配置启用的可选登录方式", SupportedSubjectTypes = AllSubjects }
                 ]
             },
             new()

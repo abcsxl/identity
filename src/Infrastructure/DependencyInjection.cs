@@ -169,8 +169,15 @@ public static class DependencyInjection
         services.AddScoped<IIdentityDirectory, IdentityDirectory>();
 
         services.AddSingleton<IProviderScenarioRegistry, BuiltInProviderScenarioCatalog>();
-        services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
+        services.AddSingleton<ISecretCipher, AesGcmSecretCipher>();
+        services.AddSingleton<ISecretCipher, Sm4GcmSecretCipher>();
+        services.AddSingleton<ISecretCipherRegistry, SecretCipherRegistry>();
+        services.AddSingleton<ISecretKeyRing, SecretKeyRing>();
+        services.AddSingleton<ISecretProtector, KeyRingSecretProtector>();
+        services.AddScoped<ISecretMigrationService, SecretMigrationService>();
+        services.AddSingleton<ISmsCodeHasher, HmacSmsCodeHasher>();
         services.AddScoped<IProviderConfigService, TenantProviderConfigService>();
+        services.AddScoped<ILoginCapabilityService, LoginCapabilityService>();
         services.AddScoped<IExternalAuthService, ExternalAuthService>();
         services.AddScoped<IExternalAuthProvider, WeChatMiniProgramProvider>();
         services.AddScoped<IExternalAuthProvider, DouyinMiniProgramProvider>();
@@ -181,7 +188,8 @@ public static class DependencyInjection
         });
 
         services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
-        services.AddScoped<ISmsSender, DevFixedCodeSmsSender>();
+        services.AddScoped<ISmsSender, TenantRoutingSmsSender>();
+        services.AddHttpClient(TenantRoutingSmsSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         // 邮件通道：配置 Smtp 时真实发送；开发环境或显式 Log 时只写日志；
         // 其余情况用不可用实现，避免生产静默把邮件正文写进日志。
         var emailDelivery = configuration["Email:Delivery"];
