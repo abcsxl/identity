@@ -8,46 +8,41 @@ using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
 using abcsxl.identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace abcsxl.identity.Infrastructure.Accounts;
 
 /// <summary>
-/// 短信验证码服务实现：频控、HMAC 哈希存储、尝试次数限制、消费与只校验不消费。
+/// 短信验证码服务实现：频控、独立摘要器、尝试次数限制、消费与只校验不消费。
 /// </summary>
 public sealed class SmsCodeService : ISmsCodeService
 {
     private readonly IdentityDbContext _dbContext;
     private readonly ISmsSender _smsSender;
+    private readonly ISmsCodeHasher _hasher;
     private readonly IPhoneNumberNormalizer _phoneNormalizer;
     private readonly ITenantSettingsService _settingsService;
     private readonly SmsOptions _options;
-    private readonly byte[] _hashKey;
     private readonly ILogger<SmsCodeService> _logger;
 
     /// <summary>构造函数。</summary>
     public SmsCodeService(
         IdentityDbContext dbContext,
         ISmsSender smsSender,
+        ISmsCodeHasher hasher,
         IPhoneNumberNormalizer phoneNormalizer,
         ITenantSettingsService settingsService,
         IOptions<SmsOptions> options,
-        IConfiguration configuration,
         ILogger<SmsCodeService> logger)
     {
         _dbContext = dbContext;
         _smsSender = smsSender;
+        _hasher = hasher;
         _phoneNormalizer = phoneNormalizer;
         _settingsService = settingsService;
         _options = options.Value;
         _logger = logger;
-
-        var masterKey = configuration["Security:MasterKey"];
-        if (string.IsNullOrWhiteSpace(masterKey))
-            throw new InvalidOperationException("缺少配置 Security:MasterKey，无法初始化短信验证码摘要密钥。");
-        _hashKey = SHA256.HashData(Encoding.UTF8.GetBytes("sms-code:" + masterKey));
     }
 
     /// <inheritdoc />
@@ -146,13 +141,9 @@ public sealed class SmsCodeService : ISmsCodeService
         return settings.TryGetValue(key, out var raw) && int.TryParse(raw, out var value) ? value : fallback;
     }
 
-    /// <summary>计算验证码 HMAC 摘要。</summary>
+    /// <summary>委托独立摘要器计算验证码摘要，不再在本类写死算法。</summary>
     private string ComputeHash(Guid tenantId, string phoneNumber, SmsPurpose purpose, string code)
-    {
-        var input = Encoding.UTF8.GetBytes($"{tenantId:N}|{phoneNumber}|{(int)purpose}|{code}");
-        var hash = HMACSHA256.HashData(_hashKey, input);
-        return Convert.ToBase64String(hash);
-    }
+        => _hasher.ComputeHash(tenantId, phoneNumber, purpose, code);
 
     /// <summary>常量时间比较验证码摘要。</summary>
     private bool IsCodeMatch(Guid tenantId, string phoneNumber, SmsPurpose purpose, string code, string expectedHash)

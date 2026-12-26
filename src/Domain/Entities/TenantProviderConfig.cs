@@ -68,4 +68,11 @@ public class TenantProviderConfig
         SecretConfigCiphertext = secretConfigCiphertext;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    /// <summary>更新 Secret 配置密文（Secret 迁移用，保持公开配置与启停状态不变）。</summary>
+    public void UpdateSecretCiphertext(string? secretConfigCiphertext)
+    {
+        SecretConfigCiphertext = secretConfigCiphertext;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

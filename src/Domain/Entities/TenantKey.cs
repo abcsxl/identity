@@ -84,6 +84,15 @@ public class TenantKey
         };
     }
 
+    /// <summary>更新加密私钥密文（Secret 迁移用，不改变密钥状态）。</summary>
+    public void UpdatePrivateKeyEncrypted(string privateKeyEncrypted)
+    {
+        if (string.IsNullOrWhiteSpace(privateKeyEncrypted))
+            throw new ArgumentException("私钥密文不能为空。", nameof(privateKeyEncrypted));
+        PrivateKeyEncrypted = privateKeyEncrypted;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     /// <summary>设置密钥状态。</summary>
     public void SetStatus(TenantKeyStatus status)
     {

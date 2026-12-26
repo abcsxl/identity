@@ -169,8 +169,15 @@ public static class DependencyInjection
         services.AddScoped<IIdentityDirectory, IdentityDirectory>();
 
         services.AddSingleton<IProviderScenarioRegistry, BuiltInProviderScenarioCatalog>();
-        services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
+        services.AddSingleton<ISecretCipher, AesGcmSecretCipher>();
+        services.AddSingleton<ISecretCipher, Sm4GcmSecretCipher>();
+        services.AddSingleton<ISecretCipherRegistry, SecretCipherRegistry>();
+        services.AddSingleton<ISecretKeyRing, SecretKeyRing>();
+        services.AddSingleton<ISecretProtector, KeyRingSecretProtector>();
+        services.AddScoped<ISecretMigrationService, SecretMigrationService>();
+        services.AddSingleton<ISmsCodeHasher, HmacSmsCodeHasher>();
         services.AddScoped<IProviderConfigService, TenantProviderConfigService>();
+        services.AddScoped<ILoginCapabilityService, LoginCapabilityService>();
         services.AddScoped<IExternalAuthService, ExternalAuthService>();
         services.AddScoped<IExternalAuthProvider, WeChatMiniProgramProvider>();
         services.AddScoped<IExternalAuthProvider, DouyinMiniProgramProvider>();

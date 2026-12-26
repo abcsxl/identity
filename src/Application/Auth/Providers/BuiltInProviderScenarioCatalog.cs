@@ -269,6 +269,26 @@ public sealed class BuiltInProviderScenarioCatalog : IProviderScenarioRegistry
             },
             new()
             {
+                ProviderKey = "phone-oneclick",
+                ProviderDisplayName = "本机号码一键登录",
+                ScenarioKey = "oneclick-login",
+                ScenarioDisplayName = "本机号码一键登录",
+                Description = "运营商号码认证服务（可选登录方式）：配置启用后在支持端展示一键登录入口，未配置则隐藏。",
+                IsAvailable = true,
+                ConfigFields =
+                [
+                    new ProviderConfigFieldMetadata { Key = "providerType", DisplayName = "接入类型", IsRequired = true, Placeholder = "http_json", Description = "当前预留通用 HTTP 网关接入类型" },
+                    new ProviderConfigFieldMetadata { Key = "gatewayUrl", DisplayName = "认证网关地址", IsRequired = true, Placeholder = "https://oneclick.example.com/verify", Description = "运营商号码认证网关地址" },
+                    new ProviderConfigFieldMetadata { Key = "appId", DisplayName = "应用标识", IsRequired = true, Description = "厂商侧应用标识" },
+                    new ProviderConfigFieldMetadata { Key = "appSecret", DisplayName = "应用密钥", IsSecret = true, IsRequired = true, Description = "厂商侧应用密钥，加密存储且不回显" }
+                ],
+                Capabilities =
+                [
+                    new ProviderCapabilityMetadata { Key = "oneclick-login", DisplayName = "本机号码一键登录", Description = "按配置启用的可选登录方式", SupportedSubjectTypes = AllSubjects }
+                ]
+            },
+            new()
+            {
                 ProviderKey = "phone",
                 ProviderDisplayName = "手机号",
                 ScenarioKey = "phone-password",

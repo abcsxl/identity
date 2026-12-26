@@ -1,6 +1,8 @@
 ﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth;
+using abcsxl.identity.Application.Auth.Audit;
 using abcsxl.identity.Application.Auth.Keys;
+using abcsxl.identity.Application.Auth.Providers;
 using abcsxl.identity.Application.Auth.Roles;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.Domain.Enums;
@@ -24,7 +26,56 @@ public static class AdminKeyEndpoints
         keys.MapPost("/{kid}/activate", ActivateAsync);
         keys.MapPost("/{kid}/disable", DisableAsync);
         keys.MapDelete("/{kid}", DeleteAsync);
+        keys.MapPost("/crypto/migrate", MigrateCryptoAsync);
         return group;
+    }
+
+    /// <summary>受保护运维入口：分批重包或重加密存量 Secret 密文，仅系统租户管理员可用并写审计日志。</summary>
+    private static async Task<IResult> MigrateCryptoAsync(
+        HttpContext httpContext,
+        string? mode,
+        int? batchSize,
+        Guid? tenantId,
+        UserManager<ApplicationUser> userManager,
+        IIdentityDirectory directory,
+        ISecretMigrationService migrationService,
+        IAuditLogService auditLogService,
+        IAntiforgery antiforgery,
+        CancellationToken cancellationToken)
+    {
+        var antiforgeryError = await AdminRequestContext.ValidateAntiforgeryForRequestAsync(httpContext, antiforgery);
+        if (antiforgeryError is not null)
+            return antiforgeryError;
+        var (auth, error) = await AdminRequestContext.AuthorizeAsync(httpContext, tenantId, cancellationToken);
+        if (error is not null)
+            return error;
+        var permissionError = AdminRequestContext.RequirePermission(auth!, AdminPermissions.KeysManage);
+        if (permissionError is not null)
+            return permissionError;
+        var user = auth!.User!;
+        if (!string.Equals(auth.TargetTenant!.Code, "system", StringComparison.OrdinalIgnoreCase))
+            return Results.Json(new { code = "FORBIDDEN", message = "仅系统租户管理员可执行 Secret 迁移。" }, statusCode: StatusCodes.Status403Forbidden);
+        if (!Enum.TryParse<SecretMigrationMode>(mode, true, out var migrationMode))
+            return Results.Json(new { code = "INVALID_MIGRATION_MODE", message = "mode 仅支持 rewrap 或 reencrypt。" }, statusCode: StatusCodes.Status400BadRequest);
+        try
+        {
+            var report = await migrationService.MigrateAsync(migrationMode, batchSize ?? 100, cancellationToken);
+            await auditLogService.WriteAsync(
+                auth.TargetTenant.Id,
+                user.Id,
+                user.UserName,
+                "security.secret.migrate",
+                "security",
+                migrationMode.ToString(),
+                $"扫描 {report.Scanned}，迁移 {report.Migrated}，跳过 {report.Skipped}，失败 {report.Failed}",
+                AdminRequestContext.GetIpAddress(httpContext),
+                cancellationToken);
+            return Results.Ok(report);
+        }
+        catch (ArgumentException ex)
+        {
+            return Results.Json(new { code = "INVALID_BATCH_SIZE", message = ex.Message }, statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 
     /// <summary>查询目标租户密钥列表（仅公开信息）。</summary>
