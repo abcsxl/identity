@@ -82,6 +82,9 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "X-CSRF-TOKEN";
     // 显式命名 Cookie，避免与其他接入方/旧版本的默认 Cookie 同名互相覆盖。
     options.Cookie.Name = "identity.antiforgery";
+    // 固定到根路径，避免根路径平台登录与 /tenants/{code} 租户登录写入同名不同 Path 的防伪 Cookie，
+    // 浏览器同时发送时 ASP.NET Core 会取最后一条陈旧 Cookie 导致防伪校验失败返回 400。
+    options.Cookie.Path = "/";
 });
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 // 登出通知后台投递（队列在 Infrastructure 注册，托管服务由宿主注册）。
