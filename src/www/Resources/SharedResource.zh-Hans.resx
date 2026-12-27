@@ -37,6 +37,8 @@
   <data name="Auth.LoginTitle" xml:space="preserve"><value>登录 {0}</value></data>
   <data name="Auth.LoginSubtitle" xml:space="preserve"><value>租户：{0}</value></data>
   <data name="Auth.Login" xml:space="preserve"><value>登录</value></data>
+  <data name="Auth.SigningIn" xml:space="preserve"><value>登录中...</value></data>
+  <data name="Auth.Submitting" xml:space="preserve"><value>处理中...</value></data>
   <data name="Auth.UserName" xml:space="preserve"><value>用户名</value></data>
   <data name="Auth.Password" xml:space="preserve"><value>密码</value></data>
   <data name="Auth.RememberMe" xml:space="preserve"><value>记住我</value></data>

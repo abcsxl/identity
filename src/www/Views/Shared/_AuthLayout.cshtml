@@ -100,5 +100,48 @@
             </footer>
         }
     </div>
+    <script>
+        // 防止认证表单重复提交：首次提交后禁用提交按钮并显示处理中提示，
+        // 避免首次跳转尚未完成时再次点击，在已下发会话 Cookie 后重放旧页面的防伪令牌。
+        (function () {
+            document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (event.defaultPrevented)
+                        return;
+                    if (form.dataset.submitting === '1') {
+                        event.preventDefault();
+                        return;
+                    }
+                    form.dataset.submitting = '1';
+                    var loadingText = form.dataset.loadingText || '处理中...';
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                        if (!button.dataset.originalText)
+                            button.dataset.originalText = button.tagName === 'INPUT' ? button.value : button.textContent;
+                        button.disabled = true;
+                        if (button.tagName === 'INPUT')
+                            button.value = loadingText;
+                        else
+                            button.textContent = loadingText;
+                    });
+                });
+            });
+            // 浏览器后退恢复页面缓存时，需要还原按钮状态以便再次提交。
+            window.addEventListener('pageshow', function () {
+                document.querySelectorAll('form[data-submitting]').forEach(function (form) {
+                    form.dataset.submitting = '0';
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                        button.disabled = false;
+                        var originalText = button.dataset.originalText;
+                        if (!originalText)
+                            return;
+                        if (button.tagName === 'INPUT')
+                            button.value = originalText;
+                        else
+                            button.textContent = originalText;
+                    });
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
