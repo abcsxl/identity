@@ -1022,17 +1022,17 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateUser(Guid tenantId, string? userName, string? password, string? displayName, string? email, string? phoneNumber, string[]? roles, bool isBackendAccount, bool mustChangePassword)
     {
-        var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
         try
         {
-            // 改动说明：密码留空时使用默认密码（用户名/中文转拼音小写 + 后缀），并强制首次登录改密。
+            // 改动说明：密码留空时按目标租户的 defaultSuffix 配置生成默认密码，并强制首次登录改密。
             var effectivePassword = password;
             var forceChange = mustChangePassword;
             if (string.IsNullOrWhiteSpace(effectivePassword))
             {
-                effectivePassword = DefaultPassword.FromUserName(userName, _configuration["Security:DefaultPasswordSuffix"]);
+                effectivePassword = DefaultPassword.FromUserName(userName, await GetDefaultPasswordSuffixAsync(targetTenant!.Id));
                 forceChange = true;
             }
             var created = await _userManagementService.CreateAsync(tenantId, new CreateTenantUserRequest
@@ -1059,12 +1059,19 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users), new { tenantId });
     }
 
+    /// <summary>读取目标租户的默认密码后缀配置；缺失时返回 null，由默认密码规则回退到内置后缀。</summary>
+    private async Task<string?> GetDefaultPasswordSuffixAsync(Guid tenantId)
+    {
+        var settings = await _settingsService.GetNamespaceAsync(tenantId, "password", HttpContext.RequestAborted);
+        return settings.TryGetValue("defaultSuffix", out var suffix) ? suffix : null;
+    }
+
     /// <summary>管理员把用户密码重置为默认密码（用户名，中文转全拼），并强制首次登录改密。</summary>
     [HttpPost("Admin/Users/ResetPassword")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetUserPassword(Guid tenantId, Guid userId)
     {
-        var (user, _, _, _, error) = await ResolveTargetTenantAsync(tenantId);
+        var (user, _, _, targetTenant, error) = await ResolveTargetTenantAsync(tenantId);
         if (error is not null)
             return error;
         try
@@ -1075,7 +1082,8 @@ public class AdminController : Controller
                 TempData["UserMessage"] = _L["Msg.UserNotFound"].Value;
                 return RedirectToAction(nameof(Users), new { tenantId });
             }
-            var defaultPassword = DefaultPassword.FromUserName(target.UserName, _configuration["Security:DefaultPasswordSuffix"]);
+            // 重置默认密码同样读取目标租户的默认密码后缀配置。
+            var defaultPassword = DefaultPassword.FromUserName(target.UserName, await GetDefaultPasswordSuffixAsync(targetTenant!.Id));
             await _userManagementService.ResetPasswordAsync(tenantId, userId, defaultPassword, true);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.reset_password", "user", userId.ToString(), "重置用户为默认密码", HttpContext.Connection.RemoteIpAddress?.ToString());
             TempData["UserMessage"] = _L["Msg.PasswordReset", defaultPassword].Value;

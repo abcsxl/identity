@@ -55,8 +55,10 @@ public sealed class SmsCodeService : ISmsCodeService
         var normalizedPhone = _phoneNormalizer.Normalize(phoneNumber);
         var now = DateTime.UtcNow;
         var smsSettings = await _settingsService.GetNamespaceAsync(tenantId, "sms", cancellationToken);
-        var sendIntervalSeconds = GetIntSetting(smsSettings, "sendIntervalSeconds", _options.SendIntervalSeconds);
-        var dailyLimit = GetIntSetting(smsSettings, "dailyLimit", _options.DailyLimit);
+        var sendIntervalSeconds = GetIntSetting(smsSettings, "sendIntervalSeconds", 60);
+        var dailyLimit = GetIntSetting(smsSettings, "dailyLimit", 5);
+        var codeExpirySeconds = GetIntSetting(smsSettings, "codeExpirySeconds", 300);
+        var maxAttempts = GetIntSetting(smsSettings, "maxAttempts", 5);
 
         var lastSentAt = await _dbContext.SmsCodes
             .Where(x => x.TenantId == tenantId && x.PhoneNumber == normalizedPhone && x.Purpose == purpose)
@@ -76,20 +78,20 @@ public sealed class SmsCodeService : ISmsCodeService
         var code = _options.DevMode
             ? _options.DevFixedCode
             : RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-        var expiresAt = now.AddSeconds(_options.CodeExpirySeconds);
+        var expiresAt = now.AddSeconds(codeExpirySeconds);
         var entity = SmsCode.Create(
             tenantId,
             normalizedPhone,
             purpose,
             ComputeHash(tenantId, normalizedPhone, purpose, code),
-            _options.MaxAttempts,
+            maxAttempts,
             expiresAt);
         _dbContext.SmsCodes.Add(entity);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         await _smsSender.SendAsync(tenantId, normalizedPhone, code, purpose, cancellationToken);
         _logger.LogInformation("验证码已发送: TenantId={TenantId}, Purpose={Purpose}", tenantId, purpose);
-        return _options.CodeExpirySeconds;
+        return codeExpirySeconds;
     }
 
     /// <inheritdoc />

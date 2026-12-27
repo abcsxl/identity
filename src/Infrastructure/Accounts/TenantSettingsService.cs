@@ -161,6 +161,13 @@ public sealed class TenantSettingsService : ITenantSettingsService
                 if (!bool.TryParse(value, out var boolValue))
                     throw new AuthOperationException("INVALID_SETTING_VALUE", $"{definition.DisplayName} 必须为 true/false。");
                 return boolValue ? "true" : "false";
+            case TenantSettingValueType.String:
+                // 字符串配置禁止空白与控制字符，并按定义限制最大长度，避免写入不可见或超长值。
+                if (value.Any(char.IsWhiteSpace) || value.Any(char.IsControl))
+                    throw new AuthOperationException("INVALID_SETTING_VALUE", $"{definition.DisplayName} 不能包含空白或控制字符。");
+                if (definition.MaxLength.HasValue && value.Length > definition.MaxLength.Value)
+                    throw new AuthOperationException("INVALID_SETTING_VALUE", $"{definition.DisplayName} 长度不能超过 {definition.MaxLength.Value} 个字符。");
+                return value;
             case TenantSettingValueType.StringList:
                 var items = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(x => x.ToLowerInvariant())
