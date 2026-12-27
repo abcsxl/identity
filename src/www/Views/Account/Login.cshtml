@@ -12,7 +12,7 @@
 {
     <div class="alert alert-danger text-start" role="alert">@Model.ErrorMessage</div>
 }
-<form method="post" class="text-start">
+<form method="post" class="text-start" data-loading-text="@L["Auth.SigningIn"]">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="TenantId" />
     <input type="hidden" asp-for="Code" />

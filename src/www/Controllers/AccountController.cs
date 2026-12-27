@@ -1,10 +1,11 @@
-using abcsxl.identity.Application.Abstractions;
+﻿using abcsxl.identity.Application.Abstractions;
 using abcsxl.identity.Application.Auth.Logout;
 using abcsxl.identity.Application.Auth.Sessions;
 using abcsxl.identity.Application.Auth.TenantSettings;
 using abcsxl.identity.Domain.Entities;
 using abcsxl.identity.www.Models;
 using abcsxl.identity.www.Services;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -30,6 +31,7 @@ public class AccountController : Controller
     private readonly IUserSessionService _sessionService;
     private readonly ILogoutNotificationService _logoutNotifications;
     private readonly ILogoutNotificationQueue _logoutQueue;
+    private readonly IAntiforgery _antiforgery;
 
     /// <summary>构造函数。</summary>
     public AccountController(
@@ -42,7 +44,8 @@ public class AccountController : Controller
         IStringLocalizer<SharedResource> localizer,
         IUserSessionService sessionService,
         ILogoutNotificationService logoutNotifications,
-        ILogoutNotificationQueue logoutQueue)
+        ILogoutNotificationQueue logoutQueue,
+        IAntiforgery antiforgery)
     {
         _directory = directory;
         _signInManager = signInManager;
@@ -54,6 +57,7 @@ public class AccountController : Controller
         _sessionService = sessionService;
         _logoutNotifications = logoutNotifications;
         _logoutQueue = logoutQueue;
+        _antiforgery = antiforgery;
     }
 
     /// <summary>切换界面语言（写入文化 Cookie 后返回原页面）。</summary>
@@ -83,9 +87,13 @@ public class AccountController : Controller
 
     /// <summary>处理用户名密码登录并写入 Identity Cookie。</summary>
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
+        // 登录页可能在已持有登录会话的浏览器里被重复提交（旧标签页、后退页或首次跳转尚未完成时再次点击），
+        // 防伪令牌绑定的是页面生成时的匿名身份；先按当前身份校验，失败时退回匿名身份复核。
+        if (!await _antiforgery.ValidateLoginAntiforgeryAsync(HttpContext, _logger))
+            return BadRequest();
+
         if (model.TenantId == Guid.Empty || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Password))
         {
             model.ErrorMessage = _L["AuthError.UserPasswordRequired"];
@@ -157,9 +165,12 @@ public class AccountController : Controller
 
     /// <summary>处理二次验证并完成登录。</summary>
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> LoginWith2fa(TwoFactorViewModel model)
     {
+        // 与密码登录一致：兼容已登录会话下对二次验证旧页面的重复提交。
+        if (!await _antiforgery.ValidateLoginAntiforgeryAsync(HttpContext, _logger))
+            return BadRequest();
+
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
         if (user is null)
             return RedirectToAction(nameof(Login));

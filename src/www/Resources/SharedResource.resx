@@ -37,6 +37,8 @@
   <data name="Auth.LoginTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
   <data name="Auth.LoginSubtitle" xml:space="preserve"><value>Tenant: {0}</value></data>
   <data name="Auth.Login" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Auth.SigningIn" xml:space="preserve"><value>Signing in...</value></data>
+  <data name="Auth.Submitting" xml:space="preserve"><value>Submitting...</value></data>
   <data name="Auth.UserName" xml:space="preserve"><value>Username</value></data>
   <data name="Auth.Password" xml:space="preserve"><value>Password</value></data>
   <data name="Auth.RememberMe" xml:space="preserve"><value>Remember me</value></data>
