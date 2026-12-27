@@ -47,6 +47,7 @@ public class AdminController : Controller
     private readonly IRoleManagementService _roleManagementService;
     private readonly IAdminAuthorizationService _adminAuthorizationService;
     private readonly IStringLocalizer<SharedResource> _L;
+    private readonly IConfiguration _configuration;
 
     /// <summary>构造函数。</summary>
     public AdminController(
@@ -65,7 +66,8 @@ public class AdminController : Controller
         IUserManagementService userManagementService,
         IRoleManagementService roleManagementService,
         IAdminAuthorizationService adminAuthorizationService,
-        IStringLocalizer<SharedResource> localizer)
+        IStringLocalizer<SharedResource> localizer,
+        IConfiguration configuration)
     {
         _directory = directory;
         _userManager = userManager;
@@ -83,6 +85,7 @@ public class AdminController : Controller
         _roleManagementService = roleManagementService;
         _adminAuthorizationService = adminAuthorizationService;
         _L = localizer;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -1024,12 +1027,12 @@ public class AdminController : Controller
             return error;
         try
         {
-            // 改动说明：密码留空时使用默认密码（用户名原样，中文转全拼），并强制首次登录改密。
+            // 改动说明：密码留空时使用默认密码（用户名/中文转拼音小写 + 后缀），并强制首次登录改密。
             var effectivePassword = password;
             var forceChange = mustChangePassword;
             if (string.IsNullOrWhiteSpace(effectivePassword))
             {
-                effectivePassword = DefaultPassword.FromUserName(userName);
+                effectivePassword = DefaultPassword.FromUserName(userName, _configuration["Security:DefaultPasswordSuffix"]);
                 forceChange = true;
             }
             var created = await _userManagementService.CreateAsync(tenantId, new CreateTenantUserRequest
@@ -1072,7 +1075,7 @@ public class AdminController : Controller
                 TempData["UserMessage"] = _L["Msg.UserNotFound"].Value;
                 return RedirectToAction(nameof(Users), new { tenantId });
             }
-            var defaultPassword = DefaultPassword.FromUserName(target.UserName);
+            var defaultPassword = DefaultPassword.FromUserName(target.UserName, _configuration["Security:DefaultPasswordSuffix"]);
             await _userManagementService.ResetPasswordAsync(tenantId, userId, defaultPassword, true);
             await _auditLogService.WriteAsync(tenantId, user?.Id, user?.UserName, "user.reset_password", "user", userId.ToString(), "重置用户为默认密码", HttpContext.Connection.RemoteIpAddress?.ToString());
             TempData["UserMessage"] = _L["Msg.PasswordReset", defaultPassword].Value;
