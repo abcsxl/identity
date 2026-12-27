@@ -12,7 +12,7 @@ public interface ISmsSender
 }
 
 /// <summary>
-/// 短信配置项（部署级配置，不随租户配置保存）。
+/// 短信配置项（仅部署环境的开发模式开关；频控、有效期与尝试次数由租户设置 sms 命名空间控制）。
 /// </summary>
 public sealed class SmsOptions
 {
@@ -24,16 +24,4 @@ public sealed class SmsOptions
 
     /// <summary>开发模式固定验证码。</summary>
     public string DevFixedCode { get; set; } = "123456";
-
-    /// <summary>同号同用途发送间隔秒数（默认 60 秒）。</summary>
-    public int SendIntervalSeconds { get; set; } = 60;
-
-    /// <summary>同一手机号每日发送上限（UTC 日界，默认 5 次）。</summary>
-    public int DailyLimit { get; set; } = 5;
-
-    /// <summary>验证码有效期秒数（默认 300 秒）。</summary>
-    public int CodeExpirySeconds { get; set; } = 300;
-
-    /// <summary>单条验证码最大尝试次数（默认 5 次）。</summary>
-    public int MaxAttempts { get; set; } = 5;
 }
